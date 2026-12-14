@@ -693,12 +693,27 @@ const CHI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wid
 const seenKey=id=>'dt-chat-'+UID+'-'+id;
 const unread=r=>!!(r&&r.katildim&&r.chat&&r.chat!=='kapali'&&r.son_mesaj&&r.son_mesaj>store.get(seenKey(r.id),0));
 let CH=null,CMSG=[],CPPL={},CPOLL=null,CPULL=false;
+/* canlı: yazıyor göstergesi, anlık mesaj ve çevrimiçi sayısı (Supabase Realtime, veritabanına yazmaz) */
+const SID=Math.random().toString(36).slice(2,10);let RT=null,RTOK=false,TYP={},TYT=0,TYI=null;
+const maskN=n=>{const w=(n||'').trim().split(/\s+/).filter(Boolean);return w.length?w[0].slice(0,2)+'***'+(w.length>1?' '+w[w.length-1][0]+'***':''):'Üye'};
+function rtJoin(eid){rtLeave();if(!sb||!sb.channel)return;
+  try{RT=sb.channel('dt-kosu-'+eid,{config:{broadcast:{self:false},presence:{key:SID}}});
+    RT.on('broadcast',{event:'typing'},({payload:p})=>{if(p&&p.id&&p.id!==SID){TYP[p.id]={ad:String(p.ad||'Üye').slice(0,40),adm:!!p.adm,t:Date.now()};drawTyp()}})
+      .on('broadcast',{event:'stop'},({payload:p})=>{if(p&&TYP[p.id]){delete TYP[p.id];drawTyp()}})
+      .on('broadcast',{event:'msg'},({payload:p})=>{if(p&&TYP[p.id])delete TYP[p.id];drawTyp();pullChat()})
+      .on('presence',{event:'sync'},()=>{try{const n=Object.keys(RT.presenceState()).length;$('#cOn').textContent=n>1?`${n} kişi şu an sohbette`:''}catch(e){}})
+      .subscribe(st=>{RTOK=st==='SUBSCRIBED';if(RTOK)try{RT.track({at:Date.now()})}catch(e){}})}catch(e){RT=null}
+  clearInterval(TYI);TYI=setInterval(()=>{const n=Date.now();let ch=false;for(const k in TYP)if(n-TYP[k].t>5000){delete TYP[k];ch=true}if(ch)drawTyp()},1000)}
+function rtLeave(){clearInterval(TYI);TYP={};drawTyp();RTOK=false;$('#cOn').textContent='';if(RT){try{rtSend('stop');sb.removeChannel(RT)}catch(e){}RT=null}}
+function rtSend(ev){if(!RT||!RTOK)return;try{RT.send({type:'broadcast',event:ev,payload:{id:SID,ad:META.admin?'Kulüp yöneticisi':maskN(NAME),adm:!!META.admin}})}catch(e){}}
+function drawTyp(){const el=$('#cTyp');if(!el)return;const L=Object.values(TYP);el.classList.toggle('on',L.length>0);if(!L.length){el.innerHTML='';return}
+  el.innerHTML=`<span class="dots"><i></i><i></i><i></i></span><span>${L.length>2?L.length+' kişi':L.slice(0,2).map(x=>`<b>${x.adm?'Kulüp yöneticisi':blurName(x.ad)}</b>`).join(' ve ')} yazıyor…</span>`}
 async function openChat(id){const r=(RUNS||[]).find(x=>x.id===id);if(!r||!sb)return;CH=r;CMSG=[];CPPL={};
   $('#cTitle').textContent=r.title;$('#cSub').textContent=`${r.katilimci} katılımcı · ${r.chat==='herkes'?'herkes yazabilir':'yalnızca yönetici yazabilir'}`;
   const can=r.chat==='herkes';$('#cForm').hidden=!can;$('#cNote').hidden=can;$('#cNote').textContent='Bu sohbette yalnızca kulüp yöneticisi yazabilir. Duyuruları buradan takip edin.';
   $('#cBody').innerHTML='<p class="cempty">Mesajlar yükleniyor…</p>';$('#csheet').classList.add('on');document.body.style.overflow='hidden';
-  await pullChat();clearInterval(CPOLL);CPOLL=setInterval(()=>{if(!document.hidden&&CH)pullChat()},4000)}
-function closeChat(){const c=$('#csheet');if(!c||!c.classList.contains('on'))return;c.classList.remove('on');document.body.style.overflow='';clearInterval(CPOLL);CH=null;renderKulup();renderBell()}
+  rtJoin(r.id);await pullChat();clearInterval(CPOLL);CPOLL=setInterval(()=>{if(!document.hidden&&CH)pullChat()},RT?10000:4000)}
+function closeChat(){const c=$('#csheet');if(!c||!c.classList.contains('on'))return;c.classList.remove('on');document.body.style.overflow='';clearInterval(CPOLL);rtLeave();CH=null;renderKulup();renderBell()}
 $$('#csheet [data-close]').forEach(b=>b.onclick=closeChat);
 async function pullChat(){if(!CH||CPULL)return;CPULL=true;const eid=CH.id,after=CMSG.length?CMSG[CMSG.length-1].id:0;
   try{const {data,error}=await sb.rpc('run_chat',{eid,after_id:after});
@@ -714,12 +729,14 @@ function drawChat(){const b=$('#cBody'),near=b.scrollHeight-b.scrollTop-b.client
     const av=m.yonetici?`<span class="fc" style="background:var(--r1);color:#fff">${CHI.replace('<svg','<svg width="16" height="16"')}</span>`:m.ben?'':`<span class="fc">${faceIn({ad:m.ad,foto:CPPL[m.k]})}</span>`;
     out+=`<div class="cm${m.ben?' me':''}${m.yonetici?' adm':''}">${av}<div class="bub">${m.ben?'':`<span class="who">${m.yonetici?'Kulüp yöneticisi':blurName(m.ad)}</span>`}${esc(m.body)}<time>${t.toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'})}</time></div></div>`});
   b.innerHTML=out;if(near||b.dataset.first!=='1'){b.scrollTop=b.scrollHeight;b.dataset.first='1'}}
-$('#cIn').addEventListener('input',e=>{e.target.style.height='auto';e.target.style.height=Math.min(120,e.target.scrollHeight)+'px'});
+$('#cIn').addEventListener('input',e=>{e.target.style.height='auto';e.target.style.height=Math.min(120,e.target.scrollHeight)+'px';
+  if(!e.target.value.trim()){if(TYT){TYT=0;rtSend('stop')}return}const n=Date.now();if(n-TYT>2500){TYT=n;rtSend('typing')}});
+$('#cIn').addEventListener('blur',()=>{if(TYT){TYT=0;rtSend('stop')}});
 $('#cIn').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('#cForm').requestSubmit()}});
 $('#cForm').onsubmit=async e=>{e.preventDefault();if(!CH)return;const v=$('#cIn').value.trim();if(!v)return;const btn=$('#cSend');btn.disabled=true;
   const {data,error}=await sb.rpc('run_send',{eid:CH.id,msg:v});btn.disabled=false;
   if(error){toast('Gönderilemedi: '+trErr(error));return}
-  if(data==='ok'){$('#cIn').value='';$('#cIn').style.height='';$('#cBody').dataset.first='';await pullChat();$('#cBody').scrollTop=1e9;return}
+  if(data==='ok'){TYT=0;rtSend('msg');$('#cIn').value='';$('#cIn').style.height='';$('#cBody').dataset.first='';await pullChat();$('#cBody').scrollTop=1e9;return}
   toast({hizli:'Biraz yavaş: art arda mesaj gönderilemez',kapali:'Bu sohbette şu an yalnızca yönetici yazabilir',katilimci_degil:'Sohbete yazmak için koşuya katılın',gecersiz:'Mesaj boş ya da çok uzun (en fazla 500 karakter)',yok:'Koşu bulunamadı'}[data]||'Gönderilemedi');
   if(data==='kapali'){CH.chat='yonetici';$('#cForm').hidden=true;$('#cNote').hidden=false;loadRuns(true)}};
 

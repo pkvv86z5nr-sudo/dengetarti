@@ -53,6 +53,18 @@ $('#gF').onsubmit=async e=>{e.preventDefault();const em=$('#gE').value.trim(),pw
 $('#out').onclick=async()=>{await sb.auth.signOut();USERS=[];gate('Yönetim paneli','Yalnızca yetkili proje ekibi girebilir.','','',true)};
 
 /* veri */
+const SID=Math.random().toString(36).slice(2,10);let ART=null,AOK=false,ATYP={},ATT=0,ATI=null;
+const blurN=n=>esc(n).replace(/\*\*\*/g,'<span class="bl" aria-hidden="true">xqmr</span>');
+function artJoin(eid){artLeave();if(!sb.channel)return;try{ART=sb.channel('dt-kosu-'+eid,{config:{broadcast:{self:false},presence:{key:SID}}});
+  ART.on('broadcast',{event:'typing'},({payload:p})=>{if(p&&p.id){ATYP[p.id]={ad:String(p.ad||'Üye').slice(0,40),adm:!!p.adm,t:Date.now()};adrawT()}})
+   .on('broadcast',{event:'stop'},({payload:p})=>{if(p){delete ATYP[p.id];adrawT()}})
+   .on('broadcast',{event:'msg'},({payload:p})=>{if(p)delete ATYP[p.id];adrawT();apull()})
+   .on('presence',{event:'sync'},()=>{try{const n=Object.keys(ART.presenceState()).length,el=$('#acOn');if(el)el.textContent=n>1?`${n-1} kişi şu an sohbette`:''}catch(e){}})
+   .subscribe(st=>{AOK=st==='SUBSCRIBED';if(AOK)try{ART.track({at:Date.now()})}catch(e){}})}catch(e){ART=null}
+  clearInterval(ATI);ATI=setInterval(()=>{const n=Date.now();let c=false;for(const k in ATYP)if(n-ATYP[k].t>5000){delete ATYP[k];c=true}if(c)adrawT()},1000)}
+function artLeave(){clearInterval(ATI);ATYP={};if(ART){try{asend('stop');sb.removeChannel(ART)}catch(e){}ART=null}AOK=false}
+function asend(ev){if(ART&&AOK)try{ART.send({type:'broadcast',event:ev,payload:{id:SID,ad:'Kulüp yöneticisi',adm:true}})}catch(e){}}
+function adrawT(){const el=$('#acTyp');if(!el)return;const L=Object.values(ATYP);el.innerHTML=L.length?`<span class="dots"><i></i><i></i><i></i></span> ${L.length>2?L.length+' kişi':L.slice(0,2).map(x=>`<b>${x.adm?'Yönetici':blurN(x.ad)}</b>`).join(' ve ')} yazıyor…`:''}
 let MSGC={},ACH=null,APOLL=null,RUNS=null,PARTS=[],RUNERR='',EDIT=null,USERS=[],LOGS=null,LOGERR='',timer=null,VIEW='u',LMAX=200;
 const ACTS={kosu_katil:['Koşuya katıldı','kulup'],kosu_ayril:['Koşudan ayrıldı','kulup'],kosu_olustur:['Koşu oluşturdu','kulup'],kosu_duzenle:['Koşu düzenlendi','kulup'],kayit:['Kayıt oldu','oturum'],acilis:['Uygulamayı açtı','oturum'],yetki:['Yetki değişikliği','profil'],giris:['Giriş yaptı','oturum'],cikis:['Çıkış yaptı','oturum'],hesap_silindi:['Hesabını sildi','oturum'],
   yemek_ekle:['Yemek ekledi','beslenme'],yemek_sil:['Yemek sildi','beslenme'],su:['Su','beslenme'],menu:['Plan menüsü','beslenme'],
@@ -197,18 +209,20 @@ function detail(id){const u=USERS.find(x=>x.id===id);if(!u)return;const d=u.d,ro
   <div class="card"><h3>Hesap</h3>${row('Kayıt',dt(u.created_at))+row('Son aktivite',ago(u.last))+row('KVKK onayı',u.kvkk_onay?dt(u.kvkk_onay_tarihi):'Yok')+row('Son 7 günde aktif gün',u.act7)}</div>`;
   $('#drawer').classList.add('on');$('#dx').onclick=closeD;
   $('#dAv').onclick=()=>{if(!okImg(u.avatar))return;const z=document.createElement('div');z.className='lbx';z.innerHTML=`<img src="${u.avatar}" alt="${esc(u.ad||'')}">`;z.onclick=()=>z.remove();document.body.append(z)}}
-function closeD(){$('#drawer').classList.remove('on');clearInterval(APOLL);ACH=null}
+function closeD(){$('#drawer').classList.remove('on');clearInterval(APOLL);artLeave();ACH=null}
 async function achat(eid){const r=RUNS.find(x=>x.id===eid);if(!r)return;ACH=eid;
-  $('#dpanel').innerHTML=`<div class="dh"><div style="flex:1;min-width:0"><h2 style="font-size:20px">${esc(r.title)}</h2><span class="k">${PARTS.filter(p=>p.event_id===eid).length} katılımcı · ${new Date(r.starts_at).toLocaleString('tr-TR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}</span></div><button class="x" id="dx" aria-label="Kapat">✕</button></div>
+  $('#dpanel').innerHTML=`<div class="dh"><div style="flex:1;min-width:0"><h2 style="font-size:20px">${esc(r.title)}</h2><span class="k">${PARTS.filter(p=>p.event_id===eid).length} katılımcı · ${new Date(r.starts_at).toLocaleString('tr-TR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}</span><small class="aon" id="acOn"></small></div><button class="x" id="dx" aria-label="Kapat">✕</button></div>
    <div class="card" style="padding:12px 14px"><label class="k" style="display:flex;align-items:center;gap:10px;justify-content:space-between">Sohbet modu<select id="acMode" style="min-height:40px"><option value="kapali">Kapalı</option><option value="yonetici">Sadece yönetici yazar</option><option value="herkes">Herkes yazar</option></select></label></div>
    <div class="card achat" id="acList"><p class="k">Yükleniyor…</p></div>
+   <div class="atyp" id="acTyp" aria-live="polite"></div>
    <form class="card acin" id="acF"><textarea id="acIn" rows="2" maxlength="500" placeholder="Katılımcılara mesaj yazın (Kulüp yöneticisi olarak görünür)"></textarea><button class="btn" type="submit">Gönder</button></form>
    <p class="k">Üyeler birbirlerinin adını kısaltılmış görür; burada tam adlar görünür. Uygunsuz mesajı çöp kutusuyla silebilirsiniz.</p>`;
   $('#acMode').value=r.chat||'kapali';$('#acMode').onchange=async e=>{const {error}=await sb.from('run_events').update({chat:e.target.value}).eq('id',eid);if(error)return alert(error.message);r.chat=e.target.value;klist()};
   $('#drawer').classList.add('on');$('#dx').onclick=closeD;
-  $('#acF').onsubmit=async e=>{e.preventDefault();const v=$('#acIn').value.trim();if(!v)return;const {data,error}=await sb.rpc('run_send',{eid,msg:v});if(error||data!=='ok')return alert(error?error.message:'Gönderilemedi: '+data);$('#acIn').value='';apull(true)};
+  $('#acF').onsubmit=async e=>{e.preventDefault();const v=$('#acIn').value.trim();if(!v)return;const {data,error}=await sb.rpc('run_send',{eid,msg:v});if(error||data!=='ok')return alert(error?error.message:'Gönderilemedi: '+data);ATT=0;asend('msg');$('#acIn').value='';apull(true)};
+  $('#acIn').addEventListener('input',e=>{if(!e.target.value.trim()){if(ATT){ATT=0;asend('stop')}return}const n=Date.now();if(n-ATT>2500){ATT=n;asend('typing')}});
   $('#acIn').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('#acF').requestSubmit()}});
-  await apull(true);clearInterval(APOLL);APOLL=setInterval(()=>{if(ACH===eid&&!document.hidden)apull()},5000)}
+  artJoin(eid);await apull(true);clearInterval(APOLL);APOLL=setInterval(()=>{if(ACH===eid&&!document.hidden)apull()},ART?10000:5000)}
 async function apull(scroll){const eid=ACH;if(!eid)return;const {data,error}=await sb.from('run_messages').select('id,user_id,yonetici,body,created_at').eq('event_id',eid).order('id',{ascending:true}).limit(500);
   if(ACH!==eid)return;const box=$('#acList');if(!box)return;
   if(error){box.innerHTML=`<p class="k">${/run_messages|relation|schema cache/i.test(error.message||'')?'Sohbet için Supabase\'de 006_kosu_sohbet.sql dosyasını çalıştırın.':esc(error.message)}</p>`;return}
