@@ -50,18 +50,20 @@ const whtrCat=r=>r<0.5?['Normal','b-ok']:r<0.6?['Dikkat','b-warn']:['Yüksek','b
 let D=null;
 function compute(P){const d={...P};const m=d.boy/100;d.vki=d.kilo/(m*m);d.whtr=d.bel?d.bel/d.boy:null;d.fr=findrisc(d);
   d.bmr=10*d.kilo+6.25*d.boy-5*d.yas+(d.cins==='e'?5:-161);d.tdee=d.bmr*d.akt;planOf(d);
-  d.stop=d.yas<18||d.uyg.length>0||d.vki<18.5;d.mP=Math.round(d.hedef*.18/4);d.mC=Math.round(d.hedef*.50/4);d.mF=Math.round(d.hedef*.32/9);return d}
+  d.stop=d.yas<18||d.uyg.length>0||d.vki<18.5;macroOf(d);return d}
+function macroOf(d){const k=d.hedef,pg=d.yon==='ver'?Math.min(Math.round(1.2*d.hk),Math.round(k*.30/4)):Math.round(k*.18/4),fg=Math.round(k*.30/9);
+  d.mP=pg;d.mF=fg;d.mC=Math.max(0,Math.round((k-pg*4-fg*9)/4));d.pP=Math.round(pg*4/k*100);d.pF=Math.round(fg*9/k*100);d.pC=100-d.pP-d.pF}
 function planOf(d){const m2=(d.boy/100)**2,floor=d.cins==='e'?1500:1200;
   let hk=d.hkilo||(d.vki>=25?Math.round(24.9*m2):d.kilo);const minK=Math.ceil(18.5*m2*10)/10;d.hedefUyari='';
   if(hk<minK){hk=minK;d.hedefUyari='Hedef kilonuz sağlıklı aralığın altındaydı; '+String(minK).replace('.',',')+' kg olarak ayarlandı.'}
   d.hk=hk;const diff=hk-d.kilo;d.yon=diff<-0.5?'ver':diff>0.5?'al':'koru';d.hiz=+d.hiz||0.5;const daily=d.hiz*7700/7;
-  if(d.yon==='ver'){d.exGoal=Math.min(600,Math.max(150,Math.round(daily*.4/10)*10));d.hedef=Math.max(floor,Math.round((d.tdee-(daily-d.exGoal))/10)*10);d.amac='Kilo vermek'}
+  if(d.yon==='ver'){d.exGoal=Math.min(400,Math.max(150,Math.round(daily*.4/10)*10));d.hedef=Math.max(floor,Math.round((d.tdee-daily)/10)*10);d.amac='Kilo vermek'}
   else if(d.yon==='al'){d.exGoal=200;d.hedef=Math.round((d.tdee+Math.min(500,daily))/10)*10;d.amac='Kilo almak'}
   else{d.exGoal=Math.max(200,Math.round(d.tdee*.12/10)*10);d.hedef=Math.round(d.tdee/10)*10;d.amac='Kiloyu korumak'}
-  d.gunluk=d.yon==='ver'?Math.round(d.tdee+d.exGoal-d.hedef):d.yon==='al'?Math.round(d.hedef-d.tdee):0;
+  d.gunluk=d.yon==='ver'?Math.round(d.tdee-d.hedef):d.yon==='al'?Math.round(d.hedef-d.tdee):0;
   d.hafta=d.yon==='koru'||d.gunluk<=0?0:Math.ceil(Math.abs(diff)*7700/(d.gunluk*7));
   if(d.hafta){const b=new Date();b.setDate(b.getDate()+d.hafta*7);d.bitis=b.toLocaleDateString('tr-TR',{month:'long',year:'numeric'})}
-  d.yavas=d.yon==='ver'&&d.gunluk<daily*.9;return d}
+  d.yavas=d.yon==='ver'&&d.gunluk<daily*.9;d.hizEx=d.yon==='ver'?Math.round((d.gunluk+d.exGoal)*7/7700*100)/100:0;return d}
 
 $('#finish').onclick=()=>{saveForm();
   const P={yas:num('yas'),boy:num('boy'),kilo:num('kilo'),hkilo:num('hkilo'),hiz:+$('#hiz').value,bel:num('bel'),akt:+$('#akt').value,cins:val('cins'),hareket:val('hareket'),sebze:val('sebze'),tansiyon:val('tansiyon'),seker:val('seker'),aDiyabet:val('aDiyabet'),aile:vals('aile'),uyg:vals('uyg'),ter:vals('ter')};
@@ -247,7 +249,7 @@ function goalCard(){if(!D)return'';const P0=PROFILE||{},w0=P0.kilo0||D.kilo,wl=(
   return `<div class="card goal"><div class="mh"><h3>Kilo hedefi</h3><span class="badge ${D.yon==='koru'?'b-ok':'b-warn'}">${D.amac}</span></div>
   <div class="g2top"><strong>${fmt(D.kilo,1)}</strong><span class="k">kg</span>${D.yon==='koru'?'':`<span class="to">→ ${fmt(hk,1)} kg</span>`}<button class="btn sec mini" id="wTog">Kilo gir</button></div>
   <div class="prog2 gp"><i style="width:${Math.round(done*100)}%"></i></div>
-  <p class="k" style="margin-top:8px">${D.yon==='koru'?'Kilonuzu korumaya odaklanıyorsunuz.':`Başlangıç ${fmt(w0,1)} kg · %${Math.round(done*100)} · tahmini ${D.bitis}`}</p>
+  <p class="k" style="margin-top:8px">${D.yon==='koru'?'Kilonuzu korumaya odaklanıyorsunuz.':`Başlangıç ${fmt(w0,1)} kg · %${Math.round(done*100)} · tahmini ${D.bitis}${D.yon==='ver'&&D.hizEx?` · egzersizle haftada ~${fmt(D.hizEx,1)} kg`:''}${D.yavas?' · güvenli alt sınır nedeniyle biraz daha yavaş':''}`}</p>
   ${D.hedefUyari?`<p class="amsg info" style="margin:8px 0 0">${esc(D.hedefUyari)}</p>`:''}
   ${spark(wl)}
   <div id="wRow" hidden><div class="actrow2" style="margin-top:12px"><input id="wIn" type="number" inputmode="decimal" step="0.1" placeholder="Bugünkü kilonuz (kg)" aria-label="Bugünkü kilonuz"><button class="btn sm" id="wSave">Kaydet</button></div>
@@ -323,7 +325,7 @@ function renderAll(){renderOzet();renderRisk();renderPlan();renderKal();renderEg
 const ICO={food:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v8M4 3v5a3 3 0 0 0 6 0V3M7 11v10M17 21V3c-2.2 1.6-3 4-3 7h3"/></svg>',
   run:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="14" cy="4.5" r="2"/><path d="M8 21l3-6 3 2v5M6 12l3-4 4 1 3 4 3 1M11 15l-2-3"/></svg>',
   water:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/></svg>'};
-function renderOzet(){const day=getDay(TODAY),{A,E}=daySums(TODAY),st=D.stop,tgt=st?2000:D.hedef,G=exGoal(),XA=st?0:Math.max(0,A-G),left=tgt+XA-E;
+function renderOzet(){const day=getDay(TODAY),{A,E}=daySums(TODAY),st=D.stop,tgt=st?2000:D.hedef,G=exGoal(),XA=st?0:Math.round(Math.max(0,A-G)/2),left=tgt+XA-E;
   const [vc,vcl]=vkiCat(D.vki),[rl,rcl]=riskLvl(D.fr),w=D.whtr?whtrCat(D.whtr):null;
   const dt=new Date().toLocaleDateString('tr-TR',{weekday:'long',day:'numeric',month:'long'});
   $('#p-ozet').innerHTML=`${installBanner()}<p class="date span">${dt}</p><p class="hi span">${hello()}</p>
@@ -374,7 +376,7 @@ function renderPlan(){
   W=week(D.hedef,D.ter);
   $('#p-plan').innerHTML=`<p class="hi">Haftalık plan</p><p class="sub">Boyunuza, kilonuza ve hedefinize göre hazırlandı.</p>
   <div class="card"><span class="k">Günlük hedef</span><div class="big"><strong>${fmt(D.hedef)}</strong><span class="k">kcal</span></div>
-  <div class="macro"><i style="width:50%;background:var(--c)"></i><i style="width:18%;background:var(--p)"></i><i style="width:32%;background:var(--f)"></i></div>
+  <div class="macro"><i style="width:${D.pC}%;background:var(--c)"></i><i style="width:${D.pP}%;background:var(--p)"></i><i style="width:${D.pF}%;background:var(--f)"></i></div>
   <div class="legend"><span style="--cc:var(--c)">Karbonhidrat ${D.mC} g</span><span style="--cc:var(--p)">Protein ${D.mP} g</span><span style="--cc:var(--f)">Yağ ${D.mF} g</span></div></div>
   <div class="card calc" id="calCard"><div class="mh"><span class="cico">${CALI}</span><h3>Takvime aktar</h3></div>
    <p class="k">Menünüz ve hatırlatmalar telefonunuzun takvimine eklenir. Yarından başlar.</p>
@@ -403,7 +405,7 @@ $('#dPrev').onclick=()=>shift(-1);$('#dNext').onclick=()=>shift(1);
 function lbl(k){if(k===TODAY)return'Bugün';const d=new Date(k+'T12:00:00'),y=new Date();y.setDate(y.getDate()-1);if(k===iso(y))return'Dün';return d.toLocaleDateString('tr-TR',{day:'numeric',month:'long',weekday:'short'})}
 function nextMeal(day){if(CUR!==TODAY)return null;const ord=['kahvalti','ogle','ara','aksam'],i=ord.indexOf(nowMeal()),em=o=>!day.items.some(x=>x.o===o);return ord.slice(i).find(em)||(em('ara')&&new Date().getHours()<22?'ara':null)}
 function renderKal(){const day=getDay(CUR),tgt=D&&!D.stop?D.hedef:2000;
-  const E=day.items.reduce((a,x)=>a+x.kc,0),A=day.act.reduce((a,x)=>a+x.kc,0),XA=D&&!D.stop?Math.max(0,A-D.exGoal):A,left=tgt+XA-E;
+  const E=day.items.reduce((a,x)=>a+x.kc,0),A=day.act.reduce((a,x)=>a+x.kc,0),XA=D&&!D.stop?Math.round(Math.max(0,A-D.exGoal)/2):A,left=tgt+XA-E;
   const sum=k=>day.items.reduce((a,x)=>a+(x[k]||0),0);
   $('#dLbl').textContent=lbl(CUR);$('#dNext').disabled=CUR===TODAY;$('#dNext').style.opacity=CUR===TODAY?.35:1;
   const pct=Math.max(0,Math.min(1,E/(tgt+XA||1)));$('#rArc').setAttribute('stroke-dasharray',`${(pct*326.7).toFixed(1)} 327`);$('#rArc').setAttribute('stroke',left<0?'var(--warn)':'var(--acc)');

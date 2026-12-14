@@ -26,13 +26,13 @@ function planOf(d){const m2=(d.boy/100)**2,floor=d.cins==='e'?1500:1200;
   let hk=d.hkilo||(d.vki>=25?Math.round(24.9*m2):d.kilo);const minK=Math.ceil(18.5*m2*10)/10;d.hedefUyari='';
   if(hk<minK){hk=minK;d.hedefUyari='Hedef kilonuz sağlıklı aralığın altındaydı; '+String(minK).replace('.',',')+' kg olarak ayarlandı.'}
   d.hk=hk;const diff=hk-d.kilo;d.yon=diff<-0.5?'ver':diff>0.5?'al':'koru';d.hiz=+d.hiz||0.5;const daily=d.hiz*7700/7;
-  if(d.yon==='ver'){d.exGoal=Math.min(600,Math.max(150,Math.round(daily*.4/10)*10));d.hedef=Math.max(floor,Math.round((d.tdee-(daily-d.exGoal))/10)*10);d.amac='Kilo vermek'}
+  if(d.yon==='ver'){d.exGoal=Math.min(400,Math.max(150,Math.round(daily*.4/10)*10));d.hedef=Math.max(floor,Math.round((d.tdee-daily)/10)*10);d.amac='Kilo vermek'}
   else if(d.yon==='al'){d.exGoal=200;d.hedef=Math.round((d.tdee+Math.min(500,daily))/10)*10;d.amac='Kilo almak'}
   else{d.exGoal=Math.max(200,Math.round(d.tdee*.12/10)*10);d.hedef=Math.round(d.tdee/10)*10;d.amac='Kiloyu korumak'}
-  d.gunluk=d.yon==='ver'?Math.round(d.tdee+d.exGoal-d.hedef):d.yon==='al'?Math.round(d.hedef-d.tdee):0;
+  d.gunluk=d.yon==='ver'?Math.round(d.tdee-d.hedef):d.yon==='al'?Math.round(d.hedef-d.tdee):0;
   d.hafta=d.yon==='koru'||d.gunluk<=0?0:Math.ceil(Math.abs(diff)*7700/(d.gunluk*7));
   if(d.hafta){const b=new Date();b.setDate(b.getDate()+d.hafta*7);d.bitis=b.toLocaleDateString('tr-TR',{month:'long',year:'numeric'})}
-  d.yavas=d.yon==='ver'&&d.gunluk<daily*.9;return d}
+  d.yavas=d.yon==='ver'&&d.gunluk<daily*.9;d.hizEx=d.yon==='ver'?Math.round((d.gunluk+d.exGoal)*7/7700*100)/100:0;return d}
 
 const AILE={kalp:'Erken yaşta kalp hastalığı',htn:'Yüksek tansiyon',kol:'Yüksek kolesterol',inme:'İnme',obez:'Obezite'};
 const TER={vej:'Et yemiyor',balik:'Balık tüketmiyor',sut:'Süt ürünü tüketmiyor'};
