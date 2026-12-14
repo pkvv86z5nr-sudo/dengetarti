@@ -89,3 +89,7 @@ Sonra tarayıcıda `http://localhost:3000` (veya `:8000`) adresini açın. Yerel
 - Uygulama bir PWA'dır: iPhone'da Safari → Paylaş → **Ana Ekrana Ekle**, Android'de Chrome menüsü → **Uygulamayı yükle**. Android'de simgeye basılı tutunca Yemek / Egzersiz / Su / Kilo kısayolları çıkar (`manifest.webmanifest`).
 - `sw.js` çevrimdışıyken son açılan sürümü gösterir; çevrimiçiyken her zaman güncel dosyayı alır.
 - Plan sekmesindeki **Takvime aktar** haftalık menüyü, egzersiz hatırlatmasını ve haftalık tartılmayı `.ics` takvim dosyası olarak verir. iPhone'da doğrudan takvim ekranı açılsın diye dosya `api/ics.js` (Vercel fonksiyonu) üzerinden döndürülür; hiçbir veri saklanmaz.
+
+## Etkinlik kaydı (admin paneli)
+
+Supabase SQL Editor'de `supabase/003_etkinlik_kaydi.sql` dosyasını bir kez çalıştırın. Sonra admin panelinde **Etkinlik akışı** sekmesi açılır: kayıt, giriş, çıkış, anket, kilo, yemek, su, egzersiz, profil değişiklikleri ve takvime aktarma, kim/ne zaman bilgisiyle listelenir. Kayıt ve giriş olayları veritabanı tarafından yazılır; üyeler kayıtları okuyamaz, değiştiremez. Hesabını silen üyenin bütün kayıtları silinir, yalnızca e-postası maskelenmiş bir "hesap silindi" satırı kalır.

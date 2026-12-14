@@ -85,8 +85,9 @@ input[type=search],input[type=email],input[type=password],select{min-height:44px
 @media(max-width:520px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.top h1{font-size:26px}}
 </style>
 <section id="dash" hidden>
-  <div class="top"><div><h1>Üye takibi</h1><p class="k" id="sub"></p></div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sec" id="csv">CSV indir</button></div></div>
+  <div class="top"><div><h1 id="vT">Üye takibi</h1><p class="k" id="sub"></p></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><div class="seg" role="tablist"><button data-v="u" aria-pressed="true">Üyeler</button><button data-v="l" aria-pressed="false">Etkinlik akışı</button></div><button class="btn sec" id="csv">CSV indir</button></div></div>
+  <div id="vU">
   <div class="kpis" id="kpis"></div>
   <div class="charts">
     <div class="card"><h3>Son 14 gün · aktif üye sayısı</h3><div class="bars" id="cAct"></div></div>
@@ -122,7 +123,34 @@ input[type=search],input[type=email],input[type=password],select{min-height:44px
     <select id="sort" aria-label="Sıralama"><option value="act">Son aktiviteye göre</option><option value="new">En yeni üyeler</option><option value="risk">Riske göre</option><option value="vki">VKİ'ye göre</option></select>
   </div>
   <div class="card ul" id="list"></div>
+  </div>
+  <div id="vL" hidden>
+    <div class="kpis lk" id="lk"></div>
+    <div class="tools">
+      <input type="search" id="lq" placeholder="Üye, e-posta veya ayrıntı ara" aria-label="Etkinlik ara">
+      <select id="lg" aria-label="Etkinlik türü"><option value="">Tüm etkinlikler</option><option value="oturum">Kayıt, giriş, çıkış</option><option value="beslenme">Beslenme</option><option value="egzersiz">Egzersiz</option><option value="vucut">Kilo ve anket</option><option value="profil">Profil ve uygulama</option></select>
+      <select id="ld" aria-label="Zaman aralığı"><option value="0">Bugün</option><option value="7" selected>Son 7 gün</option><option value="30">Son 30 gün</option></select>
+    </div>
+    <div class="card ul" id="llist"></div>
+  </div>
 </section>
+<style>
+.seg{display:inline-grid;grid-auto-flow:column;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:3px;gap:3px}
+.seg button{min-height:38px;padding:0 14px;border:0;border-radius:9px;background:none;font-weight:600;color:var(--mut);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.lk{grid-template-columns:repeat(4,minmax(0,1fr))}
+.ldh{padding:10px 18px;font-size:12px;font-weight:600;color:var(--mut);background:var(--soft);border-bottom:1px solid var(--line);text-transform:uppercase;letter-spacing:.05em}
+.lr{display:grid;grid-template-columns:52px minmax(0,1.3fr) minmax(0,1fr) minmax(0,2fr);gap:12px;align-items:center;padding:10px 18px;border-bottom:1px solid var(--line);font-size:14px}
+.lr time{color:var(--mut);font-variant-numeric:tabular-nums;font-size:13px}
+.lr .who{cursor:pointer;background:none;border:0;padding:0;text-align:left}
+.lr .who .av{width:32px;height:32px;font-size:12px}
+.lr .who:disabled{cursor:default}
+.ab{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:13px}
+.ab i{width:8px;height:8px;border-radius:4px;background:var(--c);flex:none}
+.lr .dt{color:var(--ink);overflow-wrap:anywhere}
+.more{display:block;width:100%;min-height:46px;border:0;background:none;color:var(--acc);font-weight:600;cursor:pointer}
+@media(max-width:860px){.lr{grid-template-columns:44px minmax(0,1fr);gap:4px 10px}.lr>.ab,.lr>.dt{grid-column:2}.lk{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
 
 <style>
 .drawer{position:fixed;inset:0;z-index:50;display:none}

@@ -53,12 +53,19 @@ $('#gF').onsubmit=async e=>{e.preventDefault();const em=$('#gE').value.trim(),pw
 $('#out').onclick=async()=>{await sb.auth.signOut();USERS=[];gate('Yönetim paneli','Yalnızca yetkili proje ekibi girebilir.','','',true)};
 
 /* veri */
-let USERS=[],timer=null;
+let USERS=[],LOGS=null,LOGERR='',timer=null,VIEW='u',LMAX=200;
+const ACTS={kayit:['Kayıt oldu','oturum'],giris:['Giriş yaptı','oturum'],cikis:['Çıkış yaptı','oturum'],hesap_silindi:['Hesabını sildi','oturum'],
+  yemek_ekle:['Yemek ekledi','beslenme'],yemek_sil:['Yemek sildi','beslenme'],su:['Su','beslenme'],menu:['Plan menüsü','beslenme'],
+  egz_ekle:['Egzersiz ekledi','egzersiz'],egz_sil:['Egzersiz sildi','egzersiz'],adim:['Adım ekledi','egzersiz'],
+  anket:['Anket','vucut'],kilo:['Kilo kaydı','vucut'],foto:['Profil fotoğrafı','profil'],ad:['Ad değişikliği','profil'],takvim:['Takvime aktardı','profil'],pwa:['Ana ekrana ekledi','profil']};
+const GCOL={oturum:'var(--acc)',beslenme:'var(--f)',egzersiz:'#fa2d5a',vucut:'var(--ok)',profil:'var(--mut)'};
 async function load(){
   const since=dayAgo(30);
-  const [pr,lg]=await Promise.all([
+  const [pr,lg,al]=await Promise.all([
     sb.from('profiles').select('id,ad,email,avatar,form,kvkk_onay,kvkk_onay_tarihi,created_at,updated_at,is_admin'),
-    sb.from('day_logs').select('user_id,day,items,water,act,updated_at').gte('day',since)]);
+    sb.from('day_logs').select('user_id,day,items,water,act,updated_at').gte('day',since),
+    sb.from('activity_log').select('id,user_id,email,ad,action,detail,created_at').gte('created_at',new Date(Date.now()-30*864e5).toISOString()).order('created_at',{ascending:false}).limit(3000)]);
+  if(al.error){LOGS=null;LOGERR=/activity_log|relation|schema cache|does not exist/i.test(al.error.message||'')?'setup':al.error.message}else{LOGS=al.data||[];LOGERR=''}
   if(pr.error)throw pr.error;if(lg.error)throw lg.error;
   const logs={};(lg.data||[]).forEach(r=>{(logs[r.user_id]=logs[r.user_id]||{})[r.day]=r});
   USERS=(pr.data||[]).map(p=>{const d=compute(p.form),L=logs[p.id]||{};
@@ -94,7 +101,24 @@ function render(){
     $(el).innerHTML=labels.map((l,i)=>`<div class="dr"><span>${l}</span><i><u style="width:${c[i]/t*100}%;background:${cols[i]}"></u></i><b>${c[i]}</b></div>`).join('')+(done.length?'':'<p class="k">Henüz anket dolduran yok.</p>')};
   dist('#cRisk',['Düşük','Hafif yüksek','Orta','Yüksek','Çok yüksek'],u=>u.risk,['var(--ok)','#8bc34a','var(--warn)','var(--bad)','#a83232']);
   dist('#cVki',['Zayıf','Normal','Fazla kilolu','Obez'],u=>vkiCat(u.d.vki)[0],['var(--warn)','var(--ok)','var(--f)','var(--bad)']);
-  list()}
+  list();llist()}
+$$('.seg button').forEach(b=>b.onclick=()=>{VIEW=b.dataset.v;$$('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#vU').hidden=VIEW!=='u';$('#vL').hidden=VIEW!=='l';$('#vT').textContent=VIEW==='u'?'Üye takibi':'Etkinlik akışı';LMAX=200;llist()});
+const tm=t=>new Date(t).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'});
+const dayH=t=>{const k=iso(new Date(t));return k===TODAY?'Bugün':k===dayAgo(1)?'Dün':new Date(t).toLocaleDateString('tr-TR',{day:'numeric',month:'long',weekday:'long'})};
+function lfilter(){if(!LOGS)return[];const q=$('#lq').value.trim().toLocaleLowerCase('tr-TR'),g=$('#lg').value,dd=+$('#ld').value,from=dd?Date.now()-dd*864e5:new Date(TODAY+'T00:00:00').getTime();
+  return LOGS.filter(l=>new Date(l.created_at).getTime()>=from&&(!g||(ACTS[l.action]||[0,'profil'])[1]===g)&&(!q||[l.ad,l.email,l.detail].some(v=>(v||'').toLocaleLowerCase('tr-TR').includes(q))))}
+function lrow(l){const u=USERS.find(x=>x.id===l.user_id),a=ACTS[l.action]||[l.action,'profil'],nm=(u&&u.ad)||l.ad||(l.user_id?'İsimsiz':'Silinmiş üye');
+  return `<div class="lr"><time>${tm(l.created_at)}</time><button class="who" ${u?`data-uid="${esc(u.id)}"`:'disabled'}><span class="av">${u?avatar(u):esc(ini({ad:l.ad,email:l.email}))}</span><span><b>${esc(nm)}</b><small>${esc(l.email||'')}</small></span></button>
+   <span class="ab" style="--c:${GCOL[a[1]]}"><i></i>${esc(a[0])}</span><span class="dt">${esc(l.detail||'')}</span></div>`}
+function llist(){if(VIEW!=='l')return;
+  if(LOGERR){$('#lk').innerHTML='';$('#llist').innerHTML=`<p class="empty">${LOGERR==='setup'?'Etkinlik kaydı için veritabanı güncellemesi gerekiyor: Supabase SQL Editor\'de <b>supabase/003_etkinlik_kaydi.sql</b> dosyasını çalıştırın.':'Etkinlikler alınamadı: '+esc(LOGERR)}</p>`;return}
+  const L=lfilter(),who=new Set(L.map(l=>l.user_id||l.email)),c=g=>L.filter(l=>(ACTS[l.action]||[0,''])[1]===g).length;
+  $('#lk').innerHTML=[['Etkinlik',L.length],['Farklı üye',who.size],['Yemek / su kaydı',c('beslenme')],['Egzersiz kaydı',c('egzersiz')]].map(([n,v])=>`<div class="card kpi"><span class="k">${n}</span><strong>${fmt(v)}</strong></div>`).join('');
+  if(!L.length){$('#llist').innerHTML='<p class="empty">Bu aralıkta etkinlik yok.</p>';return}
+  let out='',prev='';L.slice(0,LMAX).forEach(l=>{const h=dayH(l.created_at);if(h!==prev){out+=`<div class="ldh">${esc(h)}</div>`;prev=h}out+=lrow(l)});
+  if(L.length>LMAX)out+=`<button class="more" id="lmore">Daha fazla göster (${fmt(L.length-LMAX)})</button>`;
+  $('#llist').innerHTML=out;$$('#llist [data-uid]').forEach(b=>b.onclick=()=>detail(b.dataset.uid));const m=$('#lmore');if(m)m.onclick=()=>{LMAX+=300;llist()}}
+['#lq','#lg','#ld'].forEach(x=>$(x).addEventListener('input',()=>{LMAX=200;llist()}));
 function list(){
   const q=$('#q').value.trim().toLocaleLowerCase('tr-TR'),fr=$('#fRisk').value,so=$('#sort').value;
   let L=USERS.filter(u=>(!q||(u.ad||'').toLocaleLowerCase('tr-TR').includes(q)||(u.email||'').toLowerCase().includes(q))&&(!fr||u.risk===fr));
@@ -119,16 +143,20 @@ function detail(id){const u=USERS.find(x=>x.id===id);if(!u)return;const d=u.d,ro
   <div class="card"><h3>Son 14 gün · kalori</h3><div class="bars tl">${tg?`<span class="t" style="bottom:${tg/mx*100}%"></span>`:''}${days.map((k,i)=>`<div><i style="height:${kc[i]/mx*100}%;${tg&&kc[i]>tg?'background:var(--f)':''}"></i>${new Date(k+'T12:00').toLocaleDateString('tr-TR',{day:'numeric'})}</div>`).join('')}</div>${tg?'<p class="k">Kesikli çizgi günlük hedef.</p>':''}</div>
   <div class="card"><h3>Bugün</h3>${row('Kalori',`${fmt(sum('kc'))}${tg?' / '+fmt(tg):''} kcal`)+row('Karbonhidrat / protein / yağ',`${fmt(sum('c'))} / ${fmt(sum('p'))} / ${fmt(sum('f'))} g`)+row('Su',(t?t.water:0)+' / 8 bardak')+row('Hareket',(t&&t.act?t.act.reduce((a,x)=>a+x.kc,0):0)+' kcal')}
    ${items.length?'<div style="margin-top:8px">'+items.map(x=>`<div class="it"><span>${esc(x.n)} <span class="k">${esc(x.u||'')}</span></span><b>${fmt(x.kc)}</b></div>`).join('')+'</div>':'<p class="k">Bugün kayıt yok.</p>'}</div>
+  <div class="card"><h3>Son etkinlikler</h3>${LOGS?(()=>{const m=LOGS.filter(l=>l.user_id===u.id).slice(0,15);return m.length?m.map(l=>`<div class="it"><span><b style="font-weight:600">${esc((ACTS[l.action]||[l.action])[0])}</b> <span class="k">${esc(l.detail||'')}</span></span><span class="k" style="white-space:nowrap">${ago(l.created_at)}</span></div>`).join(''):'<p class="k">Son 30 günde etkinlik yok.</p>'})():'<p class="k">Etkinlik kaydı kurulmamış (003_etkinlik_kaydi.sql).</p>'}</div>
   <div class="card"><h3>Hesap</h3>${row('Kayıt',dt(u.created_at))+row('Son aktivite',ago(u.last))+row('KVKK onayı',u.kvkk_onay?dt(u.kvkk_onay_tarihi):'Yok')+row('Son 7 günde aktif gün',u.act7)}</div>`;
   $('#drawer').classList.add('on');$('#dx').onclick=closeD}
 function closeD(){$('#drawer').classList.remove('on')}
 $('#dscrim').onclick=closeD;document.addEventListener('keydown',e=>{if(e.key==='Escape')closeD()});
 
-$('#csv').onclick=()=>{const h=['Ad','E-posta','Kayıt','Son aktivite','Yaş','Cinsiyet','Boy','Kilo','Bel','VKİ','FINDRISC','Risk','Hedef kcal','Bugün kcal','7 gün ort. kcal','Aktif gün (7)','KVKK onayı'];
+$('#csv').onclick=()=>{if(VIEW==='l')return logCsv();const h=['Ad','E-posta','Kayıt','Son aktivite','Yaş','Cinsiyet','Boy','Kilo','Bel','VKİ','FINDRISC','Risk','Hedef kcal','Bugün kcal','7 gün ort. kcal','Aktif gün (7)','KVKK onayı'];
   const r=USERS.map(u=>{const d=u.d;return[u.ad,u.email,u.created_at,u.last,d?d.yas:'',d?(d.cins==='e'?'E':'K'):'',d?d.boy:'',d?d.kilo:'',d&&d.bel?d.bel:'',d?d.vki.toFixed(1):'',d?d.fr:'',u.risk,d&&!d.stop?d.hedef:'',u.today,u.avg7,u.act7,u.kvkk_onay?'Evet':'Hayır']});
   const cell=v=>{let s=String(v??'');if(/^[=+\-@]/.test(s))s="'"+s;return /[";\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
   const csv='﻿'+[h,...r].map(x=>x.map(cell).join(';')).join('\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download=`dengetarti-uyeler-${TODAY}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
 
+function logCsv(){const L=lfilter(),cell=v=>{let s=String(v??'');if(/^[=+\-@]/.test(s))s="'"+s;return /[";\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+  const rows=[['Zaman','Ad','E-posta','Etkinlik','Ayrıntı'],...L.map(l=>[new Date(l.created_at).toLocaleString('tr-TR'),l.ad,l.email,(ACTS[l.action]||[l.action])[0],l.detail])];
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(cell).join(';')).join('\n')],{type:'text/csv;charset=utf-8'}));a.download=`dengetarti-etkinlik-${TODAY}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 boot();
 }

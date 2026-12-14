@@ -329,6 +329,11 @@ input[type=number],input[type=search],input[type=email],input[type=password],inp
 .or{display:flex;align-items:center;gap:12px;color:var(--mut);font-size:13px;margin:20px 0 12px}
 .or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
 .btn[disabled]{opacity:.55;cursor:default}
+.savp{position:relative;display:flex;align-items:center;gap:14px;margin:0 0 14px;cursor:pointer}
+.savp input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.sav{flex:none;width:72px;height:72px;border-radius:50%;background:var(--accs);color:var(--acc);display:grid;place-items:center;overflow:hidden;border:2px dashed color-mix(in srgb,var(--acc) 45%,transparent)}
+.sav img{width:100%;height:100%;object-fit:cover}
+.savp b{display:block;font-size:15px}.savp small{display:block;font-size:13px;color:var(--mut)}
 </style>
 <section id="s6" class="auth">
   <svg width="52" height="52" viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="6" width="28" height="22" rx="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 14a7 7 0 0 1 14 0" fill="none" stroke="var(--acc)" stroke-width="2.2" stroke-linecap="round"/><path d="M16 14l3-3" stroke="var(--acc)" stroke-width="2.2" stroke-linecap="round"/><circle cx="11" cy="22" r="1.5" fill="currentColor"/><circle cx="21" cy="22" r="1.5" fill="currentColor"/></svg>
@@ -343,6 +348,7 @@ input[type=number],input[type=search],input[type=email],input[type=password],inp
     <button class="link" type="button" data-av="forgot">Şifremi unuttum</button>
   </form>
   <form id="fSignup" novalidate hidden>
+    <label class="savp"><span class="sav" id="sAvP"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span><span><b>Profil fotoğrafı</b><small id="sAvT">İsteğe bağlı · eklemek için dokunun</small></span><input type="file" accept="image/*" id="sAv" aria-label="Profil fotoğrafı seç"></label>
     <div class="f"><label class="l" for="sAd">Adınız</label><input id="sAd" type="text" autocomplete="given-name" placeholder="ör. Ayşe"></div>
     <div class="f"><label class="l" for="sEmail">E-posta</label><input id="sEmail" type="email" autocomplete="email" inputmode="email" placeholder="ornek@mail.com"></div>
     <div class="f"><label class="l" for="sPass">Şifre</label><input id="sPass" type="password" autocomplete="new-password"><small>En az 8 karakter</small></div>

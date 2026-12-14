@@ -67,7 +67,7 @@ function planOf(d){const m2=(d.boy/100)**2,floor=d.cins==='e'?1500:1200;
 
 $('#finish').onclick=()=>{saveForm();
   const P={yas:num('yas'),boy:num('boy'),kilo:num('kilo'),hkilo:num('hkilo'),hiz:+$('#hiz').value,bel:num('bel'),akt:+$('#akt').value,cins:val('cins'),hareket:val('hareket'),sebze:val('sebze'),tansiyon:val('tansiyon'),seker:val('seker'),aDiyabet:val('aDiyabet'),aile:vals('aile'),uyg:vals('uyg'),ter:vals('ter')};
-  const old=PROFILE||{};P.kilo0=old.kilo0||P.kilo;P.kilolar=(old.kilolar||[]).filter(x=>x.d!==TODAY).concat([{d:TODAY,k:P.kilo}]).slice(-120);P.ham=readForm();PROFILE=P;persistProfile(P);D=compute(P);renderAll();show(5);tab('ozet')};
+  const old=PROFILE||{};logA('anket',(old.boy?'Anketi güncelledi':'Anketi doldurdu')+` · ${P.kilo} kg, hedef ${P.hkilo||'–'} kg`);P.kilo0=old.kilo0||P.kilo;P.kilolar=(old.kilolar||[]).filter(x=>x.d!==TODAY).concat([{d:TODAY,k:P.kilo}]).slice(-120);P.ham=readForm();PROFILE=P;persistProfile(P);D=compute(P);renderAll();show(5);tab('ozet')};
 
 function tab(t){const ix=['ozet','risk','plan','kal','egz'].indexOf(t);if(t==='egz')renderEgz();$('#tabbar').style.setProperty('--i',Math.max(ix,0));$('#tabbar').classList.toggle('noind',ix<0);if(t==='profil')renderProfil();$$('.tb').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));$$('.pane').forEach(p=>p.classList.toggle('on',p.id==='p-'+t));$('#hdr').textContent='';window.scrollTo(0,0)}
 $$('.tb').forEach(b=>b.onclick=()=>tab(b.dataset.t));
@@ -258,7 +258,7 @@ function wireGoal(){const s=$('#wSave');if(!s)return;
   $('#wTog').onclick=()=>{const r=$('#wRow');r.hidden=!r.hidden;if(!r.hidden)$('#wIn').focus()};
   s.onclick=()=>{const k=parseFloat(String($('#wIn').value).replace(',','.'));if(!(k>=30&&k<=250)){toast('30–250 kg arasında bir değer girin');return}
     const P={...PROFILE};P.kilo=Math.round(k*10)/10;P.kilolar=(P.kilolar||[]).filter(x=>x.d!==TODAY).concat([{d:TODAY,k:P.kilo}]).slice(-120);if(!P.kilo0)P.kilo0=D.kilo;
-    if(P.ham)P.ham={...P.ham,kilo:String(P.kilo)};PROFILE=P;persistProfile(P);D=compute(P);fillForm(P.ham||null);renderAll();toast('Kilonuz kaydedildi')};
+    if(P.ham)P.ham={...P.ham,kilo:String(P.kilo)};PROFILE=P;persistProfile(P);D=compute(P);fillForm(P.ham||null);renderAll();logA('kilo',fmt(P.kilo,1)+' kg');toast('Kilonuz kaydedildi')};
   $('#wScale').onclick=()=>{const b=$('#wScale');b.textContent='Ölçülüyor…';setTimeout(()=>{$('#wIn').value=(D.kilo+(Math.random()-.6)*.8).toFixed(1);b.textContent='Ölçüldü (örnek veri) — Kaydet\'e basın'},900)}}
 function animRings(root){requestAnimationFrame(()=>requestAnimationFrame(()=>$$(root+' .rg').forEach(c=>c.style.strokeDashoffset=c.dataset.o)))}
 const FOLD=new Set();
@@ -298,7 +298,7 @@ function renderEgz(){const box=$('#p-egz');if(!box)return;const day=getDay(CUR),
    <div class="week"><div class="t" style="bottom:${G/mx*100}%"></div>${days.map((k,i)=>`<div class="wb ${k===CUR?'today':''}"><i style="height:${wk[i]/mx*100}%;background:${wk[i]>=G?'var(--r1)':'var(--r1s)'}"></i>${new Date(k+'T12:00:00').toLocaleDateString('tr-TR',{weekday:'short'})}</div>`).join('')}</div><p class="k">Kesikli çizgi günlük hedefiniz.</p></details>`;
   animRings('#p-egz');
   $('#ePrev').onclick=()=>{shift(-1)};$('#eNext').onclick=()=>{shift(1)};$('#eOpen').onclick=openE;
-  $$('[data-ead]').forEach(b=>b.onclick=()=>{day.act.splice(+b.dataset.ead,1);saveLog();refreshDay()})}
+  $$('[data-ead]').forEach(b=>b.onclick=()=>{const r=day.act.splice(+b.dataset.ead,1)[0];if(r)logA('egz_sil',r.n+dayTag());saveLog();refreshDay()})}
 function refreshDay(){renderKal();renderEgz();if(D)renderOzet()}
 function openE(){ESEL=null;drawE();$('#esheet').classList.add('on');document.body.style.overflow='hidden'}
 function closeE(){$('#esheet').classList.remove('on');document.body.style.overflow=''}
@@ -315,9 +315,9 @@ function drawE(){
   const upd=()=>{$('#eKc').textContent=fmt(Math.round(ACT[ESEL][1]*kgNow()*EMIN/60*EINT))+' kcal';$('#eMinV').textContent=EMIN+' dakika'};
   if(ESEL!==null){$('#eMin').oninput=e=>{EMIN=+e.target.value;upd()};
     $$('[data-int]').forEach(b=>b.onclick=()=>{EINT=+b.dataset.int;$$('[data-int]').forEach(x=>x.setAttribute('aria-pressed',x===b));upd()});
-    $('#eAdd').onclick=()=>{const a=ACT[ESEL],kc=Math.round(a[1]*kgNow()*EMIN/60*EINT),lv=INT.find(x=>x[1]===EINT)[0];getDay(CUR).act.push({n:a[0]+(EINT!==1?' · '+lv.toLocaleLowerCase('tr-TR'):''),m:EMIN,kc,cat:a[2]});saveLog();ESEL=null;closeE();toast(`${fmt(kc)} kcal eklendi`);refreshDay()}}
+    $('#eAdd').onclick=()=>{const a=ACT[ESEL],kc=Math.round(a[1]*kgNow()*EMIN/60*EINT),lv=INT.find(x=>x[1]===EINT)[0];getDay(CUR).act.push({n:a[0]+(EINT!==1?' · '+lv.toLocaleLowerCase('tr-TR'):''),m:EMIN,kc,cat:a[2]});saveLog();logA('egz_ekle',`${a[0]} · ${EMIN} dk · ${kc} kcal${dayTag()}`);ESEL=null;closeE();toast(`${fmt(kc)} kcal eklendi`);refreshDay()}}
   $('#eStepAdd').onclick=()=>{const n=Math.round(+$('#eStep').value||0);if(n<100||n>60000){toast('Geçerli bir adım sayısı girin');return}
-    const kc=Math.round(n*kgNow()*.00057);getDay(CUR).act.push({n:'Adım',adim:n,m:0,kc});saveLog();closeE();toast(`${fmt(n)} adım · ${fmt(kc)} kcal eklendi`);refreshDay()}}
+    const kc=Math.round(n*kgNow()*.00057);getDay(CUR).act.push({n:'Adım',adim:n,m:0,kc});saveLog();logA('adim',`${n} adım · ${kc} kcal${dayTag()}`);closeE();toast(`${fmt(n)} adım · ${fmt(kc)} kcal eklendi`);refreshDay()}}
 $$('#esheet [data-close]').forEach(b=>b.onclick=closeE);
 
 /* ---- render: özet / sağlık / plan ---- */
@@ -346,7 +346,7 @@ function renderOzet(){const day=getDay(TODAY),{A,E}=daySums(TODAY),st=D.stop,tgt
 function quick(a){if(!D)return;CUR=TODAY;
   if(a==='yemek'){tab('kal');renderKal();openSheet(nowMeal())}
   else if(a==='egz'){tab('egz');renderEgz();openE()}
-  else if(a==='su'){const d=getDay(TODAY);d.water=Math.min(12,d.water+1);saveLog(TODAY);refreshDay();toast(`${d.water}. bardak eklendi`)}
+  else if(a==='su'){const d=getDay(TODAY);d.water=Math.min(12,d.water+1);saveLog(TODAY);logA('su',d.water+' bardak');refreshDay();toast(`${d.water}. bardak eklendi`)}
   else if(a==='kilo'){tab('ozet');const r=$('#wRow');if(r){r.hidden=false;$('#wIn').focus()}}}
 function renderRisk(){const [rl,rcl,rtxt]=riskLvl(D.fr),pos=Math.min(1,D.fr/26);
   const notes={kalp:'Ailede erken yaşta kalp hastalığı var: tansiyon ve kolesterol kontrolü için aile hekiminizle görüşmeniz iyi olur.',htn:'Ailede yüksek tansiyon var: tansiyonunuzu ara ara ölçtürün; planınızda tuz daha az tutuldu.',kol:'Ailede yüksek kolesterol var: kan yağlarınızı ölçtürmeniz önerilir; planda doymuş yağ azaltıldı.',inme:'Ailede inme öyküsü var: tansiyon takibi önemli, hekiminize danışabilirsiniz.',obez:'Ailede obezite var: düzenli tartı ve bel ölçümüyle kendinizi takip etmeniz yeterli bir başlangıç.'};
@@ -388,11 +388,11 @@ function renderPlan(){
   <button class="btn sec" id="toLog">Bu günün menüsünü kalori takibine ekle</button>
   <details class="card fold" data-f="kural"${fo('kural')}><summary><span><b>Size özel kurallar</b><small>${r.length} öneri</small></span></summary>${r.map(x=>`<div class="tip">${T}<span>${x}</span></div>`).join('')}</details>
   <p class="k fine">Örnek menü; prototipte diyetisyen onaylı öğün havuzu kullanılacaktır.</p>`;
-  $('#cGo').onclick=()=>{const o={meals:$('#cM').checked,ex:$('#cE').checked,tart:$('#cT').checked,weeks:+$('#cW').value};if(!o.meals&&!o.ex&&!o.tart){toast('En az bir seçenek işaretleyin');return}sendICS(buildICS(o));toast('Takvim dosyası hazırlandı')};
+  $('#cGo').onclick=()=>{const o={meals:$('#cM').checked,ex:$('#cE').checked,tart:$('#cT').checked,weeks:+$('#cW').value};if(!o.meals&&!o.ex&&!o.tart){toast('En az bir seçenek işaretleyin');return}sendICS(buildICS(o));logA('takvim',`Planı takvime aktardı · ${o.weeks} hafta`);toast('Takvim dosyası hazırlandı')};
   let cur=0;const sd=i=>{cur=i;const d=W[i];$$('.day').forEach(b=>b.setAttribute('aria-pressed',b.dataset.d==i));
     $('#dayc').innerHTML=d.it.map(([n,m])=>`<div class="meal"><span class="k">${n}</span><span>${m[0]}</span><em>${fmt(Math.round(m[1]*d.f/10)*10)} kcal</em></div>`).join('')+`<div class="meal"><span class="k">Toplam</span><span>${Math.abs(d.f-1)>.04?'Porsiyonlar yaklaşık '+fmt(d.f,2)+' katına ayarlandı':'Porsiyonlar standart'}</span><em>${fmt(Math.round(d.tot*d.f/10)*10)} kcal</em></div>`};
   $$('.day').forEach(b=>b.onclick=()=>sd(+b.dataset.d));sd(0);
-  $('#toLog').onclick=()=>{const d=W[cur],day=getDay(TODAY);d.it.forEach(([n,m,o])=>{const kc=Math.round(m[1]*d.f/5)*5;day.items.push({n:m[0].split(',')[0],u:'plandan',kc,p:Math.round(kc*.18/4),c:Math.round(kc*.5/4),f:Math.round(kc*.32/9),o})});saveLog(TODAY);toast('Menü kalori takibine eklendi');CUR=TODAY;refreshDay();tab('kal')}}
+  $('#toLog').onclick=()=>{const d=W[cur],day=getDay(TODAY);d.it.forEach(([n,m,o])=>{const kc=Math.round(m[1]*d.f/5)*5;day.items.push({n:m[0].split(',')[0],u:'plandan',kc,p:Math.round(kc*.18/4),c:Math.round(kc*.5/4),f:Math.round(kc*.32/9),o})});saveLog(TODAY);logA('menu',`${W[cur].g} menüsü kalori takibine eklendi`);toast('Menü kalori takibine eklendi');CUR=TODAY;refreshDay();tab('kal')}}
 
 /* ---- kalori takibi ---- */
 const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
@@ -419,10 +419,10 @@ function renderKal(){const day=getDay(CUR),tgt=D&&!D.stop?D.hedef:2000;
     return `<div class="mrow"><div class="mh"><b class="mt">${n}</b><span class="k">${s?fmt(s)+' kcal':''}</span><button class="plus" data-add="${o}" aria-label="${n} için ekle">+</button></div>${it.map(([x,i])=>`<div class="li"><span>${esc(x.n)}<small>${esc(x.u)}</small></span><em>${fmt(x.kc)}</em><button class="x" data-del="${i}" aria-label="Sil">✕</button></div>`).join('')}${o===nm?(()=>{const g=mealSuggest(day,o);return g?`<div class="sgl"><span>Öneri · ~${fmt(g.budget)} kcal</span>${g.top.map(x=>`<button data-ms="${o}" data-sg="${esc(x.n)}">${esc(x.n)}<em>${fmt(x.kc)}</em></button>`).join('')}</div>`:''})():''}</div>`}).join('');
   $$('#meals [data-ms]').forEach(b=>b.onclick=()=>{const i=ALL.findIndex(x=>x.n===b.dataset.sg);openSheet(b.dataset.ms);if(i>=0)pick(i)});
   $$('[data-add]').forEach(b=>b.onclick=()=>openSheet(b.dataset.add));
-  $$('[data-del]').forEach(b=>b.onclick=()=>{day.items.splice(+b.dataset.del,1);saveLog();refreshDay()});
+  $$('[data-del]').forEach(b=>b.onclick=()=>{const r=day.items.splice(+b.dataset.del,1)[0];if(r)logA('yemek_sil',r.n+dayTag());saveLog();refreshDay()});
   $('#water').innerHTML=Array.from({length:8},(_,i)=>`<button class="glass" data-w="${i}" aria-pressed="${i<day.water}" aria-label="${i+1}. bardak"></button>`).join('');
   $('#wTxt').textContent=`${day.water} / 8 bardak`;
-  $$('[data-w]').forEach(b=>b.onclick=()=>{const i=+b.dataset.w;day.water=day.water===i+1?i:i+1;saveLog();renderKal();if(D&&CUR===TODAY)renderOzet()});
+  $$('[data-w]').forEach(b=>b.onclick=()=>{const i=+b.dataset.w;day.water=day.water===i+1?i:i+1;saveLog();logA('su',day.water+' bardak'+dayTag());renderKal();if(D&&CUR===TODAY)renderOzet()});
   if(MODE)renderBell();
   const days=[];for(let i=6;i>=0;i--){const d=new Date(CUR+'T12:00:00');d.setDate(d.getDate()-i);days.push(iso(d))}
   const vals=days.map(k=>(LOG[k]?LOG[k].items.reduce((a,x)=>a+x.kc,0):0)),mx=Math.max(tgt*1.25,...vals);
@@ -446,7 +446,7 @@ function drawPick(){if(!SEL){$('#pick').innerHTML='';return}const x=SEL,q=QTY;
   <button class="btn sm" id="addIt" style="margin-top:12px">${{kahvalti:'Kahvaltıya',ogle:'Öğle yemeğine',aksam:'Akşam yemeğine',ara:'Ara öğüne'}[OG]} ekle</button></div>`;
   $('#qm').onclick=()=>{QTY=Math.max(.5,QTY-.5);drawPick()};$('#qp').onclick=()=>{QTY=Math.min(5,QTY+.5);drawPick()};
   $('#addIt').onclick=()=>{const day=getDay(CUR);day.items.push({n:x.n,u:(QTY===1?'':fmt(QTY,1)+' × ')+x.u,kc:Math.round(x.kc*QTY),p:x.p*QTY,c:x.c*QTY,f:x.f*QTY,mi:x.mi?x.mi.map(v=>Math.round(v*QTY*10)/10):null,o:OG});
-    const rc=store.get('dt-recent-'+(UID||'guest'),[]).filter(n=>n!==x.n);rc.unshift(x.n);store.set('dt-recent-'+(UID||'guest'),rc.slice(0,8));saveLog();closeSheet();refreshDay()}}
+    const rc=store.get('dt-recent-'+(UID||'guest'),[]).filter(n=>n!==x.n);rc.unshift(x.n);store.set('dt-recent-'+(UID||'guest'),rc.slice(0,8));saveLog();logA('yemek_ekle',`${OGUN.find(m=>m[0]===OG)[1]}: ${x.n}${QTY!==1?' ×'+fmt(QTY,1):''} · ${Math.round(x.kc*QTY)} kcal${dayTag()}`);closeSheet();refreshDay()}}
 function recent(){const rc=store.get('dt-recent-'+(UID||'guest'),[]);$('#recent').innerHTML=rc.length?rc.map(n=>`<button data-rn="${esc(n)}">${esc(n)}</button>`).join(''):'';$('#recent').style.display=rc.length?'flex':'none';
   $$('[data-rn]').forEach(b=>b.onclick=()=>{const i=ALL.findIndex(x=>x.n===b.dataset.rn);if(i>=0)pick(i)})}
 function openSheet(o){OG=o;$('#ogunSel').value=o;SEL=null;$('#q').value='';CAT='';$$('#cats .cat').forEach(x=>x.setAttribute('aria-pressed',x.dataset.c===''));drawPick();list();recent();$('#sheet').classList.add('on');document.body.style.overflow='hidden';setTimeout(()=>$('#q').focus(),60)}
@@ -500,6 +500,7 @@ async function enter(mode,user){
   META={};NOTES=[];$('#acct').hidden=false;$('#bell').hidden=false;
   let form=null;
   try{form=await loadData()}catch(e){toast(trErr(e))}
+  if(MODE==='cloud'&&EMAIL){const pk='dt-pav-'+EMAIL.toLowerCase(),pa=store.get(pk,null);if(pa&&okImg(pa)){try{localStorage.removeItem(pk)}catch(e){}if(!META.avatar){META.avatar=pa;saveMeta({avatar:pa},'Profil fotoğrafınız eklendi')}}}
   drawAvatar();
   CUR=TODAY;
   if(form&&form.boy){PROFILE=form;fillForm(form.ham||null);D=compute(form);renderAll();show(5);tab('ozet');if(ACT0){const a=ACT0;ACT0=null;setTimeout(()=>quick(a),250)}}
@@ -523,7 +524,7 @@ $('#fLogin').onsubmit=async e=>{e.preventDefault();if(needCfg())return;const f=e
 $('#fSignup').onsubmit=async e=>{e.preventDefault();if(needCfg())return;const f=e.target,ad=$('#sAd').value.trim(),em=$('#sEmail').value.trim(),pw=$('#sPass').value;
   if(!ad||!em||!pw)return amsg('Adınızı, e-postanızı ve şifrenizi girin.');if(pw.length<8)return amsg('Şifre en az 8 karakter olmalı.');if(!$('#sKvkk').checked)return amsg('Devam etmek için açık rıza kutusunu işaretleyin.');
   busy(f,true);const {data,error}=await sb.auth.signUp({email:em,password:pw,options:{data:{ad,kvkk:true},emailRedirectTo:location.origin+location.pathname}});busy(f,false);
-  if(error)return amsg(trErr(error));$('#sPass').value='';
+  if(error)return amsg(trErr(error));$('#sPass').value='';if(SAV)store.set('dt-pav-'+em.toLowerCase(),SAV);
   if(data.session){enter('cloud',data.user)}else{authView('login');$('#lEmail').value=em;amsg('Hesabınız oluşturuldu. E-postanıza gelen onay bağlantısına tıkladıktan sonra giriş yapabilirsiniz.','ok')}};
 $('#fForgot').onsubmit=async e=>{e.preventDefault();if(needCfg())return;const f=e.target,em=$('#fEmail').value.trim();if(!em)return amsg('E-posta adresinizi girin.');
   busy(f,true);const {error}=await sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname});busy(f,false);
@@ -578,18 +579,28 @@ function renderProfil(){const d=D,AL=Object.fromEntries(AILE),TL=Object.fromEntr
   <div class="card"><h3>Hesap</h3>${row('Üyelik',since)}${MODE==='cloud'?row('KVKK onayı',META.kvkk?new Date(META.kvkk).toLocaleDateString('tr-TR'):'–'):''}
    ${META.admin?`<a class="btn sm" href="admin" style="margin-top:12px;text-decoration:none">Admin paneline git</a>`:''}
    <div class="prow"><button class="btn sec sm" id="pOut">Çıkış yap</button><button class="btn sec sm dgb" id="pDel">${MODE==='guest'?'Verileri sil':'Hesabı sil'}</button></div><div id="pDelBox"></div></div>`;
-  $('#avIn').onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;try{META.avatar=await shrink(f);drawAvatar();renderProfil();saveMeta({avatar:META.avatar},'Fotoğrafınız güncellendi')}catch(err){toast('Bu fotoğraf okunamadı')}};
-  $('#nmIn').onchange=e=>{const v=e.target.value.trim().slice(0,40);if(!v){e.target.value=NAME;return}NAME=v;drawAvatar();if(D)renderOzet();saveMeta({ad:v},'Adınız güncellendi')};
+  $('#avIn').onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;try{META.avatar=await shrink(f);drawAvatar();renderProfil();saveMeta({avatar:META.avatar},'Fotoğrafınız güncellendi');logA('foto','Profil fotoğrafını değiştirdi')}catch(err){toast('Bu fotoğraf okunamadı')}};
+  $('#nmIn').onchange=e=>{const v=e.target.value.trim().slice(0,40);if(!v){e.target.value=NAME;return}NAME=v;drawAvatar();if(D)renderOzet();saveMeta({ad:v},'Adınız güncellendi');logA('ad','Adını değiştirdi: '+v)};
   $('#pEdit').onclick=()=>show(1);
   $('#pInst').onclick=()=>{if(standalone()){toast('DengeTartı zaten ana ekranınızda');return}doInstall()};
   $('#pCal').onclick=()=>{if(!D||D.stop){toast('Önce anketi tamamlayın');return}tab('plan');setTimeout(()=>{const c=$('#calCard');if(c)c.scrollIntoView({behavior:'smooth',block:'center'})},80)};
-  $('#pOut').onclick=async()=>{if(MODE==='cloud'&&sb)await sb.auth.signOut();store.set('dt-mode',null);leave()};
+  $('#pOut').onclick=async()=>{if(MODE==='cloud'&&sb){logA('cikis','Çıkış yaptı');await flushA();await sb.auth.signOut()}store.set('dt-mode',null);leave()};
   $('#pDel').onclick=()=>{$('#pDelBox').innerHTML=`<div class="stop" style="margin:12px 0 0"><p style="margin:0 0 10px;font-size:14px">${MODE==='guest'?'Bu cihazdaki anket ve kalori kayıtları silinecek.':'Hesabınız ve tüm verileriniz kalıcı olarak silinecek. Bu işlem geri alınamaz.'}</p><div class="row2"><button class="btn sec sm" id="dNo">Vazgeç</button><button class="btn sm" id="dYes" style="background:var(--bad)">Sil</button></div></div>`;
     $('#dNo').onclick=()=>{$('#pDelBox').innerHTML=''};$('#dYes').onclick=async()=>{
       if(MODE==='guest'){['dt-profile-guest','dt-log-guest','dt-form-guest','dt-recent-guest','dt-avatar-guest','dt-name-guest','dt-seen-guest','dt-mode'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});toast('Veriler silindi');leave();return}
       const {error}=await sb.rpc('delete_my_account');if(error){toast(trErr(error));return}
       ['dt-form-'+UID,'dt-recent-'+UID,'dt-seen-'+UID].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});await sb.auth.signOut();toast('Hesabınız silindi');store.set('dt-mode',null);leave()}}}
 
+
+/* ---- etkinlik kaydı (admin paneli için) ---- */
+const LQ=[];let LT=null,LOFF=false;
+const dayTag=()=>CUR!==TODAY?' ('+lbl(CUR)+' için)':'';
+function logA(action,detail){if(MODE!=='cloud'||!sb||!UID||LOFF)return;const d=detail==null?null:String(detail).slice(0,300),last=LQ[LQ.length-1];
+  if(last&&last.action===action&&action==='su')last.detail=d;else LQ.push({user_id:UID,action,detail:d});clearTimeout(LT);LT=setTimeout(flushA,2000)}
+async function flushA(){clearTimeout(LT);if(!LQ.length||!sb)return;const b=LQ.splice(0);try{const {error}=await sb.from('activity_log').insert(b);if(error&&/activity_log|relation|schema cache|does not exist/i.test(error.message||''))LOFF=true}catch(e){}}
+addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushA()});
+let SAV=null;
+$('#sAv').onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;try{SAV=await shrink(f);$('#sAvP').innerHTML=`<img src="${SAV}" alt="Seçilen profil fotoğrafı">`;$('#sAvT').textContent='Fotoğraf seçildi · değiştirmek için dokunun'}catch(err){toast('Bu fotoğraf okunamadı')}};
 
 /* ---- takvim (.ics) ---- */
 const CALI='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="16" rx="3"/><path d="M8 3v4M16 3v4M4 10h16M9 14h2M13 14h2M9 17h2"/></svg>';
@@ -617,7 +628,7 @@ function sendICS(txt){
 let BIP=null,ACT0=new URLSearchParams(location.search).get('a');
 if(ACT0||/[?&]src=/.test(location.search))try{history.replaceState(null,'',location.pathname+location.hash)}catch(e){}
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();BIP=e;if(D&&MODE)renderOzet()});
-addEventListener('appinstalled',()=>{BIP=null;toast('DengeTartı ana ekrana eklendi');if(D)renderOzet()});
+addEventListener('appinstalled',()=>{BIP=null;logA('pwa','Ana ekrana ekledi');toast('DengeTartı ana ekrana eklendi');if(D)renderOzet()});
 const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const isIOS=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 function installBanner(){if(standalone()||store.get('dt-inst-x',false)||(!BIP&&!isIOS()))return'';
