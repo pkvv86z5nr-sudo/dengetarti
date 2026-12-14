@@ -43,6 +43,21 @@ Supabase panelinde **Authentication → URL Configuration**:
 
 Bu adım, onay ve şifre sıfırlama e-postalarındaki bağlantıların doğru adrese gelmesi için gereklidir.
 
+## Profil, bildirimler ve admin paneli (2. güncelleme)
+
+Daha önce kurulum yaptıysanız Supabase SQL Editor'de `supabase/002_profil_admin.sql` dosyasını bir kez çalıştırın (yeni kurulumda `schema.sql` bunu zaten içerir). Bu güncelleme:
+- profil fotoğrafı ve e-posta sütunlarını ekler,
+- kullanıcıların kendini admin yapmasını ve KVKK kaydını değiştirmesini engeller,
+- adminlerin tüm üyeleri **yalnızca okuyabilmesini** sağlar.
+
+Kendinizi admin yapmak için SQL Editor'de (e-postayı değiştirerek):
+
+```sql
+update public.profiles set is_admin = true where email = 'sizin@epostaniz.com';
+```
+
+Admin paneli: `https://<site-adresi>/admin`. Üye sayıları, son 14 günün aktif üyeleri, risk ve VKİ dağılımı, üye listesi (arama, filtre, sıralama), üye ayrıntısı ve CSV dışa aktarma içerir; her dakika kendini yeniler.
+
 ## Nasıl çalışır?
 
 - Kayıt olurken ad, e-posta, şifre ve KVKK açık rızası alınır. Rıza ve tarihi `profiles` tablosuna otomatik yazılır.

@@ -56,7 +56,7 @@ $('#finish').onclick=()=>{saveForm();
   const P={yas:num('yas'),boy:num('boy'),kilo:num('kilo'),bel:num('bel'),akt:+$('#akt').value,cins:val('cins'),hareket:val('hareket'),sebze:val('sebze'),tansiyon:val('tansiyon'),seker:val('seker'),aDiyabet:val('aDiyabet'),aile:vals('aile'),uyg:vals('uyg'),ter:vals('ter')};
   P.ham=readForm();persistProfile(P);D=compute(P);renderAll();show(5);tab('ozet')};
 $('#again').onclick=()=>show(1);
-function tab(t){$('#tabbar').style.setProperty('--i',['ozet','risk','plan','kal'].indexOf(t));$$('.tb').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));$$('.pane').forEach(p=>p.classList.toggle('on',p.id==='p-'+t));$('#hdr').textContent={ozet:'Özet',risk:'Sağlık',plan:'Beslenme planı',kal:'Kalori takibi'}[t];window.scrollTo(0,0)}
+function tab(t){const ix=['ozet','risk','plan','kal'].indexOf(t);$('#tabbar').style.setProperty('--i',Math.max(ix,0));$('#tabbar').classList.toggle('noind',ix<0);if(t==='profil')renderProfil();$$('.tb').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));$$('.pane').forEach(p=>p.classList.toggle('on',p.id==='p-'+t));$('#hdr').textContent={ozet:'Özet',risk:'Sağlık',plan:'Beslenme planı',kal:'Kalori takibi',profil:'Profilim'}[t];window.scrollTo(0,0)}
 $$('.tb').forEach(b=>b.onclick=()=>tab(b.dataset.t));
 
 const I=c=>`<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="${c}" stroke-width="2"/><path d="M12 7.5v5.5M12 16.5v.3" stroke="${c}" stroke-width="2.2" stroke-linecap="round"/></svg>`;
@@ -193,7 +193,8 @@ function renderRisk(){const [rl,rcl,rtxt]=riskLvl(D.fr),pos=Math.min(1,D.fr/26);
   <div class="card"><h3>Tip 2 diyabet risk skoru (FINDRISC)</h3><div class="big"><strong>${D.fr}</strong><span class="k">/ 26 puan</span><span class="badge ${rcl}">${rl}</span></div>
   <div class="bar"><i style="left:${Math.round(pos*100)}%"></i></div><div class="scale"><span>Düşük</span><span>Orta</span><span>Yüksek</span></div>
   <p style="margin-top:12px">Bu skordaki kişilerin <b>${rtxt}</b> önümüzdeki 10 yılda tip 2 diyabet geliştirir. Beslenme ve hareketle bu risk azaltılabilir.</p>${D.bel==null?'<p class="k" style="margin-top:6px">Bel ölçüsü girilmediği için skor eksik hesaplandı.</p>':''}</div>
-  <div class="card"><h3>Dikkat edebileceğiniz noktalar</h3>${t.length?t.map(x=>`<div class="tip">${x[0]}<span>${x[1]}</span></div>`).join(''):`<div class="tip">${T}<span>Öykünüzde öne çıkan bir risk yok. Yılda bir genel kontrol yeterli.</span></div>`}</div>`}
+  <button class="card nlink" id="toBell"><span>${t.length?`<b>${t.length} dikkat noktası</b> bildirimlerinizde`:'Öykünüzde öne çıkan bir risk yok'}</span><span class="k">Bildirimleri aç</span></button>`;
+  NOTES=t.map(x=>({ic:x[0],tx:x[1]}));renderBell();$('#toBell').onclick=openN}
 let W=[];
 function renderPlan(){
   if(D.stop){const why=D.yas<18?'18 yaşından küçükler':D.vki<18.5?'Vücut kitle indeksi 18,5’in altında olanlar':'Hamilelik, kronik hastalık ya da yeme bozukluğu öyküsü olanlar';
@@ -246,7 +247,7 @@ function renderKal(){const day=getDay(CUR),tgt=D&&!D.stop?D.hedef:2000;
   $('#water').innerHTML=Array.from({length:8},(_,i)=>`<button class="glass" data-w="${i}" aria-pressed="${i<day.water}" aria-label="${i+1}. bardak"></button>`).join('');
   $('#wTxt').textContent=`${day.water} / 8 bardak`;
   $$('[data-w]').forEach(b=>b.onclick=()=>{const i=+b.dataset.w;day.water=day.water===i+1?i:i+1;saveLog();renderKal()});
-  $('#aTot').textContent=fmt(A)+' kcal';
+  $('#aTot').textContent=fmt(A)+' kcal';if(MODE)renderBell();
   $('#actList').innerHTML=day.act.map((x,i)=>`<div class="li"><span>${esc(x.n)}<small>${x.m} dakika</small></span><em>${fmt(x.kc)}</em><button class="x" data-ad="${i}" aria-label="Sil">✕</button></div>`).join('');
   $$('[data-ad]').forEach(b=>b.onclick=()=>{day.act.splice(+b.dataset.ad,1);saveLog();renderKal()});
   const days=[];for(let i=6;i>=0;i--){const d=new Date(CUR+'T12:00:00');d.setDate(d.getDate()-i);days.push(iso(d))}
@@ -290,25 +291,28 @@ const CFG=window.DT_CONFIG||{};
 const START_HASH=location.hash;let RECOVERY=/type=recovery/.test(START_HASH);
 const READY=!!(CFG.SUPABASE_URL&&CFG.SUPABASE_ANON_KEY&&!/YOUR|BURAYA/i.test(CFG.SUPABASE_URL+CFG.SUPABASE_ANON_KEY));
 const sb=READY&&window.supabase?window.supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null;
-let MODE=null,UID=null,EMAIL='',NAME='';
+let MODE=null,UID=null,EMAIL='',NAME='',META={},NOTES=[];
 let toastT;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2600)}
 const TR={'Invalid login credentials':'E-posta veya şifre hatalı.','Email not confirmed':'E-posta adresiniz henüz onaylanmadı. Gelen kutunuzu kontrol edin.','User already registered':'Bu e-posta ile zaten bir hesap var. Giriş yapmayı deneyin.','Unable to validate email address: invalid format':'Geçerli bir e-posta adresi girin.','Failed to fetch':'Sunucuya ulaşılamadı. İnternet bağlantınızı kontrol edin.'};
 function trErr(e){const m=(e&&e.message)||String(e);if(TR[m])return TR[m];if(/rate limit|too many/i.test(m))return'Çok fazla deneme yapıldı. Biraz sonra tekrar deneyin.';if(/password/i.test(m)&&/characters|short|weak/i.test(m))return'Şifre yeterince güçlü değil (en az 8 karakter).';if(/same.*password|different from the old/i.test(m))return'Yeni şifre eskisinden farklı olmalı.';return'Bir sorun oluştu: '+m}
 
 /* ---- kalıcılık ---- */
 async function loadData(){
-  if(MODE==='guest'){LOG=store.get('dt-log-guest',{});const p=store.get('dt-profile-guest',null);return p}
+  if(MODE==='guest'){LOG=store.get('dt-log-guest',{});META.avatar=store.get('dt-avatar-guest',null);NAME=store.get('dt-name-guest','');const p=store.get('dt-profile-guest',null);return p}
   const since=new Date();since.setDate(since.getDate()-60);
   const [pr,lg]=await Promise.all([
-    sb.from('profiles').select('ad,form').eq('id',UID).maybeSingle(),
+    sb.from('profiles').select('ad,form,avatar,email,created_at,kvkk_onay_tarihi,is_admin').eq('id',UID).maybeSingle(),
     sb.from('day_logs').select('day,items,water,act').eq('user_id',UID).gte('day',iso(since))]);
-  if(pr.error)throw pr.error;if(lg.error)throw lg.error;
-  if(pr.data&&pr.data.ad)NAME=pr.data.ad;
+  let prd=pr;if(pr.error&&/column|does not exist/i.test(pr.error.message||'')){prd=await sb.from('profiles').select('ad,form,created_at,kvkk_onay_tarihi').eq('id',UID).maybeSingle();META.eski=true}
+  if(prd.error)throw prd.error;if(lg.error)throw lg.error;
+  if(prd.data){if(prd.data.ad)NAME=prd.data.ad;META.avatar=prd.data.avatar||null;META.created=prd.data.created_at;META.kvkk=prd.data.kvkk_onay_tarihi;META.admin=!!prd.data.is_admin}
+  const pr2=prd;
   LOG={};(lg.data||[]).forEach(r=>LOG[r.day]={items:r.items||[],water:r.water||0,act:r.act||[]});
-  return pr.data?pr.data.form:null}
+  return pr2.data?pr2.data.form:null}
 async function persistProfile(P){
   if(MODE==='guest'){store.set('dt-profile-guest',P);return}
-  const {error}=await sb.from('profiles').upsert({id:UID,form:P,updated_at:new Date().toISOString()});
+  const now=new Date().toISOString();let {data,error}=await sb.from('profiles').update({form:P,updated_at:now}).eq('id',UID).select('id');
+  if(!error&&(!data||!data.length))({error}=await sb.from('profiles').insert({id:UID,ad:NAME||null,form:P,updated_at:now}));
   toast(error?'Kaydedilemedi: internet bağlantınızı kontrol edin':'Profiliniz kaydedildi')}
 const pend={};
 function persistDay(k){
@@ -320,15 +324,15 @@ function persistDay(k){
 /* ---- oturum ---- */
 async function enter(mode,user){
   MODE=mode;UID=user?user.id:null;EMAIL=user?user.email:'';NAME=user&&user.user_metadata?user.user_metadata.ad||'':'';
-  $('#acct').hidden=false;$('#mName').textContent=mode==='guest'?'Misafir':(NAME||'Hesabım');$('#mMail').textContent=mode==='guest'?'Veriler bu cihazda':EMAIL;
-  $('#mDel').textContent=mode==='guest'?'Bu cihazdaki verileri sil':'Hesabımı ve verilerimi sil';
+  META={};NOTES=[];$('#acct').hidden=false;$('#bell').hidden=false;
   let form=null;
   try{form=await loadData()}catch(e){toast(trErr(e))}
-  if(MODE==='cloud')$('#mName').textContent=NAME||'Hesabım';
+  drawAvatar();
   CUR=TODAY;
   if(form&&form.boy){fillForm(form.ham||null);D=compute(form);renderAll();show(5);tab('ozet')}
-  else{fillForm(store.get('dt-form-'+(UID||'guest'),null));D=null;show(0)}}
-function leave(){MODE=null;UID=null;EMAIL='';NAME='';D=null;LOG={};$('#acct').hidden=true;closeMenu();authView('login');show(6)}
+  else{fillForm(store.get('dt-form-'+(UID||'guest'),null));D=null;show(0)}
+  renderBell()}
+function leave(){MODE=null;UID=null;EMAIL='';NAME='';D=null;LOG={};META={};NOTES=[];$('#acct').hidden=true;$('#bell').hidden=true;closeN();authView('login');show(6)}
 
 /* ---- giriş ekranı ---- */
 function amsg(t,c){$('#aMsg').innerHTML=t?`<div class="amsg ${c||'bad'}">${esc(t)}</div>`:''}
@@ -336,7 +340,7 @@ function authView(v){['login','signup','forgot','reset'].forEach(x=>$('#f'+x[0].
   $('#aSeg').hidden=!(v==='login'||v==='signup');$$('#aSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.av===v));
   $('#guestBox').hidden=v==='reset';
   $('#aTitle').textContent={login:"DengeTartı'ya hoş geldiniz",signup:'Hesap oluşturun',forgot:'Şifrenizi mi unuttunuz?',reset:'Yeni şifrenizi belirleyin'}[v];
-  $('#aSub').textContent={login:'Vücut ölçümleriniz, sağlık göstergeleriniz ve beslenmeniz tek yerde.',signup:'Birkaç saniye sürer. Verileriniz yalnızca size görünür.',forgot:'E-posta adresinizi yazın, size bir sıfırlama bağlantısı gönderelim.',reset:'Hesabınız için yeni bir şifre seçin.'}[v];amsg('')}
+  $('#aSub').textContent={login:'Vücut ölçümleriniz, sağlık göstergeleriniz ve beslenmeniz tek yerde.',signup:'Birkaç saniye sürer.',forgot:'E-posta adresinizi yazın, size bir sıfırlama bağlantısı gönderelim.',reset:'Hesabınız için yeni bir şifre seçin.'}[v];amsg('')}
 $$('[data-av]').forEach(b=>b.onclick=()=>authView(b.dataset.av));
 const busy=(f,on)=>{const b=f.querySelector('.btn');b.disabled=on};
 const needCfg=()=>{if(!sb){amsg('Veritabanı bağlantısı ayarlanmadığı için şu an hesapla giriş yapılamıyor. "Hesap açmadan dene" ile devam edebilirsiniz.','info');return true}return false};
@@ -355,17 +359,57 @@ $('#fReset').onsubmit=async e=>{e.preventDefault();const f=e.target,pw=$('#rPass
   busy(f,true);const {data,error}=await sb.auth.updateUser({password:pw});busy(f,false);if(error)return amsg(trErr(error));$('#rPass').value='';toast('Şifreniz güncellendi');enter('cloud',data.user)};
 $('#guest').onclick=()=>{store.set('dt-mode','guest');enter('guest',null)};
 
-/* ---- hesap menüsü ---- */
-function closeMenu(){$('#menu').classList.remove('on');$('#mDelBox').innerHTML=`<button class="mi dg" id="mDel" role="menuitem">${MODE==='guest'?'Bu cihazdaki verileri sil':'Hesabımı ve verilerimi sil'}</button>`;$('#mDel').onclick=askDel}
-$('#acct').onclick=()=>{$('#menu').classList.add('on')};
-$('#menu').onclick=e=>{if(e.target.id==='menu')closeMenu()};
-$('#mOut').onclick=async()=>{if(MODE==='cloud'&&sb)await sb.auth.signOut();store.set('dt-mode',null);leave()};
-function askDel(){$('#mDelBox').innerHTML=`<div style="padding:8px 12px 10px"><p style="margin:0 0 10px;font-size:14px">${MODE==='guest'?'Bu cihazdaki anket ve kalori kayıtları silinecek.':'Hesabınız ve tüm verileriniz kalıcı olarak silinecek. Bu işlem geri alınamaz.'}</p><div class="row2"><button class="btn sec sm" id="dNo">Vazgeç</button><button class="btn sm" id="dYes" style="background:var(--bad)">Sil</button></div></div>`;
-  $('#dNo').onclick=closeMenu;$('#dYes').onclick=async()=>{
-    if(MODE==='guest'){['dt-profile-guest','dt-log-guest','dt-form-guest','dt-recent-guest','dt-mode'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});toast('Veriler silindi');leave();return}
-    const {error}=await sb.rpc('delete_my_account');if(error){toast(trErr(error));return}
-    ['dt-form-'+UID,'dt-recent-'+UID].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});await sb.auth.signOut();toast('Hesabınız silindi');store.set('dt-mode',null);leave()}}
-$('#mDel').onclick=askDel;
+/* ---- avatar, bildirimler, profil ---- */
+function initials(){const n=(NAME||(MODE==='guest'?'Misafir':'')||EMAIL||'?').trim();return n.split(/\s+/).map(w=>w[0]).slice(0,2).join('').toLocaleUpperCase('tr-TR')}
+const okImg=u=>typeof u==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(u);
+function avatarHTML(){return okImg(META.avatar)?`<img src="${META.avatar}" alt="Profil fotoğrafı">`:`<span class="ini">${esc(initials())}</span>`}
+function drawAvatar(){$('#acct').innerHTML=avatarHTML()}
+function dailyNotes(){const out=[];if(!D||MODE===null)return out;const day=getDay(TODAY),h=new Date().getHours();
+  if(h>=12&&!day.items.length)out.push({ic:I('var(--acc)'),tx:'Bugün henüz öğün eklemediniz. Kalori sekmesinden ekleyebilirsiniz.'});
+  if(h>=15&&day.water<4)out.push({ic:I('var(--acc)'),tx:`Bugün ${day.water} bardak su içtiniz; hedefiniz 8 bardak.`});
+  return out}
+const allNotes=()=>NOTES.concat(dailyNotes());
+const nKey=()=>'dt-seen-'+(UID||'guest');
+function renderBell(){const n=allNotes(),seen=store.get(nKey(),[]),unread=n.filter(x=>!seen.includes(x.tx)).length;
+  $('#bellDot').hidden=!unread;$('#bellDot').textContent=unread>9?'9+':unread;
+  $('#nList').innerHTML=n.length?n.map(x=>`<div class="tip">${x.ic}<span>${esc(x.tx)}</span></div>`).join(''):`<div class="tip">${T}<span>Şu an yeni bir bildiriminiz yok.</span></div>`}
+function openN(){renderBell();$('#npanel').classList.add('on');store.set(nKey(),allNotes().map(x=>x.tx));$('#bellDot').hidden=true}
+function closeN(){$('#npanel').classList.remove('on')}
+$('#bell').onclick=openN;$('#npanel').onclick=e=>{if(e.target.id==='npanel')closeN()};$('#nClose').onclick=closeN;
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeN()});
+
+$('#acct').onclick=()=>{show(5);$('#tabbar').style.display=D?'block':'none';tab('profil')};
+async function saveMeta(patch,msg){
+  if(MODE==='guest'){if('avatar' in patch)store.set('dt-avatar-guest',patch.avatar);if('ad' in patch)store.set('dt-name-guest',patch.ad);toast(msg);return}
+  if(META.eski&&'avatar' in patch){toast('Fotoğraf için veritabanı güncellemesi (SQL) gerekiyor');return}
+  const {error}=await sb.from('profiles').update({...patch,updated_at:new Date().toISOString()}).eq('id',UID);
+  toast(error?'Kaydedilemedi: '+trErr(error):msg)}
+function shrink(file){return new Promise((res,rej)=>{const img=new Image();img.onload=()=>{const S=256,c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d'),m=Math.min(img.width,img.height);
+  x.drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,S,S);URL.revokeObjectURL(img.src);res(c.toDataURL('image/jpeg',.82))};img.onerror=rej;img.src=URL.createObjectURL(file)})}
+const AKT={1.2:'Masa başı',1.375:'Hafif hareketli',1.55:'Orta hareketli',1.725:'Çok hareketli'};
+function renderProfil(){const d=D,AL=Object.fromEntries(AILE),TL=Object.fromEntries(TER);
+  const row=(k,v)=>`<div class="pr"><span>${k}</span><b>${v}</b></div>`;
+  const since=META.created?new Date(META.created).toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric'}):(MODE==='guest'?'Bu cihazda':'–');
+  const aile=d?[...(+d.aDiyabet>0?['Diyabet ('+(d.aDiyabet==='5'?'birinci derece':'ikinci derece')+')']:[]),...d.aile.map(a=>AL[a])]:[];
+  $('#p-profil').innerHTML=`
+  <div class="phead"><label class="pav">${avatarHTML()}<input type="file" accept="image/*" id="avIn" aria-label="Profil fotoğrafı seç"><span class="cam"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span></label>
+   <div class="pname"><input id="nmIn" value="${esc(NAME)}" placeholder="Adınız" aria-label="Adınız" maxlength="40"><span class="k">${MODE==='guest'?'Misafir · veriler bu cihazda':esc(EMAIL)}</span></div></div>
+  <div class="card"><h3>Vücut bilgileri</h3>${d?row('Yaş',d.yas)+row('Cinsiyet',d.cins==='e'?'Erkek':'Kadın')+row('Boy',fmt(d.boy)+' cm')+row('Kilo',fmt(d.kilo,1)+' kg')+row('Bel çevresi',d.bel?fmt(d.bel)+' cm':'–')+row('Vücut kitle indeksi',fmt(d.vki,1))+row('Hareket düzeyi',AKT[d.akt]||'–')+row('Günlük hedef',d.stop?'Uzmanla belirlenmeli':fmt(d.hedef)+' kcal')+row('Amaç',d.amac):'<p class="k">Henüz anket doldurulmadı.</p>'}
+   <button class="btn sec sm" id="pEdit" style="margin-top:12px">${d?'Bilgilerimi güncelle':'Anketi doldur'}</button></div>
+  <div class="card"><h3>Sağlık öyküsü</h3>${row('Ailede',aile.length?esc(aile.join(', ')):'Belirtilmedi')}${d?row('Tansiyon ilacı',d.tansiyon==='1'?'Evet':'Hayır')+row('Beslenme tercihi',d.ter.length?d.ter.map(x=>TL[x]).join(', '):'Yok'):''}</div>
+  <div class="card"><h3>Hesap</h3>${row('Üyelik',since)}${MODE==='cloud'?row('KVKK onayı',META.kvkk?new Date(META.kvkk).toLocaleDateString('tr-TR'):'–'):''}
+   ${META.admin?`<a class="btn sm" href="admin" style="margin-top:12px;text-decoration:none">Admin paneline git</a>`:''}
+   <div class="prow"><button class="btn sec sm" id="pOut">Çıkış yap</button><button class="btn sec sm dgb" id="pDel">${MODE==='guest'?'Verileri sil':'Hesabı sil'}</button></div><div id="pDelBox"></div></div>`;
+  $('#avIn').onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;try{META.avatar=await shrink(f);drawAvatar();renderProfil();saveMeta({avatar:META.avatar},'Fotoğrafınız güncellendi')}catch(err){toast('Bu fotoğraf okunamadı')}};
+  $('#nmIn').onchange=e=>{const v=e.target.value.trim().slice(0,40);if(!v){e.target.value=NAME;return}NAME=v;drawAvatar();if(D)renderOzet();saveMeta({ad:v},'Adınız güncellendi')};
+  $('#pEdit').onclick=()=>show(1);
+  $('#pOut').onclick=async()=>{if(MODE==='cloud'&&sb)await sb.auth.signOut();store.set('dt-mode',null);leave()};
+  $('#pDel').onclick=()=>{$('#pDelBox').innerHTML=`<div class="stop" style="margin:12px 0 0"><p style="margin:0 0 10px;font-size:14px">${MODE==='guest'?'Bu cihazdaki anket ve kalori kayıtları silinecek.':'Hesabınız ve tüm verileriniz kalıcı olarak silinecek. Bu işlem geri alınamaz.'}</p><div class="row2"><button class="btn sec sm" id="dNo">Vazgeç</button><button class="btn sm" id="dYes" style="background:var(--bad)">Sil</button></div></div>`;
+    $('#dNo').onclick=()=>{$('#pDelBox').innerHTML=''};$('#dYes').onclick=async()=>{
+      if(MODE==='guest'){['dt-profile-guest','dt-log-guest','dt-form-guest','dt-recent-guest','dt-avatar-guest','dt-name-guest','dt-seen-guest','dt-mode'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});toast('Veriler silindi');leave();return}
+      const {error}=await sb.rpc('delete_my_account');if(error){toast(trErr(error));return}
+      ['dt-form-'+UID,'dt-recent-'+UID,'dt-seen-'+UID].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});await sb.auth.signOut();toast('Hesabınız silindi');store.set('dt-mode',null);leave()}}}
+
 
 /* ---- açılış ---- */
 (async function boot(){
