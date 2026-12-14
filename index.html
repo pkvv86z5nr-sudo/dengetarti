@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DengeTartı demo</title>
+<meta name="description" content="DengeTartı: akıllı tartı, sağlık göstergeleri, beslenme planı ve kalori takibi.">
+<meta name="claude:search" content="Akıllı tartı projesi için üyelikli mobil uygulama. Kullanıcı başlangıç anketini doldurur, ailedeki hastalıkları işaretler; uygulama vücut kitle indeksi, bel/boy oranı ve FINDRISC diyabet risk skorunu hesaplar, boy ve kiloya göre haftalık beslenme planı sunar. Kalori takibinde yaklaşık 190 Türk yemeği ve yiyecek, öğün kaydı, makro besinler, su ve hareket takibi ile haftalık grafik vardır. Beyaz, sade, gece ve gündüz modlu bir sağlık ve beslenme uygulaması.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#ffffff;--ink:#16181d;--mut:#6b7280;--line:#eceef2;--soft:#f6f7f9;--card:#ffffff;--acc:#3b6cf6;--accs:#edf2ff;--ok:#1f9d6a;--oks:#e9f8f1;--warn:#c27a12;--warns:#fff6e6;--bad:#d9534f;--bads:#fdefee;--p:#22a06b;--c:#3b6cf6;--f:#f2a93b;--sh:0 1px 2px rgba(16,24,40,.04),0 4px 16px rgba(16,24,40,.04);--on:#ffffff}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0f1117;--ink:#eef0f5;--mut:#9aa3b2;--line:#232733;--soft:#171a22;--card:#151821;--acc:#7c9dff;--accs:#1b2444;--ok:#4cc790;--oks:#132a20;--warn:#f0b048;--warns:#2c2412;--bad:#ff8a80;--bads:#33191a;--p:#4cc790;--c:#7c9dff;--f:#f0b048;--sh:none;--on:#0f1117}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.15;margin:0}
+button,input,select{font:inherit;color:inherit}
+[hidden]{display:none!important}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.app{max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
+header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding:12px 16px 12px 20px;display:flex;align-items:center;gap:10px}
+.logo{width:30px;height:30px;flex:none}
+header b{font-size:18px;font-weight:700;letter-spacing:-.01em}
+#hdr{margin-left:auto;font-size:13px;color:var(--mut)}
+.theme{flex:none;width:44px;height:44px;border-radius:22px;border:1px solid var(--line);background:var(--soft);display:grid;place-items:center;cursor:pointer}
+main{flex:1;padding:20px 20px 110px}
+.demo{font-size:13px;color:var(--mut);margin:0 0 14px}
+</style>
+<div class="app">
+<header>
+  <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="6" width="28" height="22" rx="7" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M9 14a7 7 0 0 1 14 0" fill="none" stroke="var(--acc)" stroke-width="2.4" stroke-linecap="round"/><path d="M16 14l3-3" stroke="var(--acc)" stroke-width="2.4" stroke-linecap="round"/><circle cx="11" cy="22" r="1.6" fill="currentColor"/><circle cx="21" cy="22" r="1.6" fill="currentColor"/></svg>
+  <b>DengeTartı</b>
+  <span id="hdr">Hoş geldiniz</span>
+  <button class="theme" id="acct" aria-label="Hesabım" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button>
+  <button class="theme" id="theme" aria-label="Gece / gündüz modu"></button>
+</header>
+<main id="main">
+
+<style>
+.hero svg{width:100%;height:auto;display:block;margin:0 0 18px}
+.hero h1{font-size:30px;font-weight:700;letter-spacing:-.02em;margin-bottom:10px}
+.hero p{color:var(--mut);margin:0 0 18px}
+.steps{list-style:none;padding:0;margin:0 0 22px;display:grid;gap:10px}
+.steps li{display:flex;gap:12px;align-items:center;font-size:15px}
+.steps i{flex:none;width:28px;height:28px;border-radius:50%;background:var(--accs);color:var(--acc);font-style:normal;font-weight:600;font-size:13px;display:grid;place-items:center}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:50px;border:0;border-radius:14px;background:var(--acc);color:var(--on);font-weight:600;font-size:16px;cursor:pointer}
+.btn.sec{background:var(--soft);color:var(--ink);border:1px solid var(--line)}
+.btn.sm{min-height:44px;font-size:15px;border-radius:12px}
+.note{font-size:13px;color:var(--mut);margin-top:14px}
+</style>
+<section id="s0" class="hero">
+  <svg viewBox="0 0 440 200" role="img" aria-label="Akıllı tartı ve telefon">
+    <circle cx="150" cy="110" r="86" fill="var(--accs)"/>
+    <rect x="40" y="118" width="230" height="64" rx="22" fill="var(--card)" stroke="var(--line)" stroke-width="2"/>
+    <rect x="66" y="133" width="56" height="34" rx="10" fill="none" stroke="var(--mut)" stroke-width="2"/>
+    <rect x="188" y="133" width="56" height="34" rx="10" fill="none" stroke="var(--mut)" stroke-width="2"/>
+    <rect x="132" y="135" width="46" height="22" rx="6" fill="var(--soft)"/>
+    <text x="155" y="151" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink)">72,4</text>
+    <path d="M276 116c22-20 40-28 62-30" fill="none" stroke="var(--acc)" stroke-width="2" stroke-dasharray="4 6"/>
+    <rect x="332" y="16" width="92" height="176" rx="18" fill="var(--card)" stroke="var(--ink)" stroke-width="2.2"/>
+    <circle cx="378" cy="82" r="24" fill="none" stroke="var(--line)" stroke-width="7"/>
+    <path d="M378 58a24 24 0 0 1 22 33" fill="none" stroke="var(--acc)" stroke-width="7" stroke-linecap="round"/>
+    <text x="378" y="86" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ink)">%24</text>
+    <rect x="346" y="122" width="64" height="7" rx="3.5" fill="var(--p)" opacity=".7"/>
+    <rect x="346" y="136" width="48" height="7" rx="3.5" fill="var(--c)" opacity=".7"/>
+    <rect x="346" y="150" width="56" height="7" rx="3.5" fill="var(--f)" opacity=".7"/>
+  </svg>
+  <h1>Vücudunu tanı, kendine iyi bak</h1>
+  <p>Birkaç kısa sorunun ardından boyunuza, kilonuza ve aile öykünüze göre size özel bir özet, beslenme planı ve kalori takibi hazırlanır.</p>
+  <ol class="steps">
+    <li><i>1</i><span>Temel bilgiler ve tartı ölçümü</span></li>
+    <li><i>2</i><span>Yaşam tarzı</span></li>
+    <li><i>3</i><span>Ailedeki hastalıklar</span></li>
+    <li><i>4</i><span>Uygunluk ve tercihler</span></li>
+  </ol>
+  <button class="btn" id="start">Başlayalım</button>
+  <p class="note">DengeTartı tanı koymaz; hekim veya diyetisyen değerlendirmesinin yerine geçmez. Bilgileriniz hesabınızda saklanır; hesabınızı istediğiniz an silebilirsiniz.</p>
+</section>
+
+<style>
+.form{display:none}
+.prog{display:flex;gap:6px;margin:0 0 18px}
+.prog b{flex:1;height:5px;border-radius:3px;background:var(--line)}
+.prog b.on{background:var(--acc)}
+.form h2{font-size:23px;font-weight:700;margin-bottom:4px}
+.form .sub{color:var(--mut);font-size:14px;margin:0 0 18px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px}
+.f{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+.f.full{grid-column:1/-1}
+label.l{font-size:14px;font-weight:500}
+.f small{font-size:13px;color:var(--mut)}
+input[type=number],input[type=search],input[type=email],input[type=password],input[type=text],select{width:100%;min-height:48px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:0 12px;font-size:16px}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.chip{position:relative;display:flex}
+.chip input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.chip span{display:flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:22px;font-size:15px;background:var(--card)}
+.chip input:checked+span{border-color:var(--acc);background:var(--accs);color:var(--acc);font-weight:600}
+.chip input:focus-visible+span{outline:2px solid var(--acc);outline-offset:2px}
+.q{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.q p{margin:0 0 10px;font-size:15px;font-weight:500}
+.nav{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:10px;margin-top:20px}
+.scalebtn{display:flex;align-items:center;gap:10px;width:100%;min-height:50px;border:1px dashed var(--acc);border-radius:14px;background:var(--accs);color:var(--acc);font-weight:600;font-size:15px;padding:0 14px;cursor:pointer;margin-bottom:16px}
+.err{color:var(--bad);font-size:14px;min-height:20px;margin:6px 0 0}
+</style>
+
+<section id="s1" class="form">
+  <div class="prog"><b class="on"></b><b></b><b></b><b></b></div>
+  <h2>Temel bilgiler</h2>
+  <p class="sub">Kilonuzu tartıdan alabilir ya da kendiniz yazabilirsiniz.</p>
+  <button class="scalebtn" id="scale" type="button"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10-5 5V2l5 5L7 17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="scalet">Tartıya bağlan ve ölç</span></button>
+  <div class="grid">
+    <div class="f"><label class="l" for="yas">Yaş</label><input id="yas" type="number" inputmode="numeric" placeholder="ör. 34"></div>
+    <div class="f"><label class="l">Cinsiyet</label><div class="seg"><label class="chip"><input type="radio" name="cins" value="k"><span>Kadın</span></label><label class="chip"><input type="radio" name="cins" value="e"><span>Erkek</span></label></div></div>
+    <div class="f"><label class="l" for="boy">Boy (cm)</label><input id="boy" type="number" inputmode="numeric" placeholder="ör. 172"></div>
+    <div class="f"><label class="l" for="kilo">Kilo (kg)</label><input id="kilo" type="number" inputmode="decimal" step="0.1" placeholder="ör. 78"></div>
+    <div class="f full"><label class="l" for="bel">Bel çevresi (cm)</label><input id="bel" type="number" inputmode="numeric" placeholder="ör. 92"><small>Mezurayla göbek hizasından, nefes verdikten sonra ölçün. Prototipte bu değer fotoğraftan tahmin edilecek.</small></div>
+    <div class="f full"><label class="l" for="akt">Günlük hareket düzeyi</label>
+      <select id="akt"><option value="1.2">Çoğunlukla oturarak (masa başı)</option><option value="1.375">Hafif hareketli (haftada 1–3 gün spor)</option><option value="1.55">Orta hareketli (haftada 3–5 gün spor)</option><option value="1.725">Çok hareketli (neredeyse her gün spor / bedensel iş)</option></select></div>
+  </div>
+  <p class="err" id="e1"></p>
+  <div class="nav"><button class="btn sec" data-go="0">Geri</button><button class="btn" data-next="1">Devam</button></div>
+</section>
+
+<section id="s2" class="form">
+  <div class="prog"><b class="on"></b><b class="on"></b><b></b><b></b></div>
+  <h2>Yaşam tarzı</h2>
+  <p class="sub">Bu sorular diyabet risk skoru (FINDRISC) için kullanılır.</p>
+  <div class="q"><p>Günde en az 30 dakika hareket ediyor musunuz? (yürüyüş dahil)</p><div class="seg"><label class="chip"><input type="radio" name="hareket" value="1"><span>Evet</span></label><label class="chip"><input type="radio" name="hareket" value="0"><span>Hayır</span></label></div></div>
+  <div class="q"><p>Her gün sebze veya meyve yiyor musunuz?</p><div class="seg"><label class="chip"><input type="radio" name="sebze" value="1"><span>Evet</span></label><label class="chip"><input type="radio" name="sebze" value="0"><span>Hayır</span></label></div></div>
+  <div class="q"><p>Düzenli tansiyon ilacı kullanıyor musunuz?</p><div class="seg"><label class="chip"><input type="radio" name="tansiyon" value="1"><span>Evet</span></label><label class="chip"><input type="radio" name="tansiyon" value="0"><span>Hayır</span></label></div></div>
+  <div class="q"><p>Daha önce bir kontrolde, hastalıkta ya da hamilelikte kan şekeriniz yüksek çıktı mı?</p><div class="seg"><label class="chip"><input type="radio" name="seker" value="1"><span>Evet</span></label><label class="chip"><input type="radio" name="seker" value="0"><span>Hayır</span></label></div></div>
+  <p class="err" id="e2"></p>
+  <div class="nav"><button class="btn sec" data-go="1">Geri</button><button class="btn" data-next="2">Devam</button></div>
+</section>
+
+<section id="s3" class="form">
+  <div class="prog"><b class="on"></b><b class="on"></b><b class="on"></b><b></b></div>
+  <h2>Ailedeki hastalıklar</h2>
+  <p class="sub">Bildiğiniz kadarıyla işaretleyin. Emin değilseniz boş bırakabilirsiniz.</p>
+  <div class="q"><p>Ailenizde diyabet (şeker hastalığı) var mı?</p><div class="seg">
+    <label class="chip"><input type="radio" name="aDiyabet" value="0"><span>Yok</span></label>
+    <label class="chip"><input type="radio" name="aDiyabet" value="3"><span>Büyükanne/baba, amca, teyze, kuzen</span></label>
+    <label class="chip"><input type="radio" name="aDiyabet" value="5"><span>Anne, baba, kardeş, çocuk</span></label></div></div>
+  <div class="q"><p>Anne, baba veya kardeşlerinizde şunlardan biri var mı?</p><div class="seg" id="aile"></div></div>
+  <p class="err" id="e3"></p>
+  <div class="nav"><button class="btn sec" data-go="2">Geri</button><button class="btn" data-next="3">Devam</button></div>
+</section>
+
+<section id="s4" class="form">
+  <div class="prog"><b class="on"></b><b class="on"></b><b class="on"></b><b class="on"></b></div>
+  <h2>Uygunluk ve tercihler</h2>
+  <p class="sub">Bazı durumlarda beslenme planını bir uzmanla hazırlamak daha doğrudur.</p>
+  <div class="q"><p>Şunlardan biri sizin için geçerli mi?</p><div class="seg" id="uyg"></div></div>
+  <div class="q"><p>Beslenme tercihleriniz</p><div class="seg" id="tercih"></div></div>
+  <div class="nav"><button class="btn sec" data-go="3">Geri</button><button class="btn" id="finish">Sonuçlarımı göster</button></div>
+</section>
+
+<style>
+.res{display:none}
+.pane{display:none}.pane.on{display:block}
+.hi{font-size:24px;font-weight:700;letter-spacing:-.01em;margin:0 0 4px}
+.hi+p{color:var(--mut);margin:0 0 16px;font-size:15px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px;box-shadow:var(--sh)}
+.card h3{font-size:16px;font-weight:600;margin-bottom:8px}
+.card p{margin:0;font-size:15px}
+.k{font-size:13px;color:var(--mut)}
+.big{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 8px}
+.big strong{font-size:40px;font-weight:700;letter-spacing:-.03em;line-height:1}
+.badge{display:inline-flex;align-items:center;min-height:26px;padding:0 10px;border-radius:13px;font-size:13px;font-weight:600}
+.b-ok{background:var(--oks);color:var(--ok)}.b-warn{background:var(--warns);color:var(--warn)}.b-bad{background:var(--bads);color:var(--bad)}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.row2 .big strong{font-size:30px}
+.bar{position:relative;height:10px;border-radius:5px;margin:14px 0 6px;background:linear-gradient(90deg,var(--ok) 0 27%,#e6c34a 27% 46%,var(--warn) 46% 58%,var(--bad) 58% 100%);opacity:.85}
+.bar i{position:absolute;top:-5px;width:6px;height:20px;border-radius:3px;background:var(--ink);border:2px solid var(--card);transform:translateX(-3px)}
+.scale{display:flex;justify-content:space-between;font-size:12px;color:var(--mut)}
+.tip{display:flex;gap:12px;padding:12px 0;border-top:1px solid var(--line);font-size:15px}
+.tip:first-of-type{border-top:0;padding-top:4px}
+.tip svg{flex:none;margin-top:2px}
+.good{background:var(--oks);border-color:transparent}
+.good h3{color:var(--ok)}
+.macro{display:flex;height:10px;border-radius:5px;overflow:hidden;margin:12px 0 8px;gap:3px}
+.macro i{border-radius:5px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px}
+.legend span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px;background:var(--cc)}
+.days{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -20px 12px;padding:2px 20px 4px;scrollbar-width:none}
+.day{flex:none;scroll-snap-align:start;min-width:54px;min-height:60px;border:1px solid var(--line);border-radius:14px;background:var(--card);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:13px}
+.day b{font-size:16px}
+.day[aria-pressed=true]{border-color:var(--acc);background:var(--accs);color:var(--acc)}
+.meal{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:12px 0;border-top:1px solid var(--line)}
+.meal:first-child{border-top:0;padding-top:0}
+.meal .k{grid-column:1/-1}
+.meal span{font-size:15px}
+.meal em{font-style:normal;font-size:14px;font-weight:600;white-space:nowrap}
+.stop{background:var(--warns);border-radius:18px;padding:16px;margin-bottom:12px}
+.stop h3{font-size:16px;margin-bottom:6px}
+.foot{font-size:12px;color:var(--mut);margin-top:18px}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(10px);border-top:1px solid var(--line);display:none;padding-bottom:env(safe-area-inset-bottom)}
+.tabbar div{max-width:480px;margin:0 auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.tb{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:62px;justify-content:center;border:0;background:none;font-size:12px;color:var(--mut);cursor:pointer}
+.tb svg{width:22px;height:22px}
+.tb[aria-selected=true]{color:var(--acc);font-weight:600}
+</style>
+<section id="s5" class="res">
+  <div class="pane on" id="p-ozet"></div>
+  <div class="pane" id="p-risk"></div>
+  <div class="pane" id="p-plan"></div>
+
+<style>
+.dnav{display:flex;align-items:center;gap:8px;margin-bottom:14px}
+.dnav button{width:44px;height:44px;border-radius:22px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:18px}
+.dnav b{flex:1;text-align:center;font-size:16px}
+.sum{display:grid;grid-template-columns:132px minmax(0,1fr);gap:16px;align-items:center}
+.ring{position:relative;width:132px;height:132px}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring div{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.ring strong{font-size:26px;font-weight:700;letter-spacing:-.02em;line-height:1.1}
+.eq{display:grid;gap:6px;font-size:14px}
+.eq div{display:flex;justify-content:space-between;gap:8px}
+.eq b{font-weight:600}
+.mb{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
+.mb span{font-size:13px;color:var(--mut)}
+.mb b{display:block;font-size:14px}
+.mb i{display:block;height:6px;border-radius:3px;background:var(--line);margin-top:6px;overflow:hidden}
+.mb i u{display:block;height:100%;border-radius:3px}
+.ms{margin-bottom:12px}
+.mh{display:flex;align-items:center;gap:10px}
+.mh h3{margin:0;flex:1}
+.mh .k{white-space:nowrap}
+.plus{width:36px;height:36px;border-radius:18px;border:0;background:var(--accs);color:var(--acc);font-size:22px;line-height:1;cursor:pointer;display:grid;place-items:center}
+.li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--line);font-size:15px}
+.li:first-of-type{margin-top:8px}
+.li small{display:block;font-size:12px;color:var(--mut)}
+.li em{font-style:normal;font-weight:600;font-size:14px;white-space:nowrap}
+.x{border:0;background:none;color:var(--mut);cursor:pointer;width:36px;height:36px;border-radius:18px;font-size:16px}
+.empty{font-size:14px;color:var(--mut);margin-top:6px}
+.water{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;margin-top:10px}
+.glass{aspect-ratio:3/4;border:1.5px solid var(--line);border-radius:6px 6px 10px 10px;background:var(--card);cursor:pointer;position:relative;overflow:hidden;padding:0}
+.glass::after{content:"";position:absolute;left:0;right:0;bottom:0;height:0;background:#6bb8ff;opacity:.75;transition:height .25s}
+.glass[aria-pressed=true]::after{height:78%}
+.actrow{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto;gap:8px;margin-top:10px}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;align-items:end;height:130px;margin:14px 0 6px;position:relative}
+.week .t{position:absolute;left:0;right:0;border-top:1.5px dashed var(--mut);opacity:.5}
+.wb{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px;font-size:12px;color:var(--mut)}
+.wb i{width:100%;max-width:30px;border-radius:8px 8px 4px 4px;background:var(--acc);opacity:.85;min-height:3px}
+.wb.today{color:var(--ink);font-weight:600}
+.cheer{display:flex;gap:10px;align-items:center;background:var(--accs);color:var(--ink);border-radius:14px;padding:12px 14px;font-size:14px;margin-bottom:12px}
+</style>
+  <div class="pane" id="p-kal">
+    <div class="dnav"><button id="dPrev" aria-label="Önceki gün">‹</button><b id="dLbl">Bugün</b><button id="dNext" aria-label="Sonraki gün">›</button></div>
+    <div class="cheer" id="cheer"></div>
+    <div class="card">
+      <div class="sum">
+        <div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="var(--line)" stroke-width="11"/><circle id="rArc" cx="60" cy="60" r="52" fill="none" stroke="var(--acc)" stroke-width="11" stroke-linecap="round" stroke-dasharray="0 327"/></svg><div><strong id="rLeft">0</strong><span class="k" id="rSub">kalan kcal</span></div></div>
+        <div class="eq"><div><span class="k">Hedef</span><b id="eT">0</b></div><div><span class="k">Yenen</span><b id="eE">0</b></div><div><span class="k">Hareket</span><b id="eA">0</b></div></div>
+      </div>
+      <div class="mb" id="mb"></div>
+    </div>
+    <div id="meals"></div>
+    <div class="card"><div class="mh"><h3>Su</h3><span class="k" id="wTxt">0 / 8 bardak</span></div><div class="water" id="water"></div></div>
+    <div class="card"><div class="mh"><h3>Hareket</h3><span class="k" id="aTot">0 kcal</span></div>
+      <div class="actrow"><select id="actSel" aria-label="Hareket türü"></select><input id="actMin" type="number" inputmode="numeric" value="30" aria-label="Dakika"><button class="btn sm" id="actAdd" style="width:auto;padding:0 16px">Ekle</button></div>
+      <div id="actList"></div></div>
+    <div class="card"><div class="mh"><h3>Son 7 gün</h3><span class="k">kcal</span></div><div class="week" id="week"></div><p class="k">Kesikli çizgi günlük hedefiniz.</p></div>
+    <p class="k">Kalori ve makro değerleri ortalama porsiyon için yaklaşıktır; prototipte TÜRKOMP verisi kullanılacaktır.</p>
+  </div>
+
+  <button class="btn sec" id="again" style="margin-top:16px">Anketi yeniden doldur</button>
+  <p class="foot">DengeTartı tanı koymaz. Sonuçlar bilgilendirme amaçlıdır; sağlık sorunlarınız için hekiminize, beslenme planınız için bir diyetisyene danışın.</p>
+</section>
+
+<style>
+.auth{display:none;padding-top:6px}
+.auth h1{font-size:28px;font-weight:700;letter-spacing:-.02em;margin:14px 0 8px}
+.auth>p{color:var(--mut);margin:0 0 6px}
+.seg2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);background:var(--soft);border-radius:14px;padding:4px;margin:18px 0}
+.seg2 button{min-height:44px;border:0;border-radius:10px;background:none;font-weight:600;color:var(--mut);cursor:pointer}
+.seg2 button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.auth form{display:grid;gap:0}
+.link{border:0;background:none;color:var(--acc);font-weight:500;cursor:pointer;min-height:44px;padding:0;justify-self:start}
+.consent{display:flex;gap:10px;align-items:flex-start;font-size:14px;margin:4px 0 14px}
+.consent input{width:22px;height:22px;flex:none;margin:1px 0 0;accent-color:var(--acc)}
+.consent details{font-size:13px;color:var(--mut);margin-top:6px}
+.consent summary{cursor:pointer;color:var(--acc)}
+.amsg{border-radius:12px;padding:12px 14px;font-size:14px;margin:12px 0 0}
+.amsg.bad{background:var(--bads);color:var(--bad)}.amsg.ok{background:var(--oks);color:var(--ok)}.amsg.info{background:var(--warns);color:var(--warn)}
+.or{display:flex;align-items:center;gap:12px;color:var(--mut);font-size:13px;margin:20px 0 12px}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.btn[disabled]{opacity:.55;cursor:default}
+</style>
+<section id="s6" class="auth">
+  <svg width="52" height="52" viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="6" width="28" height="22" rx="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 14a7 7 0 0 1 14 0" fill="none" stroke="var(--acc)" stroke-width="2.2" stroke-linecap="round"/><path d="M16 14l3-3" stroke="var(--acc)" stroke-width="2.2" stroke-linecap="round"/><circle cx="11" cy="22" r="1.5" fill="currentColor"/><circle cx="21" cy="22" r="1.5" fill="currentColor"/></svg>
+  <h1 id="aTitle">DengeTartı'ya hoş geldiniz</h1>
+  <p id="aSub">Vücut ölçümleriniz, sağlık göstergeleriniz ve beslenmeniz tek yerde.</p>
+  <div class="amsg info" id="cfgNote" hidden>Veritabanı bağlantısı henüz ayarlanmadı (config.js). Şimdilik "Hesap açmadan dene" ile kullanabilirsiniz.</div>
+  <div class="seg2" id="aSeg"><button type="button" data-av="login" aria-pressed="true">Giriş yap</button><button type="button" data-av="signup" aria-pressed="false">Kayıt ol</button></div>
+  <form id="fLogin" novalidate>
+    <div class="f"><label class="l" for="lEmail">E-posta</label><input id="lEmail" type="email" autocomplete="email" inputmode="email" placeholder="ornek@mail.com"></div>
+    <div class="f"><label class="l" for="lPass">Şifre</label><input id="lPass" type="password" autocomplete="current-password"></div>
+    <button class="btn" type="submit">Giriş yap</button>
+    <button class="link" type="button" data-av="forgot">Şifremi unuttum</button>
+  </form>
+  <form id="fSignup" novalidate hidden>
+    <div class="f"><label class="l" for="sAd">Adınız</label><input id="sAd" type="text" autocomplete="given-name" placeholder="ör. Ayşe"></div>
+    <div class="f"><label class="l" for="sEmail">E-posta</label><input id="sEmail" type="email" autocomplete="email" inputmode="email" placeholder="ornek@mail.com"></div>
+    <div class="f"><label class="l" for="sPass">Şifre</label><input id="sPass" type="password" autocomplete="new-password"><small>En az 8 karakter</small></div>
+    <label class="consent"><input type="checkbox" id="sKvkk"><span>Girdiğim sağlık ve aile öyküsü bilgilerimin bu uygulamada bana bilgi sunmak amacıyla işlenmesine açık rıza veriyorum.
+      <details><summary>Aydınlatma metni</summary>DengeTartı bir öğrenci araştırma projesidir. Hesabınızda girdiğiniz boy, kilo, bel çevresi, yaşam tarzı ve ailedeki hastalıklar gibi bilgiler yalnızca size vücut özeti, risk bilgisi ve beslenme planı göstermek için işlenir, üçüncü kişilerle paylaşılmaz ve satılmaz. Verileriniz yalnızca sizin erişebileceğiniz şekilde saklanır. Hesabınızı ve tüm verilerinizi uygulama içinden istediğiniz an silebilirsiniz.</details></span></label>
+    <button class="btn" type="submit">Hesap oluştur</button>
+  </form>
+  <form id="fForgot" novalidate hidden>
+    <div class="f"><label class="l" for="fEmail">E-posta</label><input id="fEmail" type="email" autocomplete="email" inputmode="email"></div>
+    <button class="btn" type="submit">Sıfırlama bağlantısı gönder</button>
+    <button class="link" type="button" data-av="login">Girişe dön</button>
+  </form>
+  <form id="fReset" novalidate hidden>
+    <div class="f"><label class="l" for="rPass">Yeni şifre</label><input id="rPass" type="password" autocomplete="new-password"><small>En az 8 karakter</small></div>
+    <button class="btn" type="submit">Şifreyi kaydet</button>
+  </form>
+  <div id="aMsg"></div>
+  <div id="guestBox"><div class="or">ya da</div>
+  <button class="btn sec" id="guest" type="button">Hesap açmadan dene</button>
+  <p class="note">Misafir modunda bilgiler yalnızca bu cihazda kalır.</p></div>
+</section>
+
+</main>
+</div>
+
+<nav class="tabbar" id="tabbar"><div role="tablist">
+  <button class="tb" data-t="ozet" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Özet</button>
+  <button class="tb" data-t="risk" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg>Sağlık</button>
+  <button class="tb" data-t="plan" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="16" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>Plan</button>
+  <button class="tb" data-t="kal" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c3 4 6 6.5 6 10.5A6 6 0 0 1 6 13.5C6 10 8 8 9 6c1 2 2 3 3 3"/></svg>Kalori</button>
+</div></nav>
+
+<style>
+.sheet{position:fixed;inset:0;z-index:50;display:none}
+.sheet.on{display:block}
+.scrim{position:absolute;inset:0;background:rgba(10,12,18,.35)}
+.panel{position:absolute;left:0;right:0;bottom:0;max-width:480px;margin:0 auto;background:var(--bg);border-radius:22px 22px 0 0;max-height:90vh;display:flex;flex-direction:column;box-shadow:0 -8px 30px rgba(0,0,0,.12)}
+.ph{padding:14px 20px 10px;border-bottom:1px solid var(--line)}
+.ph .mh{margin-bottom:10px}
+.ph h3{font-size:18px}
+.cats{display:flex;gap:6px;overflow-x:auto;margin:10px -20px 0;padding:0 20px 2px;scrollbar-width:none}
+.cat{flex:none;min-height:36px;padding:0 12px;border-radius:18px;border:1px solid var(--line);background:var(--card);font-size:13px;cursor:pointer}
+.cat[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.pb{overflow-y:auto;padding:6px 20px 20px;flex:1}
+.fi{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;width:100%;text-align:left;padding:12px 0;border:0;border-bottom:1px solid var(--line);background:none;cursor:pointer;font-size:15px}
+.fi small{grid-column:1;font-size:12px;color:var(--mut)}
+.fi em{grid-row:1/3;grid-column:2;align-self:center;font-style:normal;font-weight:600;font-size:14px}
+.pick{border:1px solid var(--acc);border-radius:16px;padding:14px;margin:12px 0;background:var(--accs)}
+.pick h4{margin:0 0 4px;font-size:16px}
+.step{display:flex;align-items:center;gap:10px;margin:12px 0}
+.step button{width:44px;height:44px;border-radius:22px;border:1px solid var(--line);background:var(--card);font-size:20px;cursor:pointer}
+.step b{min-width:70px;text-align:center}
+.pm{display:flex;gap:12px;font-size:13px;color:var(--mut);flex-wrap:wrap}
+.photo{display:flex;align-items:center;justify-content:center;gap:10px;min-height:64px;border:1px dashed var(--line);border-radius:14px;background:var(--soft);color:var(--mut);font-size:13px;cursor:pointer;position:relative;overflow:hidden;text-align:center;padding:8px 12px;margin-top:10px}
+.photo input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.photo img{max-height:90px;border-radius:10px}
+.recent{display:flex;gap:6px;overflow-x:auto;margin:10px -20px 0;padding:0 20px;scrollbar-width:none}
+.recent button{flex:none;min-height:34px;padding:0 12px;border-radius:17px;border:1px dashed var(--line);background:none;font-size:13px;cursor:pointer;color:var(--ink)}
+</style>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Yiyecek ekle">
+  <div class="scrim" id="scrim"></div>
+  <div class="panel">
+    <div class="ph">
+      <div class="mh"><h3>Yiyecek ekle</h3><select id="ogunSel" aria-label="Öğün" style="width:auto;min-height:40px"></select><button class="x" id="close" aria-label="Kapat">✕</button></div>
+      <input type="search" id="q" placeholder="Ara: mercimek, simit, ayran…" autocomplete="off">
+      <div class="recent" id="recent"></div>
+      <div class="cats" id="cats"></div>
+    </div>
+    <div class="pb">
+      <label class="photo"><input type="file" accept="image/*" id="ph"><span id="phs">Fotoğrafla ekle — prototipte yemek telefondaki modelle tanınacak; demoda listeden seçin.</span></label>
+      <div id="pick"></div>
+      <div id="flist"></div>
+    </div>
+  </div>
+</div>
+
+
+<style>
+.menu{position:fixed;inset:0;z-index:60;display:none}
+.menu.on{display:block}
+.menu .card{position:absolute;top:64px;right:max(12px,calc(50% - 228px));width:min(300px,calc(100% - 24px));padding:8px;box-shadow:0 10px 30px rgba(0,0,0,.15)}
+.menu .who{padding:10px 12px 12px;border-bottom:1px solid var(--line);margin-bottom:6px}
+.menu .who b{display:block;font-size:15px}
+.mi{display:flex;width:100%;align-items:center;min-height:46px;padding:0 12px;border:0;border-radius:10px;background:none;cursor:pointer;font-size:15px;text-align:left}
+.mi:hover{background:var(--soft)}
+.mi.dg{color:var(--bad)}
+.toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);z-index:70;background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 16px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:calc(100% - 32px)}
+.toast.on{opacity:1}
+</style>
+<div class="menu" id="menu"><div class="card" role="menu">
+  <div class="who"><b id="mName"></b><span class="k" id="mMail"></span></div>
+  <button class="mi" id="mOut" role="menuitem">Çıkış yap</button>
+  <div id="mDelBox"><button class="mi dg" id="mDel" role="menuitem">Hesabımı ve verilerimi sil</button></div>
+</div></div>
+<div class="toast" id="toast" role="status"></div>
+<script src="config.js"></script>
+<script src="lib/supabase.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

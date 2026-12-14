@@ -1,0 +1,70 @@
+# DengeTartı
+
+Akıllı tartı projesinin mobil uyumlu web uygulaması. Üyelik sistemi, başlangıç anketi (aile öyküsü dahil), sağlık göstergeleri (VKİ, bel/boy oranı, FINDRISC diyabet risk skoru), kişiye özel haftalık beslenme planı ve kalori takibi (yaklaşık 210 yiyecek, su, hareket, haftalık grafik) içerir. Gece/gündüz modu vardır.
+
+- Arayüz: tek sayfalık statik uygulama (`index.html`, `app.js`), derleme gerektirmez.
+- Üyelik ve veritabanı: [Supabase](https://supabase.com) (e-posta + şifre ile giriş, PostgreSQL, satır düzeyi güvenlik).
+- Yayın: [Vercel](https://vercel.com) (statik site).
+
+> Bu uygulama tanı koymaz; hekim veya diyetisyen değerlendirmesinin yerine geçmez. Tartı bağlantısı ve yemek fotoğrafından tanıma bu sürümde örnek/demo düzeyindedir.
+
+## Dosyalar
+
+| Dosya | Ne işe yarar |
+|---|---|
+| `index.html` | Tüm ekranlar ve tasarım |
+| `app.js` | Uygulama mantığı, hesaplar, Supabase bağlantısı |
+| `config.js` | Supabase adresi ve herkese açık anahtar (sizin dolduracağınız tek dosya) |
+| `lib/supabase.js` | Supabase JavaScript kütüphanesi (v2.120.0, MIT lisanslı) |
+| `supabase/schema.sql` | Veritabanı tabloları, güvenlik kuralları, hesap silme fonksiyonu |
+| `vercel.json` | Vercel ayarları |
+
+## Kurulum (yaklaşık 15 dakika)
+
+### 1. Supabase projesi
+1. [supabase.com](https://supabase.com) adresinde ücretsiz hesap açın (GitHub ile giriş yapabilirsiniz) ve **New project** deyin. Bölge olarak Avrupa'da bir bölge (ör. Frankfurt) seçin.
+2. Proje açılınca sol menüden **SQL Editor → New query**'ye girin, `supabase/schema.sql` dosyasının tamamını yapıştırıp **Run** deyin. "Success" görmelisiniz.
+3. **Authentication → Sign In / Providers** bölümünde **Email**'in açık olduğunu kontrol edin.
+   - Hocaya gösterim için hızlı olsun derseniz **Confirm email** seçeneğini kapatabilirsiniz; o zaman kayıt olan kişi doğrudan giriş yapar.
+   - Açık bırakırsanız kayıt sonrası onay e-postası gider. Supabase'in varsayılan e-posta servisi saatte çok az e-postaya izin verir; gerçek kullanımda kendi SMTP ayarınızı yapın.
+4. **Project Settings → API** (veya üstteki **Connect** düğmesi) bölümünden **Project URL** ve **Publishable key** (eski adıyla *anon public key*) değerlerini kopyalayın.
+5. `config.js` dosyasında bu iki değeri yerine yazın ve kaydedin. **service_role / secret** anahtarını asla bu dosyaya yazmayın.
+
+### 2. Vercel'de yayınlama
+1. [vercel.com](https://vercel.com) adresinde GitHub hesabınızla giriş yapın.
+2. **Add New → Project** deyin, bu depoyu seçip **Import** edin.
+3. **Framework Preset: Other** kalsın, derleme komutu gerekmez. **Deploy** deyin.
+4. Birkaç saniye sonra uygulama `https://<proje-adı>.vercel.app` gibi bir adreste yayında olur.
+
+### 3. Supabase'e site adresini tanıtın
+Supabase panelinde **Authentication → URL Configuration**:
+- **Site URL**: Vercel adresiniz (ör. `https://dengetarti.vercel.app`)
+- **Redirect URLs**: aynı adresi ekleyin.
+
+Bu adım, onay ve şifre sıfırlama e-postalarındaki bağlantıların doğru adrese gelmesi için gereklidir.
+
+## Nasıl çalışır?
+
+- Kayıt olurken ad, e-posta, şifre ve KVKK açık rızası alınır. Rıza ve tarihi `profiles` tablosuna otomatik yazılır.
+- Anket cevapları `profiles.form` alanında, günlük kalori/su/hareket kayıtları `day_logs` tablosunda tutulur.
+- Satır düzeyi güvenlik (RLS) sayesinde her kullanıcı yalnızca kendi satırlarını okuyabilir ve değiştirebilir.
+- Kullanıcı sağ üstteki hesap menüsünden **Hesabımı ve verilerimi sil** diyerek hesabını ve tüm verilerini kalıcı olarak silebilir.
+- **Hesap açmadan dene** seçeneği hesap açmadan çalışır; veriler yalnızca o cihazın tarayıcısında kalır. `config.js` doldurulmadan da bu modla deneme yapılabilir.
+
+## Bilinmesi gerekenler
+
+- Supabase'in ücretsiz projeleri bir hafta boyunca hiç kullanılmazsa duraklatılır; panelden tek tıkla yeniden açılır. Gösterimden önce bir kez giriş yapıp kontrol edin.
+- Ailedeki hastalıklar ve vücut ölçüleri KVKK kapsamında sağlık verisidir. Uygulamayı gerçek kullanıcılara açmadan önce aydınlatma metninin hukuki olarak gözden geçirilmesi ve araştırma kapsamında kullanılacaksa etik kurul onayı alınması gerekir. Gösterimlerde örnek verilerle açılmış deneme hesapları kullanın.
+- Yiyeceklerin kalori ve makro değerleri ortalama porsiyon için yaklaşıktır. Projenin sonraki aşamasında TÜRKOMP verisiyle değiştirilecektir.
+
+## Yerelde çalıştırma
+
+Derleme gerekmez. Klasörde basit bir sunucu açmanız yeterli:
+
+```bash
+npx serve .
+# ya da
+python3 -m http.server 8000
+```
+
+Sonra tarayıcıda `http://localhost:3000` (veya `:8000`) adresini açın. Yerelde e-posta bağlantılarının çalışması için bu adresi de Supabase'de **Redirect URLs** listesine ekleyin.
