@@ -7,6 +7,6 @@
   ASLA "service_role" / "secret" anahtarını buraya yazmayın.
 */
 window.DT_CONFIG = {
-  SUPABASE_URL: "https://BURAYA-PROJE-ADRESI.supabase.co",
-  SUPABASE_ANON_KEY: "BURAYA-PUBLISHABLE-KEY"
+  SUPABASE_URL: "https://kmyfdulvsevroenbnipv.supabase.co",
+  SUPABASE_ANON_KEY: "sb_publishable_g5wirQ6udOqa0G8tdWRe8w_j6eDbnKi"
 };
