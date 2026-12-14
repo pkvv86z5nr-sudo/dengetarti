@@ -1,4 +1,4 @@
--- DengeTartı — 5. güncelleme: koşu kartlarında katılımcıların profil fotoğrafı ve maskelenmiş adı
+-- DengeTartı — 5. güncelleme: koşu kartlarında katılımcıların profil fotoğrafı, maskelenmiş adı, yaşı ve kulüp koşu sayısı
 -- Supabase → SQL Editor → New query → tamamını yapıştırıp Run. (004'ten sonra; tekrar çalıştırılabilir)
 -- Tam adlar uygulamaya hiç gönderilmez; maskeleme veritabanında yapılır. Örnek: "Egemen Efe Ay" → "Eg*** A***"
 
@@ -29,8 +29,11 @@ as $$
          coalesce((select jsonb_agg(jsonb_build_object(
                      'ad', case when x.user_id = auth.uid() then 'Siz' else public.mask_name(x.ad) end,
                      'foto', x.avatar,
-                     'ben', x.user_id = auth.uid()) order by x.joined_at)
-                   from (select p.user_id, p.joined_at, pr.ad, pr.avatar
+                     'ben', x.user_id = auth.uid(),
+                     'yas', case when x.form ->> 'yas' ~ '^[0-9]{1,3}$' then (x.form ->> 'yas')::int end,
+                     'kosu', (select count(*) from public.run_participants q join public.run_events qe on qe.id = q.event_id
+                              where q.user_id = x.user_id and not qe.cancelled)::int) order by x.joined_at)
+                   from (select p.user_id, p.joined_at, pr.ad, pr.avatar, pr.form
                          from public.run_participants p left join public.profiles pr on pr.id = p.user_id
                          where p.event_id = e.id order by p.joined_at limit 12) x), '[]'::jsonb)
   from public.run_events e

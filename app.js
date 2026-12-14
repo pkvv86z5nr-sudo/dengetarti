@@ -640,11 +640,22 @@ function runCard(r,next){const t=new Date(r.starts_at),past=t<new Date(),full=r.
    ${r.capacity&&!past&&!r.cancelled?`<div class="cap"><u style="width:${Math.min(100,r.katilimci/r.capacity*100)}%"></u></div>`:''}
    ${r.description&&(next||!past)?`<p class="rdesc">${esc(r.description)}</p>`:''}
    ${act?`<div class="ract">${act}</div>`:''}</div>`}
-function face(k){const src=k.ben&&okImg(META.avatar)?META.avatar:okImg(k.foto)?k.foto:null;
-  return `<span class="fc">${src?`<img src="${src}" alt="">`:`<i>${esc(k.ben?initials():(k.ad||'Ü')[0].toLocaleUpperCase('tr-TR'))}</i>`}</span>`}
+function faceIn(k){const src=k.ben&&okImg(META.avatar)?META.avatar:okImg(k.foto)?k.foto:null;
+  return src?`<img src="${src}" alt="">`:`<i>${esc(k.ben?initials():(k.ad||'Ü')[0].toLocaleUpperCase('tr-TR'))}</i>`}
+const blurName=n=>esc(n).replace(/\*\*\*/g,'<span class="bl" aria-hidden="true">xqmrt</span>');
 function pplRow(r){const K=r.kisiler||[];if(!K.length||r.cancelled)return'';const sh=K.slice().sort((a,b)=>b.ben-a.ben),nm=sh.slice(0,2).map(k=>esc(k.ad)),rest=r.katilimci-nm.length;
-  return `<button class="rppl" data-rp="${r.id}" aria-label="Katılımcıları gör"><span class="stack">${K.slice(0,6).map(face).join('')}${r.katilimci>6?`<span class="fc more">+${r.katilimci-6}</span>`:''}</span><span class="rn">${nm.join(', ')}${rest>0?` ve ${rest} kişi daha`:''}${new Date(r.starts_at)<new Date()?' katıldı':' katılıyor'}</span></button>`}
-function showPpl(r){const K=r.kisiler||[];openG(`Katılımcılar · ${r.katilimci} kişi`,`<div class="plist">${K.map(k=>`<div class="pli">${face(k)}<b>${esc(k.ad)}</b></div>`).join('')}</div>${r.katilimci>K.length?`<p class="k">ve ${r.katilimci-K.length} kişi daha</p>`:''}<p class="k fine">Gizlilik için adlar kısaltılarak gösterilir.</p>`)}
+  return `<div class="rppl"><span class="stack">${K.slice(0,6).map((k,i)=>`<button class="fc" data-pf="${r.id}:${i}" aria-label="${esc(k.ad)} profilini aç">${faceIn(k)}</button>`).join('')}${r.katilimci>6?`<button class="fc more" data-rp="${r.id}" aria-label="Tüm katılımcılar">+${r.katilimci-6}</button>`:''}</span>
+   <button class="rn" data-rp="${r.id}">${nm.join(', ')}${rest>0?` ve ${rest} kişi daha`:''}${new Date(r.starts_at)<new Date()?' katıldı':' katılıyor'} ›</button></div>`}
+function showPpl(r){const K=r.kisiler||[];openG(`Katılımcılar · ${r.katilimci} kişi`,`<div class="plist">${K.map((k,i)=>`<button class="pli" data-pf="${r.id}:${i}"><span class="fc">${faceIn(k)}</span><span><b>${k.ben?'Siz':blurName(k.ad)}</b><small>${k.yas?k.yas+' yaş · ':''}${k.kosu||0} kulüp koşusu</small></span><span class="k">›</span></button>`).join('')}</div>${r.katilimci>K.length?`<p class="k">ve ${r.katilimci-K.length} kişi daha</p>`:''}<p class="k fine">Gizlilik için adlar kısaltılarak gösterilir.</p>`);wirePf()}
+function showP(r,i){const k=(r.kisiler||[])[i];if(!k)return;const ben=k.ben,ad=ben?esc(NAME||'Siz'):blurName(k.ad),yas=ben&&D?D.yas:k.yas,src=ben&&okImg(META.avatar)?META.avatar:okImg(k.foto)?k.foto:null;
+  openG(ben?'Profiliniz':'Kulüp üyesi',`<div class="pv"><button class="pvimg" id="pvImg" aria-label="Fotoğrafı büyüt">${src?`<img src="${src}" alt="Profil fotoğrafı">`:`<i>${esc(ben?initials():(k.ad||'Ü')[0].toLocaleUpperCase('tr-TR'))}</i>`}</button>
+   <h2 class="pvn">${ad}</h2>
+   <div class="pvs"><div><b>${yas||'–'}</b><span>yaş</span></div><div><b>${k.kosu||0}</b><span>kulüp koşusu</span></div><div><b>${r.distance_km?fmt(r.distance_km,r.distance_km%1?1:0):'–'}</b><span>km · bu koşu</span></div></div>
+   <p class="k" style="text-align:center">${esc(r.title)} · ${runWhen(new Date(r.starts_at))}</p>
+   ${(r.kisiler||[]).length>1?`<button class="link" id="pvAll" style="justify-self:center">Tüm katılımcılar</button>`:''}
+   ${ben?'':'<p class="k fine" style="text-align:center">Gizlilik için ad kısaltılmıştır.</p>'}</div>`);
+  $('#pvImg').onclick=()=>{if(src)$('#pvImg').classList.toggle('zoom')};const a=$('#pvAll');if(a)a.onclick=()=>showPpl(r)}
+function wirePf(){$$('[data-pf]').forEach(b=>b.onclick=e=>{e.stopPropagation();const [id,i]=b.dataset.pf.split(':'),r=RUNS.find(x=>x.id==id);if(r)showP(r,+i)})}
 function renderKulup(){const box=$('#p-kulup');if(!box)return;
   const head=`<p class="hi span">Koşu kulübü</p><p class="sub span">Birlikte koşalım. Kulübün planladığı koşulara buradan katılın.</p>`;
   if(RUNERR==='guest'){box.innerHTML=head+`<div class="card span"><h3>Hesabınızla giriş yapın</h3><p class="k" style="margin:6px 0 12px">Koşu kulübüne katılmak için üye olmanız gerekiyor. Misafir modunda koşular gösterilmez.</p><button class="btn" id="kOut">Giriş yap / Kayıt ol</button></div>`;$('#kOut').onclick=()=>{store.set('dt-mode',null);leave()};return}
@@ -658,6 +669,7 @@ function renderKulup(){const box=$('#p-kulup');if(!box)return;
    `<p class="k fine span">${mine?`${mine} koşuya katılıyorsunuz. `:''}Katılımcıların adları kısaltılarak gösterilir.</p>`;
   $$('#p-kulup [data-rj]').forEach(b=>b.onclick=()=>runAct(b,'run_join'));
   $$('#p-kulup [data-rp]').forEach(b=>b.onclick=()=>{const r=RUNS.find(x=>x.id==b.dataset.rp);if(r)showPpl(r)});
+  wirePf();
   $$('#p-kulup [data-rl]').forEach(b=>b.onclick=()=>runAct(b,'run_leave'));
   $$('#p-kulup [data-rc]').forEach(b=>b.onclick=()=>{const r=RUNS.find(x=>x.id==b.dataset.rc);if(r){sendICS(runICS(r));logA('takvim','Koşuyu takvime ekledi: '+r.title)}});
   $$('#p-kulup [data-ra]').forEach(b=>b.onclick=()=>{const r=RUNS.find(x=>x.id==b.dataset.ra);if(!r)return;const k=iso(new Date(r.starts_at)),km=+r.distance_km,kc=Math.round(kgNow()*km);
