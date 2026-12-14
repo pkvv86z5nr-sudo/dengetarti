@@ -440,6 +440,15 @@ input[type=number],input[type=search],input[type=email],input[type=password],inp
     <div class="pb" id="ebody"></div>
   </div>
 </div>
+<div class="sheet" id="csheet" role="dialog" aria-modal="true" aria-labelledby="cTitle">
+  <div class="scrim" data-close></div>
+  <div class="panel chatp">
+    <div class="ph"><div class="mh"><span class="cav"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg></span><div style="flex:1;min-width:0"><h3 id="cTitle"></h3><small class="k" id="cSub"></small></div><button class="x" data-close aria-label="Kapat">✕</button></div></div>
+    <div class="cbody" id="cBody"></div>
+    <form class="cin" id="cForm" novalidate><textarea id="cIn" rows="1" maxlength="500" placeholder="Mesaj yazın…" aria-label="Mesaj"></textarea><button class="csend" id="cSend" type="submit" aria-label="Gönder"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l16-8-6 16-2.5-6.5z"/></svg></button></form>
+    <p class="cnote" id="cNote" hidden></p>
+  </div>
+</div>
 <div class="sheet" id="gsheet" role="dialog" aria-modal="true" aria-labelledby="gTitle">
   <div class="scrim" data-close></div>
   <div class="panel"><div class="ph"><div class="mh"><h3 id="gTitle"></h3><button class="x" data-close aria-label="Kapat">✕</button></div></div><div class="pb" id="gBody"></div></div>
@@ -655,6 +664,27 @@ button.fc:active{transform:scale(.92)}
 .pvs div{background:var(--soft);border-radius:14px;padding:10px;text-align:center;display:grid}
 .pvs b{font-size:22px;font-weight:700}.pvs span{font-size:12px;color:var(--mut)}
 #gsheet .panel{max-height:88vh}
+.chatp{height:88vh;max-height:88vh}
+.cav{width:38px;height:38px;border-radius:12px;background:color-mix(in srgb,var(--r1) 14%,var(--card));color:var(--r1);display:grid;place-items:center;flex:none}
+#cTitle{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cbody{flex:1;overflow-y:auto;padding:12px 14px;display:flex;flex-direction:column;gap:6px;background:var(--soft)}
+.cday{align-self:center;font-size:12px;color:var(--mut);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:2px 10px;margin:8px 0}
+.cm{display:flex;gap:8px;align-items:flex-end;max-width:86%}
+.cm .fc{margin:0;width:30px;height:30px;border:0;cursor:default}
+.cm.me{align-self:flex-end;flex-direction:row-reverse}
+.bub{background:var(--card);border:1px solid var(--line);border-radius:16px 16px 16px 6px;padding:8px 12px;font-size:15px;line-height:1.4;overflow-wrap:anywhere;white-space:pre-wrap;box-shadow:var(--sh)}
+.cm.me .bub{background:var(--acc);color:var(--on);border-color:var(--acc);border-radius:16px 16px 6px 16px}
+.cm.adm:not(.me) .bub{background:color-mix(in srgb,var(--r1) 9%,var(--card));border-color:color-mix(in srgb,var(--r1) 35%,var(--line))}
+.bub .who{display:block;font-size:12px;font-weight:700;color:var(--mut);margin-bottom:2px;white-space:normal}
+.cm.adm .who{color:var(--r1)}
+.bub time{display:block;font-size:11px;opacity:.65;text-align:right;margin-top:2px}
+.cin{display:flex;gap:8px;align-items:flex-end;padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--bg)}
+.cin textarea{flex:1;resize:none;min-height:44px;max-height:120px;border:1px solid var(--line);border-radius:22px;padding:11px 16px;background:var(--card);font:inherit;font-size:16px;color:var(--ink)}
+.csend{width:44px;height:44px;border-radius:22px;border:0;background:var(--acc);color:var(--on);display:grid;place-items:center;cursor:pointer;flex:none}
+.csend[disabled]{opacity:.5}
+.cnote{margin:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);font-size:13px;color:var(--mut);text-align:center;background:var(--bg)}
+.cempty{margin:auto;text-align:center;color:var(--mut);font-size:14px;max-width:260px}
+.chb{position:relative}.chb .udot{position:absolute;top:6px;right:6px;width:10px;height:10px;border-radius:5px;background:var(--r1);border:2px solid var(--card)}
 .lbl2{font-size:12px;font-weight:600;color:var(--mut);letter-spacing:.06em;text-transform:uppercase;margin:6px 0 10px}
 .pane.on>.lbl2{grid-column:1/-1}
 @media(min-width:960px){.pane.on>.rev.next{grid-column:1/-1}}

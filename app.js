@@ -453,7 +453,7 @@ function openSheet(o){OG=o;$('#ogunSel').value=o;SEL=null;$('#q').value='';CAT='
 function closeSheet(){$('#sheet').classList.remove('on');document.body.style.overflow=''}
 $('#ogunSel').onchange=e=>{OG=e.target.value;drawPick()};
 $('#q').oninput=list;$('#close').onclick=closeSheet;$('#scrim').onclick=closeSheet;
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeSheet();closeE();closeG()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeSheet();closeE();closeG();closeChat()}});
 $('#ph').onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const s=$('#phs');s.textContent='';const img=document.createElement('img');img.src=URL.createObjectURL(f);img.alt='Seçilen yemek fotoğrafı';const t=document.createElement('span');t.textContent='Fotoğraf alındı. Demoda yemeği aşağıdaki listeden seçin.';s.append(img,t)};
 
 
@@ -546,15 +546,16 @@ function dailyNotes(){const out=[];if(!D||MODE===null)return out;const day=getDa
   (RUNS||[]).forEach(r=>{const t=new Date(r.starts_at),dd=(t-Date.now())/864e5;if(r.cancelled||dd<0||dd>7)return;
     if(r.katildim){if(dd<1.5)out.push({ic:I('var(--r1)'),tx:`Koşu hatırlatması: ${r.title} · ${runWhen(t)} · ${r.location}`})}
     else out.push({ic:I('var(--r1)'),tx:`Yeni koşu: ${r.title} · ${runWhen(t)}. Kulüp sekmesinden katılabilirsiniz.`})});
+  (RUNS||[]).filter(unread).forEach(r=>out.push({ic:I('var(--r1)'),tx:`${r.title} sohbetinde yeni mesaj var.`,k:r.son_mesaj}));
   if(h>=18&&!D.stop){const A=daySums(TODAY).A;if(A<D.exGoal)out.push({ic:I('var(--r1)'),tx:`Bugünkü egzersiz hedefinize ${fmt(D.exGoal-A)} kcal kaldı. Kısa bir yürüyüş yeter.`})}
   return out}
 const allNotes=()=>NOTES.concat(dailyNotes());
 const nKey=()=>'dt-seen-'+(UID||'guest');
-function renderBell(){const n=allNotes(),seen=store.get(nKey(),[]),unread=n.filter(x=>!seen.includes(x.tx)).length;
+function renderBell(){const n=allNotes(),seen=store.get(nKey(),[]),unread=n.filter(x=>!seen.includes(x.tx+(x.k||''))).length;
   $('#bellDot').hidden=!unread;$('#bellDot').textContent=unread>9?'9+':unread;
   try{if(navigator.setAppBadge){unread?navigator.setAppBadge(unread).catch(()=>{}):navigator.clearAppBadge().catch(()=>{})}}catch(e){}
   $('#nList').innerHTML=n.length?n.map(x=>`<div class="tip">${x.ic}<span>${esc(x.tx)}</span></div>`).join(''):`<div class="tip">${T}<span>Şu an yeni bir bildiriminiz yok.</span></div>`}
-function openN(){renderBell();$('#npanel').classList.add('on');store.set(nKey(),allNotes().map(x=>x.tx));$('#bellDot').hidden=true}
+function openN(){renderBell();$('#npanel').classList.add('on');store.set(nKey(),allNotes().map(x=>x.tx+(x.k||'')));$('#bellDot').hidden=true}
 function closeN(){$('#npanel').classList.remove('on')}
 $('#bell').onclick=openN;$('#npanel').onclick=e=>{if(e.target.id==='npanel')closeN()};$('#nClose').onclick=closeN;
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeN()});
@@ -631,6 +632,7 @@ function runCard(r,next){const t=new Date(r.starts_at),past=t<new Date(),full=r.
   else if(!past)act=r.katildim?`<button class="btn joined" data-rl="${r.id}">✓ Katılıyorsunuz · Vazgeç</button><button class="btn ghost" data-rc="${r.id}" aria-label="Takvime ekle">${CALI}</button>`
     :full?`<button class="btn" disabled>Kontenjan doldu</button>`:`<button class="btn" data-rj="${r.id}" style="background:var(--r1)">Katıl</button><button class="btn ghost" data-rc="${r.id}" aria-label="Takvime ekle">${CALI}</button>`;
   else if(r.katildim&&Date.now()-t<4*864e5&&r.distance_km)act=added?'<span class="badge b-ok">Egzersizlerinize eklendi ✓</span>':`<button class="btn sec" data-ra="${r.id}">Koşuyu egzersizlerime ekle · ~${fmt(Math.round(kgNow()*r.distance_km))} kcal</button>`;
+  if(r.katildim&&r.chat&&r.chat!=='kapali'&&!r.cancelled)act+=`<button class="btn ghost chb" data-ch="${r.id}">${CHI} Sohbet${unread(r)?'<span class="udot" aria-label="Yeni mesaj"></span>':''}</button>`;
   if(r.map_url&&!past&&!r.cancelled)act+=`<a class="btn ghost" href="${esc(r.map_url)}" target="_blank" rel="noopener" aria-label="Haritada aç">${RI.pin}</a>`;
   return `<div class="card rev${next?' next':''}${r.cancelled||past?' off':''}">
    <div class="rtop"><div class="rdate"><b>${t.getDate()}</b><span>${MON[t.getMonth()]}</span></div><div><h3>${esc(r.title)}</h3><span class="k">${runWhen(t)}${!past&&!r.cancelled?' · '+runIn(t):''}</span></div>
@@ -669,7 +671,7 @@ function renderKulup(){const box=$('#p-kulup');if(!box)return;
    `<p class="k fine span">${mine?`${mine} koşuya katılıyorsunuz. `:''}Katılımcıların adları kısaltılarak gösterilir.</p>`;
   $$('#p-kulup [data-rj]').forEach(b=>b.onclick=()=>runAct(b,'run_join'));
   $$('#p-kulup [data-rp]').forEach(b=>b.onclick=()=>{const r=RUNS.find(x=>x.id==b.dataset.rp);if(r)showPpl(r)});
-  wirePf();
+  wirePf();$$('#p-kulup [data-ch]').forEach(b=>b.onclick=()=>openChat(+b.dataset.ch));
   $$('#p-kulup [data-rl]').forEach(b=>b.onclick=()=>runAct(b,'run_leave'));
   $$('#p-kulup [data-rc]').forEach(b=>b.onclick=()=>{const r=RUNS.find(x=>x.id==b.dataset.rc);if(r){sendICS(runICS(r));logA('takvim','Koşuyu takvime ekledi: '+r.title)}});
   $$('#p-kulup [data-ra]').forEach(b=>b.onclick=()=>{const r=RUNS.find(x=>x.id==b.dataset.ra);if(!r)return;const k=iso(new Date(r.starts_at)),km=+r.distance_km,kc=Math.round(kgNow()*km);
@@ -685,6 +687,41 @@ function runICS(r){const p=n=>String(n).padStart(2,'0'),z=d=>`${d.getUTCFullYear
     'SUMMARY:'+icsEsc('Koşu · '+r.title),'LOCATION:'+icsEsc(r.location),'DESCRIPTION:'+icsEsc((r.distance_km?fmt(r.distance_km,1)+' km · ':'')+r.level+(r.description?'\n'+r.description:'')+(r.map_url?'\n'+r.map_url:'')),
     'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEsc(r.title),'TRIGGER:-PT1H','END:VALARM','END:VEVENT','END:VCALENDAR'];
   return L.map(icsFold).join('\r\n')+'\r\n'}
+
+/* ---- koşu sohbeti ---- */
+const CHI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg>';
+const seenKey=id=>'dt-chat-'+UID+'-'+id;
+const unread=r=>!!(r&&r.katildim&&r.chat&&r.chat!=='kapali'&&r.son_mesaj&&r.son_mesaj>store.get(seenKey(r.id),0));
+let CH=null,CMSG=[],CPPL={},CPOLL=null,CPULL=false;
+async function openChat(id){const r=(RUNS||[]).find(x=>x.id===id);if(!r||!sb)return;CH=r;CMSG=[];CPPL={};
+  $('#cTitle').textContent=r.title;$('#cSub').textContent=`${r.katilimci} katılımcı · ${r.chat==='herkes'?'herkes yazabilir':'yalnızca yönetici yazabilir'}`;
+  const can=r.chat==='herkes';$('#cForm').hidden=!can;$('#cNote').hidden=can;$('#cNote').textContent='Bu sohbette yalnızca kulüp yöneticisi yazabilir. Duyuruları buradan takip edin.';
+  $('#cBody').innerHTML='<p class="cempty">Mesajlar yükleniyor…</p>';$('#csheet').classList.add('on');document.body.style.overflow='hidden';
+  await pullChat();clearInterval(CPOLL);CPOLL=setInterval(()=>{if(!document.hidden&&CH)pullChat()},4000)}
+function closeChat(){const c=$('#csheet');if(!c||!c.classList.contains('on'))return;c.classList.remove('on');document.body.style.overflow='';clearInterval(CPOLL);CH=null;renderKulup();renderBell()}
+$$('#csheet [data-close]').forEach(b=>b.onclick=closeChat);
+async function pullChat(){if(!CH||CPULL)return;CPULL=true;const eid=CH.id,after=CMSG.length?CMSG[CMSG.length-1].id:0;
+  try{const {data,error}=await sb.rpc('run_chat',{eid,after_id:after});
+    if(error){if(!CMSG.length)$('#cBody').innerHTML=`<p class="cempty">${/run_chat|function|schema cache/i.test(error.message||'')?'Sohbet henüz kurulmadı (veritabanı güncellemesi bekleniyor).':'Mesajlar alınamadı.'}</p>`;return}
+    if(!CH||CH.id!==eid)return;
+    if(data&&data.length){const nk=data.some(m=>!m.yonetici&&!m.ben&&!(m.k in CPPL));
+      if(nk){const p=await sb.rpc('run_chat_people',{eid});(p.data||[]).forEach(x=>CPPL[x.k]=x.foto);data.forEach(m=>{if(!(m.k in CPPL))CPPL[m.k]=null})}
+      CMSG=CMSG.concat(data);store.set(seenKey(eid),CMSG[CMSG.length-1].id);CH.son_mesaj=Math.max(CH.son_mesaj||0,CMSG[CMSG.length-1].id)}
+    if(!CMSG.length||data.length||after===0)drawChat()}finally{CPULL=false}}
+function drawChat(){const b=$('#cBody'),near=b.scrollHeight-b.scrollTop-b.clientHeight<80;
+  if(!CMSG.length){b.innerHTML=`<p class="cempty">${CH.chat==='herkes'?'Henüz mesaj yok. Koşu öncesi buluşma, tempo ya da ulaşım için ilk mesajı siz yazın.':'Henüz duyuru yok.'}</p>`;return}
+  let out='',pd='';CMSG.forEach(m=>{const t=new Date(m.created_at),dk=iso(t);if(dk!==pd){out+=`<span class="cday">${lbl(dk)}</span>`;pd=dk}
+    const av=m.yonetici?`<span class="fc" style="background:var(--r1);color:#fff">${CHI.replace('<svg','<svg width="16" height="16"')}</span>`:m.ben?'':`<span class="fc">${faceIn({ad:m.ad,foto:CPPL[m.k]})}</span>`;
+    out+=`<div class="cm${m.ben?' me':''}${m.yonetici?' adm':''}">${av}<div class="bub">${m.ben?'':`<span class="who">${m.yonetici?'Kulüp yöneticisi':blurName(m.ad)}</span>`}${esc(m.body)}<time>${t.toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'})}</time></div></div>`});
+  b.innerHTML=out;if(near||b.dataset.first!=='1'){b.scrollTop=b.scrollHeight;b.dataset.first='1'}}
+$('#cIn').addEventListener('input',e=>{e.target.style.height='auto';e.target.style.height=Math.min(120,e.target.scrollHeight)+'px'});
+$('#cIn').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('#cForm').requestSubmit()}});
+$('#cForm').onsubmit=async e=>{e.preventDefault();if(!CH)return;const v=$('#cIn').value.trim();if(!v)return;const btn=$('#cSend');btn.disabled=true;
+  const {data,error}=await sb.rpc('run_send',{eid:CH.id,msg:v});btn.disabled=false;
+  if(error){toast('Gönderilemedi: '+trErr(error));return}
+  if(data==='ok'){$('#cIn').value='';$('#cIn').style.height='';$('#cBody').dataset.first='';await pullChat();$('#cBody').scrollTop=1e9;return}
+  toast({hizli:'Biraz yavaş: art arda mesaj gönderilemez',kapali:'Bu sohbette şu an yalnızca yönetici yazabilir',katilimci_degil:'Sohbete yazmak için koşuya katılın',gecersiz:'Mesaj boş ya da çok uzun (en fazla 500 karakter)',yok:'Koşu bulunamadı'}[data]||'Gönderilemedi');
+  if(data==='kapali'){CH.chat='yonetici';$('#cForm').hidden=true;$('#cNote').hidden=false;loadRuns(true)}};
 
 /* ---- takvim (.ics) ---- */
 const CALI='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="16" rx="3"/><path d="M8 3v4M16 3v4M4 10h16M9 14h2M13 14h2M9 17h2"/></svg>';

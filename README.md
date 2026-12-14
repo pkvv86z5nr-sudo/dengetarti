@@ -97,3 +97,7 @@ Supabase SQL Editor'de `supabase/003_etkinlik_kaydi.sql` dosyasını bir kez ça
 ## Koşu kulübü
 
 Supabase SQL Editor'de `supabase/004_kosu_kulubu.sql` dosyasını çalıştırın (003'ten sonra). Admin panelinde **Koşu kulübü** sekmesinden koşu oluşturulur, düzenlenir, iptal edilir; katılımcı listesi görülür ve CSV indirilir. Üyeler uygulamadaki **Kulüp** sekmesinden katılır ya da vazgeçer, koşuyu takvime ekler; koşudan sonra mesafeye göre kaloriyi egzersizlerine ekleyebilir. Kontenjan veritabanında kontrol edilir; üyeler birbirinin adını görmez, yalnızca katılımcı sayısını görür.
+
+## Koşu sohbeti
+
+`supabase/006_kosu_sohbet.sql` dosyasını çalıştırın (005'ten sonra). Admin panelinde her koşunun kartında sohbet modu seçilir: **Kapalı**, **Sadece yönetici yazar**, **Herkes yazar**. Sohbeti yalnızca o koşuya katılanlar ve yöneticiler görür; üyeler birbirinin adını kısaltılmış görür, yönetici mesajları "Kulüp yöneticisi" olarak çıkar. Admin tam adları görür, mesaj gönderebilir ve uygunsuz mesajı silebilir. Yazma kuralları (mod, katılım, art arda mesaj sınırı) veritabanında kontrol edilir.
