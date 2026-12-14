@@ -21,8 +21,19 @@ function findrisc(d){let p=0;const y=d.yas;p+=y<45?0:y<55?2:y<65?3:4;p+=d.vki<25
 const riskLvl=p=>p<7?['Düşük','b-ok']:p<12?['Hafif yüksek','b-ok']:p<15?['Orta','b-warn']:p<=20?['Yüksek','b-bad']:['Çok yüksek','b-bad'];
 const vkiCat=v=>v<18.5?['Zayıf','b-warn']:v<25?['Normal','b-ok']:v<30?['Fazla kilolu','b-warn']:['Obez','b-bad'];
 function compute(P){if(!P||!P.boy||!P.kilo)return null;const d={...P,aile:P.aile||[],uyg:P.uyg||[],ter:P.ter||[]};const m=d.boy/100;d.vki=d.kilo/(m*m);d.whtr=d.bel?d.bel/d.boy:null;d.fr=findrisc(d);
-  d.tdee=(10*d.kilo+6.25*d.boy-5*d.yas+(d.cins==='e'?5:-161))*(d.akt||1.2);const floor=d.cins==='e'?1500:1200;
-  d.hedef=Math.round((d.vki>=25?Math.max(floor,d.tdee-500):d.tdee)/10)*10;d.stop=d.yas<18||d.uyg.length>0||d.vki<18.5;return d}
+  d.tdee=(10*d.kilo+6.25*d.boy-5*d.yas+(d.cins==='e'?5:-161))*(d.akt||1.2);planOf(d);d.stop=d.yas<18||d.uyg.length>0||d.vki<18.5;return d}
+function planOf(d){const m2=(d.boy/100)**2,floor=d.cins==='e'?1500:1200;
+  let hk=d.hkilo||(d.vki>=25?Math.round(24.9*m2):d.kilo);const minK=Math.ceil(18.5*m2*10)/10;d.hedefUyari='';
+  if(hk<minK){hk=minK;d.hedefUyari='Hedef kilonuz sağlıklı aralığın altındaydı; '+String(minK).replace('.',',')+' kg olarak ayarlandı.'}
+  d.hk=hk;const diff=hk-d.kilo;d.yon=diff<-0.5?'ver':diff>0.5?'al':'koru';d.hiz=+d.hiz||0.5;const daily=d.hiz*7700/7;
+  if(d.yon==='ver'){d.exGoal=Math.min(600,Math.max(150,Math.round(daily*.4/10)*10));d.hedef=Math.max(floor,Math.round((d.tdee-(daily-d.exGoal))/10)*10);d.amac='Kilo vermek'}
+  else if(d.yon==='al'){d.exGoal=200;d.hedef=Math.round((d.tdee+Math.min(500,daily))/10)*10;d.amac='Kilo almak'}
+  else{d.exGoal=Math.max(200,Math.round(d.tdee*.12/10)*10);d.hedef=Math.round(d.tdee/10)*10;d.amac='Kiloyu korumak'}
+  d.gunluk=d.yon==='ver'?Math.round(d.tdee+d.exGoal-d.hedef):d.yon==='al'?Math.round(d.hedef-d.tdee):0;
+  d.hafta=d.yon==='koru'||d.gunluk<=0?0:Math.ceil(Math.abs(diff)*7700/(d.gunluk*7));
+  if(d.hafta){const b=new Date();b.setDate(b.getDate()+d.hafta*7);d.bitis=b.toLocaleDateString('tr-TR',{month:'long',year:'numeric'})}
+  d.yavas=d.yon==='ver'&&d.gunluk<daily*.9;return d}
+
 const AILE={kalp:'Erken yaşta kalp hastalığı',htn:'Yüksek tansiyon',kol:'Yüksek kolesterol',inme:'İnme',obez:'Obezite'};
 const TER={vej:'Et yemiyor',balik:'Balık tüketmiyor',sut:'Süt ürünü tüketmiyor'};
 const okImg=u=>typeof u==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(u);
@@ -103,7 +114,7 @@ function detail(id){const u=USERS.find(x=>x.id===id);if(!u)return;const d=u.d,ro
   const t=u.L[TODAY],items=t?(t.items||[]):[],sum=k=>items.reduce((a,x)=>a+(x[k]||0),0);
   const aile=d?[...(+d.aDiyabet>0?['Diyabet ('+(d.aDiyabet==='5'?'1. derece':'2. derece')+')']:[]),...d.aile.map(a=>AILE[a])]:[];
   $('#dpanel').innerHTML=`<div class="dh"><span class="av">${avatar(u)}</span><div><h2>${esc(u.ad||'İsimsiz')}</h2><span class="k">${esc(u.email||'')}</span></div><button class="x" id="dx" aria-label="Kapat">✕</button></div>
-  <div class="card"><h3>Vücut ve risk</h3>${d?row('Yaş / cinsiyet',`${d.yas} · ${d.cins==='e'?'Erkek':'Kadın'}`)+row('Boy / kilo',`${fmt(d.boy)} cm · ${fmt(d.kilo,1)} kg`)+row('VKİ',`${fmt(d.vki,1)} · ${vkiCat(d.vki)[0]}`)+row('Bel / boy oranı',d.whtr?fmt(d.whtr,2):'–')+row('FINDRISC',`${d.fr} · ${riskLvl(d.fr)[0]}`)+row('Günlük hedef',d.stop?'Uzmana yönlendirildi':fmt(d.hedef)+' kcal'):'<p class="k">Anket doldurulmamış.</p>'}</div>
+  <div class="card"><h3>Vücut ve risk</h3>${d?row('Yaş / cinsiyet',`${d.yas} · ${d.cins==='e'?'Erkek':'Kadın'}`)+row('Boy / kilo',`${fmt(d.boy)} cm · ${fmt(d.kilo,1)} kg`)+row('VKİ',`${fmt(d.vki,1)} · ${vkiCat(d.vki)[0]}`)+row('Bel / boy oranı',d.whtr?fmt(d.whtr,2):'–')+row('FINDRISC',`${d.fr} · ${riskLvl(d.fr)[0]}`)+row('Günlük hedef',d.stop?'Uzmana yönlendirildi':fmt(d.hedef)+' kcal')+row('Kilo hedefi',`${fmt(d.kilo,1)} → ${fmt(d.hk,1)} kg · ${d.amac}`)+row('Egzersiz hedefi',fmt(d.exGoal)+' kcal/gün')+(d.hafta?row('Tahmini süre',d.hafta+' hafta ('+d.bitis+')'):''):'<p class="k">Anket doldurulmamış.</p>'}</div>
   <div class="card"><h3>Öykü ve tercihler</h3>${row('Ailede',aile.length?esc(aile.join(', ')):'Belirtilmedi')}${d?row('Tansiyon ilacı',d.tansiyon==='1'?'Evet':'Hayır')+row('Daha önce yüksek şeker',d.seker==='1'?'Evet':'Hayır')+row('Tercih',d.ter.length?d.ter.map(x=>TER[x]).join(', '):'Yok')+row('Uygunluk',d.uyg.length?'Uzmana yönlendirilecek durum var':'Uygun'):''}</div>
   <div class="card"><h3>Son 14 gün · kalori</h3><div class="bars tl">${tg?`<span class="t" style="bottom:${tg/mx*100}%"></span>`:''}${days.map((k,i)=>`<div><i style="height:${kc[i]/mx*100}%;${tg&&kc[i]>tg?'background:var(--f)':''}"></i>${new Date(k+'T12:00').toLocaleDateString('tr-TR',{day:'numeric'})}</div>`).join('')}</div>${tg?'<p class="k">Kesikli çizgi günlük hedef.</p>':''}</div>
   <div class="card"><h3>Bugün</h3>${row('Kalori',`${fmt(sum('kc'))}${tg?' / '+fmt(tg):''} kcal`)+row('Karbonhidrat / protein / yağ',`${fmt(sum('c'))} / ${fmt(sum('p'))} / ${fmt(sum('f'))} g`)+row('Su',(t?t.water:0)+' / 8 bardak')+row('Hareket',(t&&t.act?t.act.reduce((a,x)=>a+x.kc,0):0)+' kcal')}
