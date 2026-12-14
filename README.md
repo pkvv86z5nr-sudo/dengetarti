@@ -93,3 +93,7 @@ Sonra tarayıcıda `http://localhost:3000` (veya `:8000`) adresini açın. Yerel
 ## Etkinlik kaydı (admin paneli)
 
 Supabase SQL Editor'de `supabase/003_etkinlik_kaydi.sql` dosyasını bir kez çalıştırın. Sonra admin panelinde **Etkinlik akışı** sekmesi açılır: kayıt, giriş, çıkış, anket, kilo, yemek, su, egzersiz, profil değişiklikleri ve takvime aktarma, kim/ne zaman bilgisiyle listelenir. Kayıt ve giriş olayları veritabanı tarafından yazılır; üyeler kayıtları okuyamaz, değiştiremez. Hesabını silen üyenin bütün kayıtları silinir, yalnızca e-postası maskelenmiş bir "hesap silindi" satırı kalır.
+
+## Koşu kulübü
+
+Supabase SQL Editor'de `supabase/004_kosu_kulubu.sql` dosyasını çalıştırın (003'ten sonra). Admin panelinde **Koşu kulübü** sekmesinden koşu oluşturulur, düzenlenir, iptal edilir; katılımcı listesi görülür ve CSV indirilir. Üyeler uygulamadaki **Kulüp** sekmesinden katılır ya da vazgeçer, koşuyu takvime ekler; koşudan sonra mesafeye göre kaloriyi egzersizlerine ekleyebilir. Kontenjan veritabanında kontrol edilir; üyeler birbirinin adını görmez, yalnızca katılımcı sayısını görür.

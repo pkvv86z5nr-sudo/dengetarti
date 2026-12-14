@@ -86,7 +86,7 @@ input[type=search],input[type=email],input[type=password],select{min-height:44px
 </style>
 <section id="dash" hidden>
   <div class="top"><div><h1 id="vT">Üye takibi</h1><p class="k" id="sub"></p></div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><div class="seg" role="tablist"><button data-v="u" aria-pressed="true">Üyeler</button><button data-v="l" aria-pressed="false">Etkinlik akışı</button></div><button class="btn sec" id="csv">CSV indir</button></div></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><div class="seg" role="tablist"><button data-v="u" aria-pressed="true">Üyeler</button><button data-v="l" aria-pressed="false">Etkinlik akışı</button><button data-v="k" aria-pressed="false">Koşu kulübü</button></div><button class="btn sec" id="csv">CSV indir</button></div></div>
   <div id="vU">
   <div class="kpis" id="kpis"></div>
   <div class="charts">
@@ -128,10 +128,28 @@ input[type=search],input[type=email],input[type=password],select{min-height:44px
     <div class="kpis lk" id="lk"></div>
     <div class="tools">
       <input type="search" id="lq" placeholder="Üye, e-posta veya ayrıntı ara" aria-label="Etkinlik ara">
-      <select id="lg" aria-label="Etkinlik türü"><option value="">Tüm etkinlikler</option><option value="oturum">Kayıt, giriş, çıkış</option><option value="beslenme">Beslenme</option><option value="egzersiz">Egzersiz</option><option value="vucut">Kilo ve anket</option><option value="profil">Profil ve uygulama</option></select>
+      <select id="lg" aria-label="Etkinlik türü"><option value="">Tüm etkinlikler</option><option value="oturum">Kayıt, giriş, çıkış</option><option value="beslenme">Beslenme</option><option value="egzersiz">Egzersiz</option><option value="vucut">Kilo ve anket</option><option value="profil">Profil ve uygulama</option><option value="kulup">Koşu kulübü</option></select>
       <select id="ld" aria-label="Zaman aralığı"><option value="0">Bugün</option><option value="7" selected>Son 7 gün</option><option value="30">Son 30 gün</option></select>
     </div>
     <div class="card ul" id="llist"></div>
+  </div>
+  <div id="vK" hidden>
+    <div class="kgrid">
+      <form class="card kform" id="kF" novalidate>
+        <h3 id="kFT">Yeni koşu</h3>
+        <label>Başlık<input id="kTitle" maxlength="80" placeholder="ör. Pazar sabahı sahil koşusu"></label>
+        <div class="two"><label>Tarih<input type="date" id="kDate"></label><label>Saat<input type="time" id="kTime" value="08:00"></label></div>
+        <label>Buluşma yeri<input id="kLoc" maxlength="120" placeholder="ör. Caddebostan sahil, iskele önü"></label>
+        <label>Harita bağlantısı <span class="k">(isteğe bağlı)</span><input id="kMap" type="url" placeholder="https://maps.google.com/…"></label>
+        <div class="three"><label>Mesafe (km)<input id="kKm" type="number" step="0.5" min="0.5" max="100" placeholder="5"></label>
+          <label>Seviye<select id="kLvl"><option>Herkes</option><option>Başlangıç</option><option>Orta</option><option>İleri</option></select></label>
+          <label>Kontenjan<input id="kCap" type="number" min="1" max="1000" placeholder="Sınırsız"></label></div>
+        <label>Açıklama <span class="k">(isteğe bağlı)</span><textarea id="kDesc" maxlength="600" rows="3" placeholder="Tempo, ne getirilmeli, koşu sonrası plan…"></textarea></label>
+        <div id="kM"></div>
+        <div class="two"><button class="btn" type="submit" id="kSave">Koşuyu yayınla</button><button class="btn sec" type="button" id="kCancel" hidden>Vazgeç</button></div>
+      </form>
+      <div><div class="kpis lk" id="kk"></div><div id="klist"></div></div>
+    </div>
   </div>
 </section>
 <style>
@@ -170,6 +188,27 @@ input[type=search],input[type=email],input[type=password],select{min-height:44px
 .it{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
 .it:first-of-type{border-top:0}
 .x{width:44px;height:44px;border-radius:22px;border:1px solid var(--line);background:var(--card);cursor:pointer;margin-left:auto}
+.kgrid{display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr);gap:16px;align-items:start}
+.kform{display:grid;gap:12px;position:sticky;top:84px}
+.kform h3{font-size:17px}
+.kform label{display:grid;gap:5px;font-size:13px;font-weight:600;color:var(--mut)}
+.kform label .k{font-weight:400}
+.kform input,.kform select,.kform textarea{min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:8px 12px;font-size:16px;font-weight:400;color:var(--ink);width:100%;font-family:inherit}
+.kform textarea{resize:vertical}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.ke{margin-bottom:12px;display:grid;gap:10px}
+.ke.off{opacity:.6}
+.keh{display:grid;grid-template-columns:54px minmax(0,1fr) auto;gap:12px;align-items:center}
+.kd{width:54px;height:56px;border-radius:14px;background:var(--soft);display:grid;place-items:center;align-content:center;line-height:1.05}
+.kd b{font-size:21px}.kd span{font-size:11px;font-weight:700;color:#fa2d5a;text-transform:uppercase}
+.keh h3{font-size:16px}
+.km{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mut)}
+.kb{display:flex;flex-wrap:wrap;gap:8px}.kb .btn{min-height:38px;padding:0 12px;font-size:14px}
+.kb .dg{color:var(--bad)}
+.kp{border-top:1px solid var(--line);padding-top:8px}
+.kp .it{align-items:center}
+.kp .who .av{width:30px;height:30px;font-size:11px}
+@media(max-width:900px){.kgrid{grid-template-columns:minmax(0,1fr)}.kform{position:static}}
 </style>
 <div class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="Üye ayrıntısı"><div class="dscrim" id="dscrim"></div><div class="dpanel" id="dpanel"></div></div>
 

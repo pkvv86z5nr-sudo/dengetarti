@@ -69,7 +69,7 @@ $('#finish').onclick=()=>{saveForm();
   const P={yas:num('yas'),boy:num('boy'),kilo:num('kilo'),hkilo:num('hkilo'),hiz:+$('#hiz').value,bel:num('bel'),akt:+$('#akt').value,cins:val('cins'),hareket:val('hareket'),sebze:val('sebze'),tansiyon:val('tansiyon'),seker:val('seker'),aDiyabet:val('aDiyabet'),aile:vals('aile'),uyg:vals('uyg'),ter:vals('ter')};
   const old=PROFILE||{};logA('anket',(old.boy?'Anketi güncelledi':'Anketi doldurdu')+` · ${P.kilo} kg, hedef ${P.hkilo||'–'} kg`);P.kilo0=old.kilo0||P.kilo;P.kilolar=(old.kilolar||[]).filter(x=>x.d!==TODAY).concat([{d:TODAY,k:P.kilo}]).slice(-120);P.ham=readForm();PROFILE=P;persistProfile(P);D=compute(P);renderAll();show(5);tab('ozet')};
 
-function tab(t){const ix=['ozet','risk','plan','kal','egz'].indexOf(t);if(t==='egz')renderEgz();$('#tabbar').style.setProperty('--i',Math.max(ix,0));$('#tabbar').classList.toggle('noind',ix<0);if(t==='profil')renderProfil();$$('.tb').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));$$('.pane').forEach(p=>p.classList.toggle('on',p.id==='p-'+t));$('#hdr').textContent='';window.scrollTo(0,0)}
+function tab(t){const ix=['ozet','risk','plan','kal','egz','kulup'].indexOf(t);if(t==='egz')renderEgz();if(t==='kulup')loadRuns();$('#tabbar').style.setProperty('--i',Math.max(ix,0));$('#tabbar').classList.toggle('noind',ix<0);if(t==='profil')renderProfil();$$('.tb').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));$$('.pane').forEach(p=>p.classList.toggle('on',p.id==='p-'+t));$('#hdr').textContent='';window.scrollTo(0,0)}
 $$('.tb').forEach(b=>b.onclick=()=>tab(b.dataset.t));
 
 const I=c=>`<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="${c}" stroke-width="2"/><path d="M12 7.5v5.5M12 16.5v.3" stroke="${c}" stroke-width="2.2" stroke-linecap="round"/></svg>`;
@@ -501,6 +501,7 @@ async function enter(mode,user){
   let form=null;
   try{form=await loadData()}catch(e){toast(trErr(e))}
   if(MODE==='cloud'&&EMAIL){const pk='dt-pav-'+EMAIL.toLowerCase(),pa=store.get(pk,null);if(pa&&okImg(pa)){try{localStorage.removeItem(pk)}catch(e){}if(!META.avatar){META.avatar=pa;saveMeta({avatar:pa},'Profil fotoğrafınız eklendi')}}}
+  RUNS=null;if(MODE==='cloud')loadRuns(true);
   if(MODE==='cloud'&&UID&&store.get('dt-open-'+UID,'')!==TODAY){store.set('dt-open-'+UID,TODAY);logA('acilis','Uygulamayı açtı')}
   drawAvatar();
   CUR=TODAY;
@@ -542,6 +543,9 @@ function drawAvatar(){$('#acct').innerHTML=avatarHTML()}
 function dailyNotes(){const out=[];if(!D||MODE===null)return out;const day=getDay(TODAY),h=new Date().getHours();
   if(h>=12&&!day.items.length)out.push({ic:I('var(--acc)'),tx:'Bugün henüz öğün eklemediniz. Kalori sekmesinden ekleyebilirsiniz.'});
   if(h>=15&&day.water<4)out.push({ic:I('var(--acc)'),tx:`Bugün ${day.water} bardak su içtiniz; hedefiniz 8 bardak.`});
+  (RUNS||[]).forEach(r=>{const t=new Date(r.starts_at),dd=(t-Date.now())/864e5;if(r.cancelled||dd<0||dd>7)return;
+    if(r.katildim){if(dd<1.5)out.push({ic:I('var(--r1)'),tx:`Koşu hatırlatması: ${r.title} · ${runWhen(t)} · ${r.location}`})}
+    else out.push({ic:I('var(--r1)'),tx:`Yeni koşu: ${r.title} · ${runWhen(t)}. Kulüp sekmesinden katılabilirsiniz.`})});
   if(h>=18&&!D.stop){const A=daySums(TODAY).A;if(A<D.exGoal)out.push({ic:I('var(--r1)'),tx:`Bugünkü egzersiz hedefinize ${fmt(D.exGoal-A)} kcal kaldı. Kısa bir yürüyüş yeter.`})}
   return out}
 const allNotes=()=>NOTES.concat(dailyNotes());
@@ -603,6 +607,65 @@ async function flushA(){clearTimeout(LT);if(!LQ.length||!sb)return;const b=LQ.sp
 addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushA()});
 let SAV=null;
 $('#sAv').onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;try{SAV=await shrink(f);$('#sAvP').innerHTML=`<img src="${SAV}" alt="Seçilen profil fotoğrafı">`;$('#sAvT').textContent='Fotoğraf seçildi · değiştirmek için dokunun'}catch(err){toast('Bu fotoğraf okunamadı')}};
+
+/* ---- koşu kulübü ---- */
+let RUNS=null,RUNERR='',RBUSY=false;
+const MON=['Oca','Şub','Mar','Nis','May','Haz','Tem','Ağu','Eyl','Eki','Kas','Ara'];
+function runWhen(t){const d=new Date(t),n=new Date(),tm=d.toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'}),k=iso(d),y=new Date();y.setDate(n.getDate()+1);
+  return (k===iso(n)?'Bugün':k===iso(y)?'Yarın':d.toLocaleDateString('tr-TR',{day:'numeric',month:'long',weekday:'long'}))+' '+tm}
+function runIn(t){const m=(new Date(t)-Date.now())/6e4;if(m<0)return'';if(m<60)return Math.round(m)+' dk sonra';if(m<1440)return Math.round(m/60)+' saat sonra';return Math.round(m/1440)+' gün sonra'}
+async function loadRuns(quiet){
+  if(MODE!=='cloud'||!sb){RUNS=[];RUNERR='guest';if(!quiet)renderKulup();return}
+  if(!quiet&&RUNS===null)renderKulup();
+  const {data,error}=await sb.rpc('run_list');
+  if(error){RUNS=[];RUNERR=/run_list|function|schema cache|does not exist/i.test(error.message||'')?'setup':error.message}else{RUNS=data||[];RUNERR=''}
+  renderKulup();if(MODE)renderBell()}
+const RI={pin:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
+  km:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18c3-8 13-4 16-12"/><circle cx="4" cy="18" r="1.5"/><circle cx="20" cy="6" r="1.5"/></svg>',
+  ppl:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 20c.6-3.4 3-5 6-5s5.4 1.6 6 5M16 5.5a3 3 0 0 1 0 5.5M18 15c1.7.6 2.7 2.1 3 5"/></svg>'};
+function runCard(r,next){const t=new Date(r.starts_at),past=t<new Date(),full=r.capacity&&r.katilimci>=r.capacity,
+  lvl={Herkes:'b-ok','Başlangıç':'b-ok',Orta:'b-warn','İleri':'b-bad'}[r.level]||'b-ok';
+  const added=past&&r.katildim&&Object.values(LOG).some(d=>(d.act||[]).some(a=>a.rid===r.id));
+  let act='';
+  if(r.cancelled)act='';
+  else if(!past)act=r.katildim?`<button class="btn joined" data-rl="${r.id}">✓ Katılıyorsunuz · Vazgeç</button><button class="btn ghost" data-rc="${r.id}" aria-label="Takvime ekle">${CALI}</button>`
+    :full?`<button class="btn" disabled>Kontenjan doldu</button>`:`<button class="btn" data-rj="${r.id}" style="background:var(--r1)">Katıl</button><button class="btn ghost" data-rc="${r.id}" aria-label="Takvime ekle">${CALI}</button>`;
+  else if(r.katildim&&Date.now()-t<4*864e5&&r.distance_km)act=added?'<span class="badge b-ok">Egzersizlerinize eklendi ✓</span>':`<button class="btn sec" data-ra="${r.id}">Koşuyu egzersizlerime ekle · ~${fmt(Math.round(kgNow()*r.distance_km))} kcal</button>`;
+  if(r.map_url&&!past&&!r.cancelled)act+=`<a class="btn ghost" href="${esc(r.map_url)}" target="_blank" rel="noopener" aria-label="Haritada aç">${RI.pin}</a>`;
+  return `<div class="card rev${next?' next':''}${r.cancelled||past?' off':''}">
+   <div class="rtop"><div class="rdate"><b>${t.getDate()}</b><span>${MON[t.getMonth()]}</span></div><div><h3>${esc(r.title)}</h3><span class="k">${runWhen(t)}${!past&&!r.cancelled?' · '+runIn(t):''}</span></div>
+    ${r.cancelled?'<span class="badge b-bad">İptal</span>':`<span class="badge ${lvl}">${esc(r.level)}</span>`}</div>
+   <div class="rmeta"><span>${RI.pin}${esc(r.location)}</span>${r.distance_km?`<span>${RI.km}${fmt(r.distance_km,r.distance_km%1?1:0)} km</span>`:''}<span>${RI.ppl}${r.katilimci}${r.capacity?' / '+r.capacity:''} kişi</span></div>
+   ${r.capacity&&!past&&!r.cancelled?`<div class="cap"><u style="width:${Math.min(100,r.katilimci/r.capacity*100)}%"></u></div>`:''}
+   ${r.description&&(next||!past)?`<p class="rdesc">${esc(r.description)}</p>`:''}
+   ${act?`<div class="ract">${act}</div>`:''}</div>`}
+function renderKulup(){const box=$('#p-kulup');if(!box)return;
+  const head=`<p class="hi span">Koşu kulübü</p><p class="sub span">Birlikte koşalım. Kulübün planladığı koşulara buradan katılın.</p>`;
+  if(RUNERR==='guest'){box.innerHTML=head+`<div class="card span"><h3>Hesabınızla giriş yapın</h3><p class="k" style="margin:6px 0 12px">Koşu kulübüne katılmak için üye olmanız gerekiyor. Misafir modunda koşular gösterilmez.</p><button class="btn" id="kOut">Giriş yap / Kayıt ol</button></div>`;$('#kOut').onclick=()=>{store.set('dt-mode',null);leave()};return}
+  if(RUNS===null){box.innerHTML=head+'<div class="card span"><p class="k">Koşular yükleniyor…</p></div>';return}
+  if(RUNERR){box.innerHTML=head+`<div class="card span"><p class="k">${RUNERR==='setup'?'Koşu kulübü henüz kurulmadı (veritabanı güncellemesi bekleniyor).':'Koşular alınamadı: '+esc(RUNERR)}</p></div>`;return}
+  const now=new Date(),up=RUNS.filter(r=>new Date(r.starts_at)>=now),past=RUNS.filter(r=>new Date(r.starts_at)<now&&r.katildim).reverse(),act=up.filter(r=>!r.cancelled);
+  const nx=act[0],rest=up.filter(r=>r!==nx),mine=act.filter(r=>r.katildim).length;
+  box.innerHTML=head+(nx?`<p class="lbl2">Sıradaki koşu</p>${runCard(nx,true)}`:`<div class="card span"><h3>Şu an planlanmış koşu yok</h3><p class="k" style="margin-top:6px">Yeni bir koşu eklendiğinde bildirimlerde göreceksiniz.</p></div>`)+
+   (rest.length?`<p class="lbl2">Yaklaşan koşular</p>${rest.map(r=>runCard(r)).join('')}`:'')+
+   (past.length?`<details class="card fold span" data-f="rpast"${fo('rpast')}><summary><span><b>Katıldığım koşular</b><small>${past.length} koşu · ${fmt(past.reduce((a,r)=>a+(+r.distance_km||0),0),1)} km</small></span></summary><div style="display:grid;gap:10px;margin-top:6px">${past.map(r=>runCard(r)).join('')}</div></details>`:'')+
+   `<p class="k fine span">${mine?`${mine} koşuya katılıyorsunuz. `:''}Katılımcıların adları diğer üyelere gösterilmez.</p>`;
+  $$('#p-kulup [data-rj]').forEach(b=>b.onclick=()=>runAct(b,'run_join'));
+  $$('#p-kulup [data-rl]').forEach(b=>b.onclick=()=>runAct(b,'run_leave'));
+  $$('#p-kulup [data-rc]').forEach(b=>b.onclick=()=>{const r=RUNS.find(x=>x.id==b.dataset.rc);if(r){sendICS(runICS(r));logA('takvim','Koşuyu takvime ekledi: '+r.title)}});
+  $$('#p-kulup [data-ra]').forEach(b=>b.onclick=()=>{const r=RUNS.find(x=>x.id==b.dataset.ra);if(!r)return;const k=iso(new Date(r.starts_at)),km=+r.distance_km,kc=Math.round(kgNow()*km);
+    getDay(k).act.push({n:'Kulüp koşusu · '+r.title+' · '+fmt(km,km%1?1:0)+' km',m:Math.round(km*6.5),kc,cat:'k',rid:r.id});saveLog(k);toast(`${fmt(kc)} kcal egzersizlerinize eklendi`);refreshDay();renderKulup()})}
+async function runAct(b,fn){if(RBUSY)return;RBUSY=true;b.disabled=true;const id=+(b.dataset.rj||b.dataset.rl);
+  const {data,error}=await sb.rpc(fn,{eid:id});RBUSY=false;
+  if(error){toast('İşlem yapılamadı: '+trErr(error));b.disabled=false;return}
+  toast(fn==='run_leave'?'Katılımınız iptal edildi':({ok:'Koşuya katıldınız, görüşmek üzere!',dolu:'Üzgünüz, kontenjan doldu',gecmis:'Bu koşunun zamanı geçti',iptal:'Bu koşu iptal edildi',yok:'Koşu bulunamadı'})[data]||'Tamam');
+  loadRuns(true)}
+function runICS(r){const p=n=>String(n).padStart(2,'0'),z=d=>`${d.getUTCFullYear()}${p(d.getUTCMonth()+1)}${p(d.getUTCDate())}T${p(d.getUTCHours())}${p(d.getUTCMinutes())}00Z`,
+  s=new Date(r.starts_at),e=new Date(s.getTime()+Math.max(45,Math.round((+r.distance_km||5)*7.5)+20)*6e4),st=z(new Date());
+  const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//DengeTarti//Kulup//TR','METHOD:PUBLISH','BEGIN:VEVENT',`UID:kosu-${r.id}@dengetarti`,'DTSTAMP:'+st,'DTSTART:'+z(s),'DTEND:'+z(e),
+    'SUMMARY:'+icsEsc('Koşu · '+r.title),'LOCATION:'+icsEsc(r.location),'DESCRIPTION:'+icsEsc((r.distance_km?fmt(r.distance_km,1)+' km · ':'')+r.level+(r.description?'\n'+r.description:'')+(r.map_url?'\n'+r.map_url:'')),
+    'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEsc(r.title),'TRIGGER:-PT1H','END:VALARM','END:VEVENT','END:VCALENDAR'];
+  return L.map(icsFold).join('\r\n')+'\r\n'}
 
 /* ---- takvim (.ics) ---- */
 const CALI='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="16" rx="3"/><path d="M8 3v4M16 3v4M4 10h16M9 14h2M13 14h2M9 17h2"/></svg>';

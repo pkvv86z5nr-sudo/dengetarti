@@ -53,18 +53,21 @@ $('#gF').onsubmit=async e=>{e.preventDefault();const em=$('#gE').value.trim(),pw
 $('#out').onclick=async()=>{await sb.auth.signOut();USERS=[];gate('Yönetim paneli','Yalnızca yetkili proje ekibi girebilir.','','',true)};
 
 /* veri */
-let USERS=[],LOGS=null,LOGERR='',timer=null,VIEW='u',LMAX=200;
-const ACTS={kayit:['Kayıt oldu','oturum'],acilis:['Uygulamayı açtı','oturum'],yetki:['Yetki değişikliği','profil'],giris:['Giriş yaptı','oturum'],cikis:['Çıkış yaptı','oturum'],hesap_silindi:['Hesabını sildi','oturum'],
+let RUNS=null,PARTS=[],RUNERR='',EDIT=null,USERS=[],LOGS=null,LOGERR='',timer=null,VIEW='u',LMAX=200;
+const ACTS={kosu_katil:['Koşuya katıldı','kulup'],kosu_ayril:['Koşudan ayrıldı','kulup'],kosu_olustur:['Koşu oluşturdu','kulup'],kosu_duzenle:['Koşu düzenlendi','kulup'],kayit:['Kayıt oldu','oturum'],acilis:['Uygulamayı açtı','oturum'],yetki:['Yetki değişikliği','profil'],giris:['Giriş yaptı','oturum'],cikis:['Çıkış yaptı','oturum'],hesap_silindi:['Hesabını sildi','oturum'],
   yemek_ekle:['Yemek ekledi','beslenme'],yemek_sil:['Yemek sildi','beslenme'],su:['Su','beslenme'],menu:['Plan menüsü','beslenme'],
   egz_ekle:['Egzersiz ekledi','egzersiz'],egz_sil:['Egzersiz sildi','egzersiz'],adim:['Adım ekledi','egzersiz'],
   anket:['Anket','vucut'],kilo:['Kilo kaydı','vucut'],foto:['Profil fotoğrafı','profil'],ad:['Ad değişikliği','profil'],takvim:['Takvime aktardı','profil'],pwa:['Ana ekrana ekledi','profil']};
-const GCOL={oturum:'var(--acc)',beslenme:'var(--f)',egzersiz:'#fa2d5a',vucut:'var(--ok)',profil:'var(--mut)'};
+const GCOL={kulup:'#fa2d5a',oturum:'var(--acc)',beslenme:'var(--f)',egzersiz:'#fa2d5a',vucut:'var(--ok)',profil:'var(--mut)'};
 async function load(){
   const since=dayAgo(30);
-  const [pr,lg,al]=await Promise.all([
+  const [pr,lg,al,re,rp]=await Promise.all([
     sb.from('profiles').select('id,ad,email,avatar,form,kvkk_onay,kvkk_onay_tarihi,created_at,updated_at,is_admin'),
     sb.from('day_logs').select('user_id,day,items,water,act,updated_at').gte('day',since),
-    sb.from('activity_log').select('id,user_id,email,ad,action,detail,created_at').gte('created_at',new Date(Date.now()-30*864e5).toISOString()).order('created_at',{ascending:false}).order('id',{ascending:false}).limit(3000)]);
+    sb.from('activity_log').select('id,user_id,email,ad,action,detail,created_at').gte('created_at',new Date(Date.now()-30*864e5).toISOString()).order('created_at',{ascending:false}).order('id',{ascending:false}).limit(3000),
+    sb.from('run_events').select('*').order('starts_at',{ascending:false}),
+    sb.from('run_participants').select('event_id,user_id,joined_at')]);
+  if(re.error){RUNS=null;RUNERR=/run_events|relation|schema cache|does not exist/i.test(re.error.message||'')?'setup':re.error.message}else{RUNS=re.data||[];PARTS=rp.error?[]:(rp.data||[]);RUNERR=''}
   if(al.error){LOGS=null;LOGERR=/activity_log|relation|schema cache|does not exist/i.test(al.error.message||'')?'setup':al.error.message}else{LOGS=al.data||[];LOGERR=''}
   if(pr.error)throw pr.error;if(lg.error)throw lg.error;
   const logs={};(lg.data||[]).forEach(r=>{(logs[r.user_id]=logs[r.user_id]||{})[r.day]=r});
@@ -101,8 +104,48 @@ function render(){
     $(el).innerHTML=labels.map((l,i)=>`<div class="dr"><span>${l}</span><i><u style="width:${c[i]/t*100}%;background:${cols[i]}"></u></i><b>${c[i]}</b></div>`).join('')+(done.length?'':'<p class="k">Henüz anket dolduran yok.</p>')};
   dist('#cRisk',['Düşük','Hafif yüksek','Orta','Yüksek','Çok yüksek'],u=>u.risk,['var(--ok)','#8bc34a','var(--warn)','var(--bad)','#a83232']);
   dist('#cVki',['Zayıf','Normal','Fazla kilolu','Obez'],u=>vkiCat(u.d.vki)[0],['var(--warn)','var(--ok)','var(--f)','var(--bad)']);
-  list();llist()}
-$$('.seg button').forEach(b=>b.onclick=()=>{VIEW=b.dataset.v;$$('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#vU').hidden=VIEW!=='u';$('#vL').hidden=VIEW!=='l';$('#vT').textContent=VIEW==='u'?'Üye takibi':'Etkinlik akışı';LMAX=200;llist()});
+  list();llist();klist()}
+$$('.seg button').forEach(b=>b.onclick=()=>{VIEW=b.dataset.v;$$('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#vU').hidden=VIEW!=='u';$('#vL').hidden=VIEW!=='l';$('#vK').hidden=VIEW!=='k';$('#csv').hidden=VIEW==='k';$('#vT').textContent={u:'Üye takibi',l:'Etkinlik akışı',k:'Koşu kulübü'}[VIEW];LMAX=200;llist();klist()});
+const MON=['Oca','Şub','Mar','Nis','May','Haz','Tem','Ağu','Eyl','Eki','Kas','Ara'];
+const OPEN=new Set();
+function kmsg(t,c){$('#kM').innerHTML=t?`<div class="gmsg ${c||''}">${esc(t)}</div>`:''}
+function klist(){if(VIEW!=='k')return;
+  if(RUNERR){$('#kk').innerHTML='';$('#klist').innerHTML=`<div class="card"><p class="empty">${RUNERR==='setup'?'Koşu kulübü için veritabanı güncellemesi gerekiyor: Supabase SQL Editor\'de <b>supabase/004_kosu_kulubu.sql</b> dosyasını çalıştırın.':'Koşular alınamadı: '+esc(RUNERR)}</p></div>`;$('#kSave').disabled=RUNERR==='setup';return}
+  $('#kSave').disabled=false;const R=RUNS||[],now=new Date(),up=R.filter(r=>new Date(r.starts_at)>=now).reverse(),past=R.filter(r=>new Date(r.starts_at)<now);
+  const cnt=id=>PARTS.filter(p=>p.event_id===id).length,upA=up.filter(r=>!r.cancelled);
+  $('#kk').innerHTML=[['Yaklaşan koşu',upA.length],['Toplam katılım',PARTS.length],['Katılan üye',new Set(PARTS.map(p=>p.user_id)).size],['Ort. katılım',R.length?fmt(PARTS.length/R.length,1):'–']].map(([n,v])=>`<div class="card kpi"><span class="k">${n}</span><strong>${v}</strong></div>`).join('');
+  const card=r=>{const t=new Date(r.starts_at),ps=PARTS.filter(p=>p.event_id===r.id).sort((a,b)=>String(a.joined_at).localeCompare(String(b.joined_at))),n=ps.length,isPast=t<now;
+    return `<div class="card ke${r.cancelled||isPast?' off':''}"><div class="keh"><div class="kd"><b>${t.getDate()}</b><span>${MON[t.getMonth()]}</span></div>
+      <div><h3>${esc(r.title)}</h3><span class="k">${t.toLocaleString('tr-TR',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}</span></div>
+      ${r.cancelled?'<span class="badge b-bad">İptal</span>':isPast?'<span class="badge b-n">Geçti</span>':`<span class="badge b-ok">${esc(r.level)}</span>`}</div>
+     <div class="km"><span>📍 ${esc(r.location)}</span>${r.distance_km?`<span>${fmt(r.distance_km,1)} km</span>`:''}<span><b style="color:var(--ink)">${n}</b>${r.capacity?' / '+r.capacity:''} katılımcı</span>${r.map_url?`<a href="${esc(r.map_url)}" target="_blank" rel="noopener">Harita</a>`:''}</div>
+     ${r.description?`<p class="k" style="margin:0">${esc(r.description)}</p>`:''}
+     <div class="kb"><button class="btn sec" data-kp="${r.id}">${OPEN.has(r.id)?'Katılımcıları gizle':'Katılımcılar ('+n+')'}</button>${isPast?'':`<button class="btn sec" data-ke="${r.id}">Düzenle</button><button class="btn sec" data-kc="${r.id}">${r.cancelled?'Yeniden aç':'İptal et'}</button>`}<button class="btn sec dg" data-kd="${r.id}">Sil</button>${n?`<button class="btn sec" data-kx="${r.id}">CSV</button>`:''}</div>
+     ${OPEN.has(r.id)?`<div class="kp">${n?ps.map(p=>{const u=USERS.find(x=>x.id===p.user_id)||{ad:'Silinmiş üye'};return `<div class="it"><span class="who"><span class="av">${avatar(u)}</span><span><b>${esc(u.ad||'İsimsiz')}</b><small>${esc(u.email||'')}</small></span></span><span class="k">${ago(p.joined_at)}</span></div>`}).join(''):'<p class="k">Henüz katılan yok.</p>'}</div>`:''}</div>`};
+  $('#klist').innerHTML=(up.length?`<p class="k" style="margin:4px 0 10px;font-weight:600">YAKLAŞAN</p>`+up.map(card).join(''):'<div class="card"><p class="empty">Yaklaşan koşu yok. Soldaki formdan ilk koşuyu oluşturun.</p></div>')+(past.length?`<p class="k" style="margin:18px 0 10px;font-weight:600">GEÇMİŞ</p>`+past.map(card).join(''):'');
+  $$('[data-kp]').forEach(b=>b.onclick=()=>{const id=+b.dataset.kp;OPEN.has(id)?OPEN.delete(id):OPEN.add(id);klist()});
+  $$('[data-ke]').forEach(b=>b.onclick=()=>kedit(RUNS.find(r=>r.id===+b.dataset.ke)));
+  $$('[data-kc]').forEach(b=>b.onclick=async()=>{const r=RUNS.find(x=>x.id===+b.dataset.kc);if(!r.cancelled&&!confirm(`"${r.title}" iptal edilsin mi? Katılımcılar uygulamada "İptal" olarak görür.`))return;
+    const {error}=await sb.from('run_events').update({cancelled:!r.cancelled}).eq('id',r.id);if(error)return alert(error.message);load()});
+  $$('[data-kd]').forEach(b=>b.onclick=async()=>{const r=RUNS.find(x=>x.id===+b.dataset.kd);if(!confirm(`"${r.title}" ve katılım kayıtları kalıcı olarak silinsin mi?`))return;
+    const {error}=await sb.from('run_events').delete().eq('id',r.id);if(error)return alert(error.message);load()});
+  $$('[data-kx]').forEach(b=>b.onclick=()=>{const r=RUNS.find(x=>x.id===+b.dataset.kx),ps=PARTS.filter(p=>p.event_id===r.id);
+    const cell=v=>{let s=String(v??'');if(/^[=+\-@]/.test(s))s="'"+s;return /[";\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+    const rows=[['Ad','E-posta','Katılım zamanı'],...ps.map(p=>{const u=USERS.find(x=>x.id===p.user_id)||{};return[u.ad,u.email,new Date(p.joined_at).toLocaleString('tr-TR')]})];
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(x=>x.map(cell).join(';')).join('\n')],{type:'text/csv;charset=utf-8'}));a.download=`kosu-${r.id}-katilimcilar.csv`;a.click()})}
+function kedit(r){EDIT=r?r.id:null;$('#kFT').textContent=r?'Koşuyu düzenle':'Yeni koşu';$('#kSave').textContent=r?'Değişiklikleri kaydet':'Koşuyu yayınla';$('#kCancel').hidden=!r;kmsg('');
+  const t=r?new Date(r.starts_at):null;$('#kTitle').value=r?r.title:'';$('#kDate').value=t?iso(t):'';$('#kTime').value=t?t.toTimeString().slice(0,5):'08:00';
+  $('#kLoc').value=r?r.location:'';$('#kMap').value=r&&r.map_url||'';$('#kKm').value=r&&r.distance_km||'';$('#kLvl').value=r?r.level:'Herkes';$('#kCap').value=r&&r.capacity||'';$('#kDesc').value=r&&r.description||'';
+  if(r)$('#kF').scrollIntoView({behavior:'smooth',block:'start'})}
+$('#kCancel').onclick=()=>kedit(null);
+$('#kF').onsubmit=async e=>{e.preventDefault();const title=$('#kTitle').value.trim(),d=$('#kDate').value,tm=$('#kTime').value,loc=$('#kLoc').value.trim(),map=$('#kMap').value.trim(),km=$('#kKm').value,cap=$('#kCap').value,desc=$('#kDesc').value.trim();
+  if(title.length<2)return kmsg('Bir başlık yazın.');if(!d||!tm)return kmsg('Tarih ve saat seçin.');if(loc.length<2)return kmsg('Buluşma yerini yazın.');
+  const at=new Date(d+'T'+tm);if(isNaN(at))return kmsg('Tarih geçersiz.');if(!EDIT&&at<new Date())return kmsg('Geçmiş bir tarihe koşu oluşturulamaz.');
+  if(map&&!/^https:\/\//.test(map))return kmsg('Harita bağlantısı https:// ile başlamalı.');
+  if(km&&!(+km>=0.5&&+km<=100))return kmsg('Mesafe 0,5–100 km arasında olmalı.');if(cap&&!(+cap>=1&&+cap<=1000))return kmsg('Kontenjan 1–1000 arasında olmalı.');
+  const row={title,starts_at:at.toISOString(),location:loc,map_url:map||null,distance_km:km?+km:null,level:$('#kLvl').value,capacity:cap?Math.round(+cap):null,description:desc||null};
+  const b=$('#kSave');b.disabled=true;const {error}=EDIT?await sb.from('run_events').update(row).eq('id',EDIT):await sb.from('run_events').insert(row);b.disabled=false;
+  if(error)return kmsg('Kaydedilemedi: '+error.message);const was=EDIT;kedit(null);kmsg(was?'Koşu güncellendi.':'Koşu yayınlandı. Üyeler Kulüp sekmesinde görebilir.','info');load()};
 const tm=t=>new Date(t).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'});
 const dayH=t=>{const k=iso(new Date(t));return k===TODAY?'Bugün':k===dayAgo(1)?'Dün':new Date(t).toLocaleDateString('tr-TR',{day:'numeric',month:'long',weekday:'long'})};
 function lfilter(){if(!LOGS)return[];const q=$('#lq').value.trim().toLocaleLowerCase('tr-TR'),g=$('#lg').value,dd=+$('#ld').value,from=dd?Date.now()-dd*864e5:new Date(TODAY+'T00:00:00').getTime();
