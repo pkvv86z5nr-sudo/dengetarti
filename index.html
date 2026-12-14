@@ -249,6 +249,15 @@ input[type=number],input[type=search],input[type=email],input[type=password],inp
 .wb{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px;font-size:12px;color:var(--mut)}
 .wb i{width:100%;max-width:30px;border-radius:8px 8px 4px 4px;background:var(--acc);opacity:.85;min-height:3px}
 .wb.today{color:var(--ink);font-weight:600}
+.mg{font-size:12px;font-weight:600;color:var(--mut);margin:14px 0 2px;text-transform:none}
+.mr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:baseline;padding:6px 0}
+.mr span{font-size:14px}.mr b{font-size:14px;font-weight:600;white-space:nowrap}.mr small{font-weight:400;color:var(--mut);font-size:12px}
+.mr i{grid-column:1/-1;display:block;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.mr i u{display:block;height:100%;border-radius:3px}
+.sug{margin-top:12px;background:var(--accs);border-radius:14px;padding:12px}
+.sug p{margin:0 0 8px;font-size:14px}
+.sug div{display:flex;flex-wrap:wrap;gap:6px}
+.sug button{min-height:36px;padding:0 12px;border-radius:18px;border:1px solid var(--acc);background:var(--card);color:var(--acc);font-size:13px;cursor:pointer}
 .cheer{display:flex;gap:10px;align-items:center;background:var(--accs);color:var(--ink);border-radius:14px;padding:12px 14px;font-size:14px;margin-bottom:12px}
 </style>
   <div class="pane" id="p-kal">
@@ -261,13 +270,14 @@ input[type=number],input[type=search],input[type=email],input[type=password],inp
       </div>
       <div class="mb" id="mb"></div>
     </div>
+    <div class="card" id="micro"></div>
     <div id="meals"></div>
     <div class="card"><div class="mh"><h3>Su</h3><span class="k" id="wTxt">0 / 8 bardak</span></div><div class="water" id="water"></div></div>
     <div class="card"><div class="mh"><h3>Hareket</h3><span class="k" id="aTot">0 kcal</span></div>
       <div class="actrow"><select id="actSel" aria-label="Hareket türü"></select><input id="actMin" type="number" inputmode="numeric" value="30" aria-label="Dakika"><button class="btn sm" id="actAdd" style="width:auto;padding:0 16px">Ekle</button></div>
       <div id="actList"></div></div>
     <div class="card"><div class="mh"><h3>Son 7 gün</h3><span class="k">kcal</span></div><div class="week" id="week"></div><p class="k">Kesikli çizgi günlük hedefiniz.</p></div>
-    <p class="k">Kalori ve makro değerleri ortalama porsiyon için yaklaşıktır; prototipte TÜRKOMP verisi kullanılacaktır.</p>
+    <p class="k">Kalori, makro ve mikro besin değerleri ortalama porsiyon için yaklaşıktır; günlük hedefler yetişkinler için genel önerilerdir; prototipte TÜRKOMP verisi kullanılacaktır.</p>
   </div>
 
   <button class="btn sec" id="again" style="margin-top:16px">Anketi yeniden doldur</button>
