@@ -501,6 +501,7 @@ async function enter(mode,user){
   let form=null;
   try{form=await loadData()}catch(e){toast(trErr(e))}
   if(MODE==='cloud'&&EMAIL){const pk='dt-pav-'+EMAIL.toLowerCase(),pa=store.get(pk,null);if(pa&&okImg(pa)){try{localStorage.removeItem(pk)}catch(e){}if(!META.avatar){META.avatar=pa;saveMeta({avatar:pa},'Profil fotoğrafınız eklendi')}}}
+  if(MODE==='cloud'&&UID&&store.get('dt-open-'+UID,'')!==TODAY){store.set('dt-open-'+UID,TODAY);logA('acilis','Uygulamayı açtı')}
   drawAvatar();
   CUR=TODAY;
   if(form&&form.boy){PROFILE=form;fillForm(form.ham||null);D=compute(form);renderAll();show(5);tab('ozet');if(ACT0){const a=ACT0;ACT0=null;setTimeout(()=>quick(a),250)}}
@@ -595,7 +596,8 @@ function renderProfil(){const d=D,AL=Object.fromEntries(AILE),TL=Object.fromEntr
 /* ---- etkinlik kaydı (admin paneli için) ---- */
 const LQ=[];let LT=null,LOFF=false;
 const dayTag=()=>CUR!==TODAY?' ('+lbl(CUR)+' için)':'';
-function logA(action,detail){if(MODE!=='cloud'||!sb||!UID||LOFF)return;const d=detail==null?null:String(detail).slice(0,300),last=LQ[LQ.length-1];
+const SRV=new Set(['anket','kilo','yemek_ekle','yemek_sil','egz_ekle','egz_sil','adim','su','foto','ad','menu']);/* bunları veritabanı tetikleyicileri yazar */
+function logA(action,detail){if(MODE!=='cloud'||!sb||!UID||LOFF||SRV.has(action))return;const d=detail==null?null:String(detail).slice(0,300),last=LQ[LQ.length-1];
   if(last&&last.action===action&&action==='su')last.detail=d;else LQ.push({user_id:UID,action,detail:d});clearTimeout(LT);LT=setTimeout(flushA,2000)}
 async function flushA(){clearTimeout(LT);if(!LQ.length||!sb)return;const b=LQ.splice(0);try{const {error}=await sb.from('activity_log').insert(b);if(error&&/activity_log|relation|schema cache|does not exist/i.test(error.message||''))LOFF=true}catch(e){}}
 addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushA()});

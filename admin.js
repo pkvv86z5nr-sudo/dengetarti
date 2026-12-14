@@ -54,7 +54,7 @@ $('#out').onclick=async()=>{await sb.auth.signOut();USERS=[];gate('Yönetim pane
 
 /* veri */
 let USERS=[],LOGS=null,LOGERR='',timer=null,VIEW='u',LMAX=200;
-const ACTS={kayit:['Kayıt oldu','oturum'],giris:['Giriş yaptı','oturum'],cikis:['Çıkış yaptı','oturum'],hesap_silindi:['Hesabını sildi','oturum'],
+const ACTS={kayit:['Kayıt oldu','oturum'],acilis:['Uygulamayı açtı','oturum'],yetki:['Yetki değişikliği','profil'],giris:['Giriş yaptı','oturum'],cikis:['Çıkış yaptı','oturum'],hesap_silindi:['Hesabını sildi','oturum'],
   yemek_ekle:['Yemek ekledi','beslenme'],yemek_sil:['Yemek sildi','beslenme'],su:['Su','beslenme'],menu:['Plan menüsü','beslenme'],
   egz_ekle:['Egzersiz ekledi','egzersiz'],egz_sil:['Egzersiz sildi','egzersiz'],adim:['Adım ekledi','egzersiz'],
   anket:['Anket','vucut'],kilo:['Kilo kaydı','vucut'],foto:['Profil fotoğrafı','profil'],ad:['Ad değişikliği','profil'],takvim:['Takvime aktardı','profil'],pwa:['Ana ekrana ekledi','profil']};
@@ -64,7 +64,7 @@ async function load(){
   const [pr,lg,al]=await Promise.all([
     sb.from('profiles').select('id,ad,email,avatar,form,kvkk_onay,kvkk_onay_tarihi,created_at,updated_at,is_admin'),
     sb.from('day_logs').select('user_id,day,items,water,act,updated_at').gte('day',since),
-    sb.from('activity_log').select('id,user_id,email,ad,action,detail,created_at').gte('created_at',new Date(Date.now()-30*864e5).toISOString()).order('created_at',{ascending:false}).limit(3000)]);
+    sb.from('activity_log').select('id,user_id,email,ad,action,detail,created_at').gte('created_at',new Date(Date.now()-30*864e5).toISOString()).order('created_at',{ascending:false}).order('id',{ascending:false}).limit(3000)]);
   if(al.error){LOGS=null;LOGERR=/activity_log|relation|schema cache|does not exist/i.test(al.error.message||'')?'setup':al.error.message}else{LOGS=al.data||[];LOGERR=''}
   if(pr.error)throw pr.error;if(lg.error)throw lg.error;
   const logs={};(lg.data||[]).forEach(r=>{(logs[r.user_id]=logs[r.user_id]||{})[r.day]=r});
