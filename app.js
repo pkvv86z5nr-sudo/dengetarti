@@ -56,7 +56,7 @@ $('#finish').onclick=()=>{saveForm();
   const P={yas:num('yas'),boy:num('boy'),kilo:num('kilo'),bel:num('bel'),akt:+$('#akt').value,cins:val('cins'),hareket:val('hareket'),sebze:val('sebze'),tansiyon:val('tansiyon'),seker:val('seker'),aDiyabet:val('aDiyabet'),aile:vals('aile'),uyg:vals('uyg'),ter:vals('ter')};
   P.ham=readForm();persistProfile(P);D=compute(P);renderAll();show(5);tab('ozet')};
 $('#again').onclick=()=>show(1);
-function tab(t){$$('.tb').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));$$('.pane').forEach(p=>p.classList.toggle('on',p.id==='p-'+t));$('#hdr').textContent={ozet:'Özet',risk:'Sağlık',plan:'Beslenme planı',kal:'Kalori takibi'}[t];window.scrollTo(0,0)}
+function tab(t){$('#tabbar').style.setProperty('--i',['ozet','risk','plan','kal'].indexOf(t));$$('.tb').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));$$('.pane').forEach(p=>p.classList.toggle('on',p.id==='p-'+t));$('#hdr').textContent={ozet:'Özet',risk:'Sağlık',plan:'Beslenme planı',kal:'Kalori takibi'}[t];window.scrollTo(0,0)}
 $$('.tb').forEach(b=>b.onclick=()=>tab(b.dataset.t));
 
 const I=c=>`<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="${c}" stroke-width="2"/><path d="M12 7.5v5.5M12 16.5v.3" stroke="${c}" stroke-width="2.2" stroke-linecap="round"/></svg>`;
@@ -127,15 +127,47 @@ function renderMicro(day){const T=miTargets(),{s,miss}=miSum(day),dec=v=>v<10?fm
   const row=k=>{const t=T[k],v=s[k],p=Math.min(100,v/t.t*100),over=t.lim&&v>t.t,done=!t.lim&&v>=t.t;
     const col=t.lim?(over?'var(--bad)':v>t.t*.8?'var(--warn)':'var(--ok)'):(done?'var(--ok)':'var(--acc)');
     return `<div class="mr"><span>${MI_LBL[k][0]}</span><b>${dec(v)} <small>/ ${t.lim?'en fazla ':''}${fmt(t.t)} ${MI_LBL[k][1]}</small></b><i><u style="width:${p}%;background:${col}"></u></i></div>`};
-  const pos=['lif','ca','fe','k','vc'],eaten=day.items.length;
-  let tip='';if(eaten){const low=pos.map(k=>[k,s[k]/T[k].t]).sort((a,b)=>a[1]-b[1])[0];
-    if(low[1]<.6){const k=low[0];tip=`<div class="sug"><p>${MI_LBL[k][0]} bugün hedefin %${Math.round(low[1]*100)}'inde. Şunlar iyi bir kaynak:</p><div>${bestFor(k).map(x=>`<button data-sg="${esc(x.n)}">${esc(x.n)}</button>`).join('')}</div></div>`}}
+  const pos=['lif','ca','fe','k','vc'];
   $('#micro').innerHTML=`<div class="mh"><h3>Besin değerleri</h3><span class="k">günlük</span></div>
    <p class="mg">Sınırlandırılacaklar</p>${['seker','dyag','tuz'].map(row).join('')}
-   <p class="mg">Hedeflenenler</p>${pos.map(row).join('')}${tip}
+   <p class="mg">Hedeflenenler</p>${pos.map(row).join('')}
    ${miss?`<p class="k" style="margin-top:8px">${miss} öğünün (plandan eklenenler) mikro besin bilgisi yok; toplamlara katılmadı.</p>`:''}`;
-  $$('[data-sg]').forEach(b=>b.onclick=()=>{const i=ALL.findIndex(x=>x.n===b.dataset.sg);openSheet('ara');if(i>=0)pick(i)})}
+  renderDef(day)}
 
+
+/* ---- öneri motoru: eksik kalan makro ve mikrolara göre ---- */
+const MEAL_CATS={kahvalti:['k','su','m','ek'],ogle:['c','e','b','s','l','p','sa'],aksam:['c','e','b','s','l','p','sa'],ara:['m','n','su','a']};
+const SHARE={kahvalti:.25,ogle:.35,aksam:.30,ara:.10};
+const RX_ET=/köfte|kebap|döner|tavuk|kıyma|sucuk|kokoreç|iskender|pirzola|kavurma|hünkâr|karnıyarık|pide|lahmacun|mantı|hamburger|nugget|sosisli|etli|tas kebabı|işkembe|düğün çorbası|wrap/i;
+const RX_BALIK=/balık|ton |somon|levrek|çupra|hamsi|palamut|midye|karides/i;
+const RX_SUT=/peynir|yoğurt|süt|ayran|kefir|cacık|haydari|labne|latte|salep|kaşar|sütlaç|kazandibi|dondurma|cheesecake|künefe|kaymak|tereyağı|lor |yayla|tost|pizza|graten|börek|gözleme|poğaça/i;
+function allowed(x){const t=D?D.ter:[];if(t.includes('vej')&&(x.cat==='e'||x.cat==='b'||RX_ET.test(x.n)||RX_BALIK.test(x.n)))return false;
+  if(t.includes('balik')&&(x.cat==='b'||RX_BALIK.test(x.n)))return false;if(t.includes('sut')&&(x.cat==='su'||RX_SUT.test(x.n)))return false;return true}
+function needs(day){const T=miTargets(),{s}=miSum(day),mt=D?{p:D.mP}:{p:90},P=day.items.reduce((a,x)=>a+(x.p||0),0);
+  const pos=[['p','Protein','g',P,mt.p],['lif','Lif','g',s.lif,T.lif.t],['ca','Kalsiyum','mg',s.ca,T.ca.t],['fe','Demir','mg',s.fe,T.fe.t],['k','Potasyum','mg',s.k,T.k.t],['vc','C vitamini','mg',s.vc,T.vc.t]];
+  const lim={seker:Math.max(0,T.seker.t-s.seker),dyag:Math.max(0,T.dyag.t-s.dyag),tuz:Math.max(0,T.tuz.t-s.tuz)};
+  return{pos:pos.map(([k,n,u,v,t])=>({k,n,u,v,t,rem:Math.max(0,t-v),r:v/t})),lim,T}}
+const nv=(x,k)=>k==='p'?x.p:x.mi?x.mi[MI_IDX[k]]:0;
+function score(x,N){let v=0;N.pos.forEach(n=>{if(n.rem>0)v+=Math.min(nv(x,n.k),n.rem)/n.t});
+  if(x.mi){const sk=x.mi[1],dy=x.mi[2],tz=x.mi[3]*2.5/1000;v-=Math.max(0,sk-N.lim.seker)/N.T.seker.t*2+Math.max(0,dy-N.lim.dyag)/N.T.dyag.t*2+Math.max(0,tz-N.lim.tuz)/N.T.tuz.t*2;v-=(sk/N.T.seker.t+dy/N.T.dyag.t+tz/N.T.tuz.t)*.25}
+  return v}
+let SUGUSED=new Set();
+function mealSuggest(day,o){if(!D||D.stop||CUR!==TODAY)return null;
+  const tgt=D.hedef,A=day.act.reduce((a,x)=>a+x.kc,0),E=day.items.reduce((a,x)=>a+x.kc,0),R=tgt+A-E;
+  const empty=OGUN.map(m=>m[0]).filter(m=>!day.items.some(x=>x.o===m));if(!empty.includes(o)||R<60)return null;
+  const budget=R*SHARE[o]/empty.reduce((a,m)=>a+SHARE[m],0);if(budget<50)return null;
+  const N=needs(day);const c=ALL.filter(x=>x.mi&&MEAL_CATS[o].includes(x.cat)&&allowed(x)&&x.kc<=budget*1.15&&x.kc>=Math.min(60,budget*.3));
+  const top=c.filter(x=>!SUGUSED.has(x.n)).map(x=>[x,score(x,N)]).sort((a,b)=>b[1]-a[1]).slice(0,3).map(a=>a[0]);top.forEach(x=>SUGUSED.add(x.n));
+  return top.length?{budget:Math.round(budget/10)*10,top}:null}
+function nowMeal(){const h=new Date().getHours();return h<11?'kahvalti':h<15?'ogle':h<18?'ara':'aksam'}
+function renderDef(day){const box=$('#defs');if(!box)return;
+  if(CUR!==TODAY||!day.items.length){box.hidden=true;return}box.hidden=false;
+  const N=needs(day),low=N.pos.filter(n=>n.r<.7).sort((a,b)=>a.r-b.r).slice(0,3);
+  if(!low.length){box.innerHTML=`<div class="mh"><h3>Eksik kalanlar</h3></div><div class="tip">${T}<span>Bugün makro ve mikro besinleriniz dengeli gidiyor. Böyle devam!</span></div>`;return}
+  const pickFor=n=>ALL.filter(x=>x.mi&&x.kc>=40&&allowed(x)).map(x=>[x,nv(x,n.k)/x.kc-score(x,N)*0]).sort((a,b)=>b[1]-a[1]).slice(0,3).map(a=>a[0]);
+  const f=(v,u)=>u==='g'?fmt(v,v<10?1:0):fmt(Math.round(v));
+  box.innerHTML=`<div class="mh"><h3>Eksik kalanlar</h3><span class="k">öneriler</span></div>`+low.map(n=>`<div class="def"><p><b>${n.n}</b> ${f(n.v,n.u)} / ${f(n.t,n.u)} ${n.u} · <span class="k">${f(n.rem,n.u)} ${n.u} eksik</span></p><div>${pickFor(n).map(x=>`<button data-sg="${esc(x.n)}">${esc(x.n)}<em>${fmt(x.kc)} kcal</em></button>`).join('')}</div></div>`).join('');
+  box.querySelectorAll('[data-sg]').forEach(b=>b.onclick=()=>{const i=ALL.findIndex(x=>x.n===b.dataset.sg);openSheet(nowMeal());if(i>=0)pick(i)})}
 const OGUN=[["kahvalti","Kahvaltı"],["ogle","Öğle"],["aksam","Akşam"],["ara","Ara öğün"]];
 const ACT=[["Yürüyüş (normal)",3.5],["Tempolu yürüyüş",5],["Koşu (8 km/s)",8.3],["Bisiklet",7],["Yüzme",6],["Fitness / ağırlık",5],["Pilates",3],["Yoga",2.5],["Dans",5],["Futbol",7],["Basketbol",6.5],["Merdiven çıkma",8],["Ev temizliği",3.3],["Bahçe işi",4]];
 
@@ -206,8 +238,9 @@ function renderKal(){const day=getDay(CUR),tgt=D&&!D.stop?D.hedef:2000;
   $('#mb').innerHTML=[['c','Karbonhidrat','var(--c)'],['p','Protein','var(--p)'],['f','Yağ','var(--f)']].map(([k,n,col])=>`<div><span>${n}</span><b>${fmt(sum(k))} / ${mt[k]} g</b><i><u style="width:${Math.min(100,sum(k)/mt[k]*100)}%;background:${col}"></u></i></div>`).join('');renderMicro(day);
   const msg=E===0?'Güne bir kahvaltıyla başlayın; eklemek için öğünlerin yanındaki + düğmesine dokunun.':left<0?'Hedefin biraz üstündesiniz; sorun değil, akşam kısa bir yürüyüş iyi gelir.':pct>.85?'Hedefe çok yaklaştınız, harika gidiyorsunuz.':'Güzel gidiyor. Su içmeyi unutmayın.';
   $('#cheer').innerHTML=`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--acc)" stroke-width="2" stroke-linecap="round"><path d="M12 3v2M5.6 5.6 7 7M3 12h2M19 12h2M17 7l1.4-1.4"/><circle cx="12" cy="14" r="5"/></svg><span>${msg}</span>`;
-  $('#meals').innerHTML=OGUN.map(([o,n])=>{const it=day.items.map((x,i)=>[x,i]).filter(([x])=>x.o===o),s=it.reduce((a,[x])=>a+x.kc,0);
-    return `<div class="card ms"><div class="mh"><h3>${n}</h3><span class="k">${fmt(s)} kcal</span><button class="plus" data-add="${o}" aria-label="${n} için ekle">+</button></div>${it.length?it.map(([x,i])=>`<div class="li"><span>${esc(x.n)}<small>${esc(x.u)}</small></span><em>${fmt(x.kc)}</em><button class="x" data-del="${i}" aria-label="Sil">✕</button></div>`).join(''):'<p class="empty">Henüz bir şey eklenmedi.</p>'}</div>`}).join('');
+  SUGUSED=new Set();$('#meals').innerHTML=OGUN.map(([o,n])=>{const it=day.items.map((x,i)=>[x,i]).filter(([x])=>x.o===o),s=it.reduce((a,[x])=>a+x.kc,0);
+    return `<div class="card ms"><div class="mh"><h3>${n}</h3><span class="k">${fmt(s)} kcal</span><button class="plus" data-add="${o}" aria-label="${n} için ekle">+</button></div>${it.length?it.map(([x,i])=>`<div class="li"><span>${esc(x.n)}<small>${esc(x.u)}</small></span><em>${fmt(x.kc)}</em><button class="x" data-del="${i}" aria-label="Sil">✕</button></div>`).join(''):'<p class="empty">Henüz bir şey eklenmedi.</p>'}${(()=>{const g=mealSuggest(day,o);return g?`<div class="sgm"><p>Eksiklerinize göre öneri · yaklaşık ${fmt(g.budget)} kcal</p><div>${g.top.map(x=>`<button data-ms="${o}" data-sg="${esc(x.n)}">${esc(x.n)}<em>${fmt(x.kc)}</em></button>`).join('')}</div></div>`:''})()}</div>`}).join('');
+  $$('#meals [data-ms]').forEach(b=>b.onclick=()=>{const i=ALL.findIndex(x=>x.n===b.dataset.sg);openSheet(b.dataset.ms);if(i>=0)pick(i)});
   $$('[data-add]').forEach(b=>b.onclick=()=>openSheet(b.dataset.add));
   $$('[data-del]').forEach(b=>b.onclick=()=>{day.items.splice(+b.dataset.del,1);saveLog();renderKal();renderOzet()});
   $('#water').innerHTML=Array.from({length:8},(_,i)=>`<button class="glass" data-w="${i}" aria-pressed="${i<day.water}" aria-label="${i+1}. bardak"></button>`).join('');

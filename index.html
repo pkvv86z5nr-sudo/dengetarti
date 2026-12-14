@@ -9,8 +9,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light;--bg:#ffffff;--ink:#16181d;--mut:#6b7280;--line:#eceef2;--soft:#f6f7f9;--card:#ffffff;--acc:#3b6cf6;--accs:#edf2ff;--ok:#1f9d6a;--oks:#e9f8f1;--warn:#c27a12;--warns:#fff6e6;--bad:#d9534f;--bads:#fdefee;--p:#22a06b;--c:#3b6cf6;--f:#f2a93b;--sh:0 1px 2px rgba(16,24,40,.04),0 4px 16px rgba(16,24,40,.04);--on:#ffffff}
-:root[data-theme=dark]{color-scheme:dark;--bg:#0f1117;--ink:#eef0f5;--mut:#9aa3b2;--line:#232733;--soft:#171a22;--card:#151821;--acc:#7c9dff;--accs:#1b2444;--ok:#4cc790;--oks:#132a20;--warn:#f0b048;--warns:#2c2412;--bad:#ff8a80;--bads:#33191a;--p:#4cc790;--c:#7c9dff;--f:#f0b048;--sh:none;--on:#0f1117}
+:root{color-scheme:light;--bg:#ffffff;--ink:#16181d;--mut:#6b7280;--line:#eceef2;--soft:#f6f7f9;--card:#ffffff;--acc:#3b6cf6;--accs:#edf2ff;--ok:#1f9d6a;--oks:#e9f8f1;--warn:#c27a12;--warns:#fff6e6;--bad:#d9534f;--bads:#fdefee;--p:#22a06b;--c:#3b6cf6;--f:#f2a93b;--sh:0 1px 2px rgba(16,24,40,.04),0 4px 16px rgba(16,24,40,.04);--on:#ffffff;--glass:rgba(255,255,255,.62);--glassb:rgba(255,255,255,.7);--glassi:rgba(255,255,255,.9)}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0f1117;--ink:#eef0f5;--mut:#9aa3b2;--line:#232733;--soft:#171a22;--card:#151821;--acc:#7c9dff;--accs:#1b2444;--ok:#4cc790;--oks:#132a20;--warn:#f0b048;--warns:#2c2412;--bad:#ff8a80;--bads:#33191a;--p:#4cc790;--c:#7c9dff;--f:#f0b048;--sh:none;--on:#0f1117;--glass:rgba(28,31,40,.55);--glassb:rgba(255,255,255,.10);--glassi:rgba(255,255,255,.12)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
 h1,h2,h3{line-height:1.15;margin:0}
@@ -24,12 +24,12 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 
 <style>
 .app{max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
-header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding:12px 16px 12px 20px;display:flex;align-items:center;gap:10px}
+header{position:sticky;top:0;z-index:20;background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);border-bottom:1px solid var(--line);padding:12px 16px 12px 20px;display:flex;align-items:center;gap:10px}
 .logo{width:30px;height:30px;flex:none}
 header b{font-size:18px;font-weight:700;letter-spacing:-.01em}
 #hdr{margin-left:auto;font-size:13px;color:var(--mut)}
 .theme{flex:none;width:44px;height:44px;border-radius:22px;border:1px solid var(--line);background:var(--soft);display:grid;place-items:center;cursor:pointer}
-main{flex:1;padding:20px 20px 110px}
+main{flex:1;padding:20px 20px 120px}
 .demo{font-size:13px;color:var(--mut);margin:0 0 14px}
 </style>
 <div class="app">
@@ -200,11 +200,20 @@ input[type=number],input[type=search],input[type=email],input[type=password],inp
 .stop{background:var(--warns);border-radius:18px;padding:16px;margin-bottom:12px}
 .stop h3{font-size:16px;margin-bottom:6px}
 .foot{font-size:12px;color:var(--mut);margin-top:18px}
-.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(10px);border-top:1px solid var(--line);display:none;padding-bottom:env(safe-area-inset-bottom)}
-.tabbar div{max-width:480px;margin:0 auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
-.tb{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:62px;justify-content:center;border:0;background:none;font-size:12px;color:var(--mut);cursor:pointer}
-.tb svg{width:22px;height:22px}
+.tabbar{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:20;width:min(440px,calc(100% - 24px));border-radius:30px;background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);border:1px solid var(--glassb);box-shadow:0 10px 30px rgba(15,20,35,.12),inset 0 1px 0 rgba(255,255,255,.35);display:none;padding:6px;animation:barIn .5s cubic-bezier(.2,1.2,.4,1)}
+.tabbar>div{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.ind{position:absolute;top:0;bottom:0;left:0;width:25%;border-radius:24px;background:var(--glassi);box-shadow:0 2px 10px rgba(15,20,35,.10),inset 0 1px 0 rgba(255,255,255,.6);transform:translateX(calc(var(--i,0) * 100%));transition:transform .45s cubic-bezier(.3,1.35,.45,1)}
+.tb{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:56px;justify-content:center;border:0;background:none;font-size:11.5px;color:var(--mut);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:color .25s}
+.tb svg{width:22px;height:22px;transition:transform .35s cubic-bezier(.3,1.6,.5,1)}
 .tb[aria-selected=true]{color:var(--acc);font-weight:600}
+.tb[aria-selected=true] svg{transform:translateY(-1px) scale(1.12)}
+.tb:active svg{transform:scale(.88)}
+@keyframes barIn{from{opacity:0;transform:translate(-50%,24px) scale(.96)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+.pane.on{animation:paneIn .38s cubic-bezier(.2,.9,.3,1)}
+@keyframes paneIn{from{opacity:0;transform:translateY(10px) scale(.99)}to{opacity:1;transform:none}}
+.pane.on .card{animation:cardIn .5s cubic-bezier(.2,.9,.3,1) both}
+.pane.on .card:nth-child(2){animation-delay:.04s}.pane.on .card:nth-child(3){animation-delay:.08s}.pane.on .card:nth-child(4){animation-delay:.12s}.pane.on .card:nth-child(5){animation-delay:.16s}
+@keyframes cardIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 </style>
 <section id="s5" class="res">
   <div class="pane on" id="p-ozet"></div>
@@ -254,6 +263,16 @@ input[type=number],input[type=search],input[type=email],input[type=password],inp
 .mr span{font-size:14px}.mr b{font-size:14px;font-weight:600;white-space:nowrap}.mr small{font-weight:400;color:var(--mut);font-size:12px}
 .mr i{grid-column:1/-1;display:block;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
 .mr i u{display:block;height:100%;border-radius:3px}
+.ms .sgm{margin-top:10px;border-radius:14px;background:var(--soft);padding:10px 12px}
+.sgm p{margin:0 0 8px;font-size:13px;color:var(--mut)}
+.sgm div{display:flex;flex-wrap:wrap;gap:6px}
+.sgm button,.def button{min-height:36px;padding:0 12px;border-radius:18px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:13px;cursor:pointer;transition:transform .15s}
+.sgm button:active,.def button:active,.sug button:active{transform:scale(.95)}
+.sgm button em,.def button em{font-style:normal;color:var(--mut);margin-left:4px}
+.def{padding:10px 0;border-top:1px solid var(--line)}
+.def:first-of-type{border-top:0}
+.def p{margin:0 0 8px;font-size:14px}
+.def div{display:flex;flex-wrap:wrap;gap:6px}
 .sug{margin-top:12px;background:var(--accs);border-radius:14px;padding:12px}
 .sug p{margin:0 0 8px;font-size:14px}
 .sug div{display:flex;flex-wrap:wrap;gap:6px}
@@ -271,6 +290,7 @@ input[type=number],input[type=search],input[type=email],input[type=password],inp
       <div class="mb" id="mb"></div>
     </div>
     <div class="card" id="micro"></div>
+    <div class="card" id="defs" hidden></div>
     <div id="meals"></div>
     <div class="card"><div class="mh"><h3>Su</h3><span class="k" id="wTxt">0 / 8 bardak</span></div><div class="water" id="water"></div></div>
     <div class="card"><div class="mh"><h3>Hareket</h3><span class="k" id="aTot">0 kcal</span></div>
@@ -341,7 +361,7 @@ input[type=number],input[type=search],input[type=email],input[type=password],inp
 </main>
 </div>
 
-<nav class="tabbar" id="tabbar"><div role="tablist">
+<nav class="tabbar" id="tabbar"><div role="tablist"><span class="ind" id="ind" aria-hidden="true"></span>
   <button class="tb" data-t="ozet" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Özet</button>
   <button class="tb" data-t="risk" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg>Sağlık</button>
   <button class="tb" data-t="plan" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="16" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>Plan</button>
@@ -351,7 +371,11 @@ input[type=number],input[type=search],input[type=email],input[type=password],inp
 <style>
 .sheet{position:fixed;inset:0;z-index:50;display:none}
 .sheet.on{display:block}
-.scrim{position:absolute;inset:0;background:rgba(10,12,18,.35)}
+.sheet.on .scrim{animation:fadeIn .25s ease}
+.sheet.on .panel{animation:sheetUp .42s cubic-bezier(.2,1.1,.3,1)}
+@keyframes fadeIn{from{opacity:0}}
+@keyframes sheetUp{from{transform:translateY(100%)}}
+.scrim{position:absolute;inset:0;background:rgba(10,12,18,.28);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
 .panel{position:absolute;left:0;right:0;bottom:0;max-width:480px;margin:0 auto;background:var(--bg);border-radius:22px 22px 0 0;max-height:90vh;display:flex;flex-direction:column;box-shadow:0 -8px 30px rgba(0,0,0,.12)}
 .ph{padding:14px 20px 10px;border-bottom:1px solid var(--line)}
 .ph .mh{margin-bottom:10px}
@@ -402,7 +426,7 @@ input[type=number],input[type=search],input[type=email],input[type=password],inp
 .mi{display:flex;width:100%;align-items:center;min-height:46px;padding:0 12px;border:0;border-radius:10px;background:none;cursor:pointer;font-size:15px;text-align:left}
 .mi:hover{background:var(--soft)}
 .mi.dg{color:var(--bad)}
-.toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);z-index:70;background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 16px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:calc(100% - 32px)}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:70;background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);border:1px solid var(--glassb);box-shadow:0 8px 24px rgba(15,20,35,.15);color:var(--ink);border-radius:12px;padding:10px 16px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:calc(100% - 32px)}
 .toast.on{opacity:1}
 </style>
 <div class="menu" id="menu"><div class="card" role="menu">
