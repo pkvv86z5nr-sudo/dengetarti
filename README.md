@@ -83,3 +83,9 @@ python3 -m http.server 8000
 ```
 
 Sonra tarayıcıda `http://localhost:3000` (veya `:8000`) adresini açın. Yerelde e-posta bağlantılarının çalışması için bu adresi de Supabase'de **Redirect URLs** listesine ekleyin.
+
+## Ana ekrana ekleme ve takvim
+
+- Uygulama bir PWA'dır: iPhone'da Safari → Paylaş → **Ana Ekrana Ekle**, Android'de Chrome menüsü → **Uygulamayı yükle**. Android'de simgeye basılı tutunca Yemek / Egzersiz / Su / Kilo kısayolları çıkar (`manifest.webmanifest`).
+- `sw.js` çevrimdışıyken son açılan sürümü gösterir; çevrimiçiyken her zaman güncel dosyayı alır.
+- Plan sekmesindeki **Takvime aktar** haftalık menüyü, egzersiz hatırlatmasını ve haftalık tartılmayı `.ics` takvim dosyası olarak verir. iPhone'da doğrudan takvim ekranı açılsın diye dosya `api/ics.js` (Vercel fonksiyonu) üzerinden döndürülür; hiçbir veri saklanmaz.

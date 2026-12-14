@@ -9,7 +9,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 /* ---- tema ---- */
 const SUN='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
 const MOON='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>';
-function setTheme(t){document.documentElement.setAttribute('data-theme',t);$('#theme').innerHTML=t==='dark'?SUN:MOON;$('#theme').setAttribute('aria-label',t==='dark'?'Gündüz moduna geç':'Gece moduna geç');store.set('dt-theme',t)}
+function setTheme(t){document.documentElement.setAttribute('data-theme',t);$('#theme').innerHTML=t==='dark'?SUN:MOON;$('#theme').setAttribute('aria-label',t==='dark'?'Gündüz moduna geç':'Gece moduna geç');store.set('dt-theme',t);const m=document.querySelector('meta[name=theme-color]');if(m)m.content=t==='dark'?'#0f1117':'#ffffff'}
 setTheme(store.get('dt-theme','light'));
 $('#theme').onclick=()=>setTheme(document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark');
 
@@ -66,8 +66,8 @@ function planOf(d){const m2=(d.boy/100)**2,floor=d.cins==='e'?1500:1200;
 $('#finish').onclick=()=>{saveForm();
   const P={yas:num('yas'),boy:num('boy'),kilo:num('kilo'),hkilo:num('hkilo'),hiz:+$('#hiz').value,bel:num('bel'),akt:+$('#akt').value,cins:val('cins'),hareket:val('hareket'),sebze:val('sebze'),tansiyon:val('tansiyon'),seker:val('seker'),aDiyabet:val('aDiyabet'),aile:vals('aile'),uyg:vals('uyg'),ter:vals('ter')};
   const old=PROFILE||{};P.kilo0=old.kilo0||P.kilo;P.kilolar=(old.kilolar||[]).filter(x=>x.d!==TODAY).concat([{d:TODAY,k:P.kilo}]).slice(-120);P.ham=readForm();PROFILE=P;persistProfile(P);D=compute(P);renderAll();show(5);tab('ozet')};
-$('#again').onclick=()=>show(1);
-function tab(t){const ix=['ozet','risk','plan','kal','egz'].indexOf(t);if(t==='egz')renderEgz();$('#tabbar').style.setProperty('--i',Math.max(ix,0));$('#tabbar').classList.toggle('noind',ix<0);if(t==='profil')renderProfil();$$('.tb').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));$$('.pane').forEach(p=>p.classList.toggle('on',p.id==='p-'+t));$('#hdr').textContent={ozet:'Özet',risk:'Sağlık',plan:'Beslenme planı',kal:'Kalori takibi',egz:'Egzersiz',profil:'Profilim'}[t];window.scrollTo(0,0)}
+
+function tab(t){const ix=['ozet','risk','plan','kal','egz'].indexOf(t);if(t==='egz')renderEgz();$('#tabbar').style.setProperty('--i',Math.max(ix,0));$('#tabbar').classList.toggle('noind',ix<0);if(t==='profil')renderProfil();$$('.tb').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));$$('.pane').forEach(p=>p.classList.toggle('on',p.id==='p-'+t));$('#hdr').textContent='';window.scrollTo(0,0)}
 $$('.tb').forEach(b=>b.onclick=()=>tab(b.dataset.t));
 
 const I=c=>`<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="${c}" stroke-width="2"/><path d="M12 7.5v5.5M12 16.5v.3" stroke="${c}" stroke-width="2.2" stroke-linecap="round"/></svg>`;
@@ -197,8 +197,9 @@ function renderMicro(day){const T=miTargets(),{s,miss}=miSum(day),dec=v=>v<10?fm
     const col=t.lim?(over?'var(--bad)':v>t.t*.8?'var(--warn)':'var(--ok)'):(done?'var(--ok)':'var(--acc)');
     return `<div class="mr"><span>${MI_LBL[k][0]}</span><b>${dec(v)} <small>/ ${t.lim?'en fazla ':''}${fmt(t.t)} ${MI_LBL[k][1]}</small></b><i><u style="width:${p}%;background:${col}"></u></i></div>`};
   const pos=['lif','ca','fe','k','vc'];
-  $('#micro').innerHTML=`<div class="mh"><h3>Besin değerleri</h3><span class="k">günlük</span></div>
-   <p class="mg">Sınırlandırılacaklar</p>${['seker','dyag','tuz'].map(row).join('')}
+  const lowN=pos.filter(k=>s[k]<T[k].t*.7).length,overN=['seker','dyag','tuz'].filter(k=>s[k]>T[k].t).length;
+  $('#miSum').textContent=!day.items.length?'Öğün ekledikçe dolar':(overN?overN+' sınır aşıldı · ':'')+(lowN?lowN+' besin eksik':'Hedeflenenler iyi gidiyor');
+  $('#micro').innerHTML=`<p class="mg" style="margin-top:4px">Sınırlandırılacaklar</p>${['seker','dyag','tuz'].map(row).join('')}
    <p class="mg">Hedeflenenler</p>${pos.map(row).join('')}
    ${miss?`<p class="k" style="margin-top:8px">${miss} öğünün (plandan eklenenler) mikro besin bilgisi yok; toplamlara katılmadı.</p>`:''}`;
   renderDef(day)}
@@ -232,34 +233,35 @@ function nowMeal(){const h=new Date().getHours();return h<11?'kahvalti':h<15?'og
 function renderDef(day){const box=$('#defs');if(!box)return;
   if(CUR!==TODAY||!day.items.length){box.hidden=true;return}box.hidden=false;
   const N=needs(day),low=N.pos.filter(n=>n.r<.7).sort((a,b)=>a.r-b.r).slice(0,3);
-  if(!low.length){box.innerHTML=`<div class="mh"><h3>Eksik kalanlar</h3></div><div class="tip">${T}<span>Bugün makro ve mikro besinleriniz dengeli gidiyor. Böyle devam!</span></div>`;return}
+  if(!low.length){box.innerHTML=`<div class="tip">${T}<span>Bugün makro ve mikro besinleriniz dengeli gidiyor. Böyle devam!</span></div>`;return}
   const pickFor=n=>ALL.filter(x=>x.mi&&x.kc>=40&&allowed(x)).map(x=>[x,nv(x,n.k)/x.kc-score(x,N)*0]).sort((a,b)=>b[1]-a[1]).slice(0,3).map(a=>a[0]);
   const f=(v,u)=>u==='g'?fmt(v,v<10?1:0):fmt(Math.round(v));
-  box.innerHTML=`<div class="mh"><h3>Eksik kalanlar</h3><span class="k">öneriler</span></div>`+low.map(n=>`<div class="def"><p><b>${n.n}</b> ${f(n.v,n.u)} / ${f(n.t,n.u)} ${n.u} · <span class="k">${f(n.rem,n.u)} ${n.u} eksik</span></p><div>${pickFor(n).map(x=>`<button data-sg="${esc(x.n)}">${esc(x.n)}<em>${fmt(x.kc)} kcal</em></button>`).join('')}</div></div>`).join('');
+  box.innerHTML=`<p class="mg">Eksik kalanlar için öneriler</p>`+low.map(n=>`<div class="def"><p><b>${n.n}</b> ${f(n.v,n.u)} / ${f(n.t,n.u)} ${n.u} · <span class="k">${f(n.rem,n.u)} ${n.u} eksik</span></p><div>${pickFor(n).map(x=>`<button data-sg="${esc(x.n)}">${esc(x.n)}<em>${fmt(x.kc)} kcal</em></button>`).join('')}</div></div>`).join('');
   box.querySelectorAll('[data-sg]').forEach(b=>b.onclick=()=>{const i=ALL.findIndex(x=>x.n===b.dataset.sg);openSheet(nowMeal());if(i>=0)pick(i)})}
 const OGUN=[["kahvalti","Kahvaltı"],["ogle","Öğle"],["aksam","Akşam"],["ara","Ara öğün"]];
-function renderEgzLink(A){const el=$('#egzLink');if(!el)return;const G=exGoal(),p=Math.min(1,A/G);
-  el.innerHTML=`<span class="mini-ring"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15" fill="none" stroke="var(--r1)" stroke-opacity=".18" stroke-width="5"/><circle cx="18" cy="18" r="15" fill="none" stroke="var(--r1)" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(p*94.2).toFixed(1)} 95" transform="rotate(-90 18 18)"/></svg></span><span><b>Egzersiz</b><small>${fmt(A)} / ${fmt(G)} kcal yakıldı${A>G?' · fazlası günlük hakkınıza eklendi':''}</small></span><span class="k">Ekle ›</span>`;el.onclick=()=>tab('egz')}
-
 function spark(w){if(w.length<2)return'';const W=300,H=60,ks=w.map(x=>x.k),mn=Math.min(...ks)-.5,mx=Math.max(...ks)+.5;
   const pts=w.map((x,i)=>[i/(w.length-1)*W,H-(x.k-mn)/(mx-mn)*H]);
   return `<svg class="spark" viewBox="0 0 ${W} ${H+4}" preserveAspectRatio="none" aria-hidden="true"><path d="M${pts.map(p=>p.map(v=>v.toFixed(1)).join(' ')).join('L')}" fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`}
 function goalCard(){if(!D)return'';const P0=PROFILE||{},w0=P0.kilo0||D.kilo,wl=(P0.kilolar||[]).slice(-30),hk=D.hk;
   const span=Math.abs(w0-hk),done=D.yon==='koru'?1:span?Math.max(0,Math.min(1,(D.yon==='ver'?w0-D.kilo:D.kilo-w0)/span)):1;
   return `<div class="card goal"><div class="mh"><h3>Kilo hedefi</h3><span class="badge ${D.yon==='koru'?'b-ok':'b-warn'}">${D.amac}</span></div>
-  <div class="gw"><div><span class="k">Başlangıç</span><b>${fmt(w0,1)}</b></div><div class="gnow"><span class="k">Şimdi</span><strong>${fmt(D.kilo,1)}</strong><span class="k">kg</span></div><div><span class="k">Hedef</span><b>${fmt(hk,1)}</b></div></div>
+  <div class="g2top"><strong>${fmt(D.kilo,1)}</strong><span class="k">kg</span>${D.yon==='koru'?'':`<span class="to">→ ${fmt(hk,1)} kg</span>`}<button class="btn sec mini" id="wTog">Kilo gir</button></div>
   <div class="prog2 gp"><i style="width:${Math.round(done*100)}%"></i></div>
-  <p class="k">${D.yon==='koru'?'Kilonuzu korumaya odaklanıyorsunuz.':`%${Math.round(done*100)} tamamlandı · haftada ${fmt(D.hiz,2)} kg · tahmini ${D.bitis} (${D.hafta} hafta)`}${D.yavas?' · güvenli kalori alt sınırı nedeniyle biraz daha yavaş':''}</p>
+  <p class="k" style="margin-top:8px">${D.yon==='koru'?'Kilonuzu korumaya odaklanıyorsunuz.':`Başlangıç ${fmt(w0,1)} kg · %${Math.round(done*100)} · tahmini ${D.bitis}`}</p>
   ${D.hedefUyari?`<p class="amsg info" style="margin:8px 0 0">${esc(D.hedefUyari)}</p>`:''}
-  ${D.stop?'':`<div class="plan2"><div><span class="k">Günlük yemek hedefi</span><b>${fmt(D.hedef)} kcal</b></div><div><span class="k">Günlük egzersiz hedefi</span><b>${fmt(D.exGoal)} kcal</b></div></div>`}
   ${spark(wl)}
-  <div class="actrow2" style="margin-top:10px"><input id="wIn" type="number" inputmode="decimal" step="0.1" placeholder="Bugünkü kilonuz (kg)" aria-label="Bugünkü kilonuz"><button class="btn sm" id="wSave">Kaydet</button></div>
-  <button class="link" id="wScale">Tartıdan ölç (örnek veri)</button></div>`}
+  <div id="wRow" hidden><div class="actrow2" style="margin-top:12px"><input id="wIn" type="number" inputmode="decimal" step="0.1" placeholder="Bugünkü kilonuz (kg)" aria-label="Bugünkü kilonuz"><button class="btn sm" id="wSave">Kaydet</button></div>
+  <button class="link" id="wScale">Tartıdan ölç (örnek veri)</button></div></div>`}
 function wireGoal(){const s=$('#wSave');if(!s)return;
+  $('#wTog').onclick=()=>{const r=$('#wRow');r.hidden=!r.hidden;if(!r.hidden)$('#wIn').focus()};
   s.onclick=()=>{const k=parseFloat(String($('#wIn').value).replace(',','.'));if(!(k>=30&&k<=250)){toast('30–250 kg arasında bir değer girin');return}
     const P={...PROFILE};P.kilo=Math.round(k*10)/10;P.kilolar=(P.kilolar||[]).filter(x=>x.d!==TODAY).concat([{d:TODAY,k:P.kilo}]).slice(-120);if(!P.kilo0)P.kilo0=D.kilo;
     if(P.ham)P.ham={...P.ham,kilo:String(P.kilo)};PROFILE=P;persistProfile(P);D=compute(P);fillForm(P.ham||null);renderAll();toast('Kilonuz kaydedildi')};
   $('#wScale').onclick=()=>{const b=$('#wScale');b.textContent='Ölçülüyor…';setTimeout(()=>{$('#wIn').value=(D.kilo+(Math.random()-.6)*.8).toFixed(1);b.textContent='Ölçüldü (örnek veri) — Kaydet\'e basın'},900)}}
+function animRings(root){requestAnimationFrame(()=>requestAnimationFrame(()=>$$(root+' .rg').forEach(c=>c.style.strokeDashoffset=c.dataset.o)))}
+const FOLD=new Set();
+document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.f){d.open?FOLD.add(d.dataset.f):FOLD.delete(d.dataset.f)}},true);
+const fo=k=>FOLD.has(k)?' open':'';
 /* ---- egzersiz ---- */
 const ACT=[
 ["Yürüyüş (yavaş)",2.8,"k"],["Yürüyüş (normal)",3.5,"k"],["Tempolu yürüyüş",5,"k"],["Koşu (8 km/s)",8.3,"k"],["Koşu (10 km/s)",9.8,"k"],["Koşu bandı",7,"k"],["Bisiklet (rahat)",4,"k"],["Bisiklet (orta)",7,"k"],["Kondisyon bisikleti",6.8,"k"],["Eliptik",5,"k"],["İp atlama",11,"k"],["Yüzme",6,"k"],["Merdiven çıkma",8,"k"],["Step aerobik",7,"k"],["HIIT",8,"k"],["Kürek makinesi",7,"k"],["Zumba / dans",6.5,"k"],
@@ -279,52 +281,71 @@ function renderEgz(){const box=$('#p-egz');if(!box)return;const day=getDay(CUR),
   const days=[];for(let i=6;i>=0;i--){const d=new Date(CUR+'T12:00:00');d.setDate(d.getDate()-i);days.push(iso(d))}
   const wk=days.map(k=>daySums(k).A),mx=Math.max(G*1.3,...wk),met=wk.filter(v=>v>=G).length,tot=wk.reduce((a,b)=>a+b,0);
   const need=D&&D.yon==='ver'?D.gunluk:0;
-  box.innerHTML=`<p class="hi span">Egzersiz</p><p class="span">${D&&!D.stop?`Günlük hedef: <b>${fmt(G)} kcal</b> yakmak · ${D.yon==='ver'?'kilo verme planınızın parçası':D.yon==='al'?'kas kazanımını destekler':'formunuzu korur'}`:'Günlük hareketinizi takip edin.'}</p>
+  box.innerHTML=`<p class="hi span">Egzersiz</p><p class="sub span">${D&&!D.stop?`Günlük hedef ${fmt(G)} kcal · ${D.yon==='ver'?'kilo verme planınızın parçası':D.yon==='al'?'kas kazanımını destekler':'formunuzu korur'}`:'Günlük hareketinizi takip edin.'}</p>
   <div class="dnav span"><button id="ePrev" aria-label="Önceki gün">‹</button><b>${lbl(CUR)}</b><button id="eNext" aria-label="Sonraki gün" ${CUR===TODAY?'disabled style="opacity:.35"':''}>›</button></div>
   <div class="card rings"><div class="rwrap"><svg viewBox="0 0 200 200" role="img" aria-label="Hareket halkaları">${ring(86,'var(--r1)',pA,18)}${ring(62,'var(--r2)',pM,18)}${ring(38,'var(--r3)',pS,18)}</svg>
      <div class="rc"><strong>${fmt(A)}</strong><span class="k">kcal</span></div></div>
    <div class="rleg">
-     <div><i style="--c:var(--r1)"></i><span>Yakılan</span><b>${fmt(A)} / ${fmt(G)} kcal</b><small>${pA>=1?'Hedef tamam ✓':'%'+Math.round(pA*100)}</small></div>
-     <div><i style="--c:var(--r2)"></i><span>Egzersiz süresi</span><b>${fmt(M)} / 30 dk</b><small>${pM>=1?'Tamam ✓':'%'+Math.round(pM*100)}</small></div>
-     <div><i style="--c:var(--r3)"></i><span>Adım</span><b>${fmt(S)} / 8.000</b><small>${pS>=1?'Tamam ✓':'%'+Math.round(pS*100)}</small></div></div></div>
-  <div class="card"><h3>Günlük enerji dengesi</h3>
-   <div class="bal"><div><span class="k">Aldığınız</span><b>${fmt(E)}</b></div><div class="op">−</div><div><span class="k">Harcadığınız (tahmini)</span><b>${fmt(Math.round(tdee+A))}</b><small>vücut ${fmt(Math.round(tdee))} + egzersiz ${fmt(A)}</small></div></div>
-   <div class="net ${net>=0?'pos':'neg'}"><span>${net>=0?'Bugünkü kalori açığı':'Bugünkü kalori fazlası'}</span><strong>${fmt(Math.abs(net))} kcal</strong></div>
-   ${need?`<div class="prog2"><i style="width:${Math.max(0,Math.min(100,net/need*100))}%"></i></div><p class="k">Planınız için gereken günlük açık: ${fmt(need)} kcal${net>=need&&E>=D.hedef*.6?' · bugün hedefe ulaştınız 🎯':E<D.hedef*.6?' · gün boyunca öğün ekledikçe netleşir':''}</p>`:D&&D.yon==='al'?`<p class="k">Kilo alma planınız için günlük ${fmt(D.gunluk)} kcal fazla hedefleniyor.</p>`:''}</div>
-  <div class="card span2"><div class="mh"><h3>Egzersiz ekle</h3></div>
-   <div class="cats ecats">${ACAT.map(([k,n])=>`<button class="cat" data-ec="${k}" aria-pressed="${k===ECAT}">${n}</button>`).join('')}</div>
-   <div class="agrid">${ACT.map((a,i)=>[a,i]).filter(([a])=>a[2]===ECAT).map(([a,i])=>`<button class="ab" data-ai="${i}" aria-pressed="${ESEL===i}"><span>${a[0]}</span><small>${fmt(Math.round(a[1]*kgNow()*30/60))} kcal / 30 dk</small></button>`).join('')}</div>
-   ${ESEL!==null?`<div class="epick"><div class="mh"><b>${ACT[ESEL][0]}</b><strong id="eKc">${fmt(Math.round(ACT[ESEL][1]*kgNow()*EMIN/60*EINT))} kcal</strong></div>
+     <div><i style="--c:var(--r1)"></i><span>Yakılan</span><b>${fmt(A)} / ${fmt(G)} kcal</b><small>${pA>=1?'Tamam ✓':'%'+Math.round(pA*100)}</small></div>
+     <div><i style="--c:var(--r2)"></i><span>Süre</span><b>${fmt(M)} / 30 dk</b><small>${pM>=1?'Tamam ✓':'%'+Math.round(pM*100)}</small></div>
+     <div><i style="--c:var(--r3)"></i><span>Adım</span><b>${fmt(S)} / 8.000</b><small>${pS>=1?'Tamam ✓':'%'+Math.round(pS*100)}</small></div></div>
+   <div class="efoot"><div><span>Alınan</span><b>${fmt(E)}</b></div><div><span>Harcanan</span><b>${fmt(Math.round(tdee+A))}</b></div><div class="${net>=0?'ok':'wn'}"><span>${net>=0?'Açık':'Fazla'}${need?' · hedef '+fmt(need):''}</span><b>${fmt(Math.abs(net))}</b></div></div></div>
+  <div class="card"><div class="mh"><h3>${CUR===TODAY?'Bugünün hareketleri':'Hareketler'}</h3><button class="btn mini" id="eOpen">+ Ekle</button></div>
+   ${day.act.length?day.act.map((x,i)=>`<div class="li"><span>${esc(x.n)}<small>${x.adim?fmt(x.adim)+' adım':x.m+' dakika'}</small></span><em>${fmt(x.kc)}</em><button class="x" data-ead="${i}" aria-label="Sil">✕</button></div>`).join(''):'<p class="empty">Henüz hareket eklenmedi. Yürüyüş, spor ya da adım sayınızı ekleyin.</p>'}</div>
+  <details class="card fold" data-f="ewk"${fo('ewk')}><summary><span><b>Son 7 gün</b><small>${fmt(tot)} kcal · ${met}/7 gün hedefte</small></span></summary>
+   <div class="week"><div class="t" style="bottom:${G/mx*100}%"></div>${days.map((k,i)=>`<div class="wb ${k===CUR?'today':''}"><i style="height:${wk[i]/mx*100}%;background:${wk[i]>=G?'var(--r1)':'var(--r1s)'}"></i>${new Date(k+'T12:00:00').toLocaleDateString('tr-TR',{weekday:'short'})}</div>`).join('')}</div><p class="k">Kesikli çizgi günlük hedefiniz.</p></details>`;
+  animRings('#p-egz');
+  $('#ePrev').onclick=()=>{shift(-1)};$('#eNext').onclick=()=>{shift(1)};$('#eOpen').onclick=openE;
+  $$('[data-ead]').forEach(b=>b.onclick=()=>{day.act.splice(+b.dataset.ead,1);saveLog();refreshDay()})}
+function refreshDay(){renderKal();renderEgz();if(D)renderOzet()}
+function openE(){ESEL=null;drawE();$('#esheet').classList.add('on');document.body.style.overflow='hidden'}
+function closeE(){$('#esheet').classList.remove('on');document.body.style.overflow=''}
+function drawE(){
+  $('#ecats').innerHTML=ACAT.map(([k,n])=>`<button class="cat" data-ec="${k}" aria-pressed="${k===ECAT}">${n}</button>`).join('');
+  $('#ebody').innerHTML=`${ESEL!==null?`<div class="epick"><div class="mh"><b>${ACT[ESEL][0]}</b><strong id="eKc">${fmt(Math.round(ACT[ESEL][1]*kgNow()*EMIN/60*EINT))} kcal</strong></div>
      <label class="k" for="eMin">Süre: <b id="eMinV">${EMIN} dakika</b></label><input type="range" id="eMin" min="5" max="180" step="5" value="${EMIN}">
      <div class="seg3">${INT.map(([n,v])=>`<button data-int="${v}" aria-pressed="${v===EINT}">${n}</button>`).join('')}</div>
-     <button class="btn" id="eAdd">Ekle</button></div>`:''}
-   <div class="steps"><label class="k" for="eStep">Adım sayısı</label><div class="actrow2"><input id="eStep" type="number" inputmode="numeric" placeholder="ör. 6500"><button class="btn sm" id="eStepAdd">Adım ekle</button></div></div></div>
-  <div class="card"><div class="mh"><h3>Bugünün hareketleri</h3><span class="k">${fmt(A)} kcal</span></div>
-   ${day.act.length?day.act.map((x,i)=>`<div class="li"><span>${esc(x.n)}<small>${x.adim?fmt(x.adim)+' adım':x.m+' dakika'}</small></span><em>${fmt(x.kc)}</em><button class="x" data-ead="${i}" aria-label="Sil">✕</button></div>`).join(''):'<p class="empty">Henüz hareket eklenmedi.</p>'}</div>
-  <div class="card"><div class="mh"><h3>Son 7 gün</h3><span class="k">${fmt(tot)} kcal · ${met}/7 gün hedef</span></div>
-   <div class="week"><div class="t" style="bottom:${G/mx*100}%"></div>${days.map((k,i)=>`<div class="wb ${k===CUR?'today':''}"><i style="height:${wk[i]/mx*100}%;background:${wk[i]>=G?'var(--r1)':'var(--r1s)'}"></i>${new Date(k+'T12:00:00').toLocaleDateString('tr-TR',{weekday:'short'})}</div>`).join('')}</div><p class="k">Kesikli çizgi günlük yakma hedefiniz.</p></div>`;
-  requestAnimationFrame(()=>requestAnimationFrame(()=>$$('#p-egz .rg').forEach(c=>c.style.strokeDashoffset=c.dataset.o)));
-  $('#ePrev').onclick=()=>{shift(-1)};$('#eNext').onclick=()=>{shift(1)};
-  $$('[data-ec]').forEach(b=>b.onclick=()=>{ECAT=b.dataset.ec;ESEL=null;renderEgz()});
-  $$('[data-ai]').forEach(b=>b.onclick=()=>{ESEL=+b.dataset.ai;renderEgz();const p=$('.epick');if(p)p.scrollIntoView({behavior:'smooth',block:'nearest'})});
+     <button class="btn" id="eAdd">${lbl(CUR)==='Bugün'?'Bugüne':lbl(CUR)+' gününe'} ekle</button></div>`:''}
+   <div class="agrid">${ACT.map((a,i)=>[a,i]).filter(([a])=>a[2]===ECAT).map(([a,i])=>`<button class="ab" data-ai="${i}" aria-pressed="${ESEL===i}"><span>${a[0]}</span><small>${fmt(Math.round(a[1]*kgNow()*30/60))} kcal / 30 dk</small></button>`).join('')}</div>
+   <div class="steps"><label class="k" for="eStep">Adım sayısı</label><div class="actrow2"><input id="eStep" type="number" inputmode="numeric" placeholder="ör. 6500"><button class="btn sm" id="eStepAdd">Adım ekle</button></div></div>`;
+  $$('[data-ec]').forEach(b=>b.onclick=()=>{ECAT=b.dataset.ec;ESEL=null;drawE()});
+  $$('[data-ai]').forEach(b=>b.onclick=()=>{ESEL=+b.dataset.ai;drawE();$('#ebody').scrollTo({top:0,behavior:'smooth'})});
   const upd=()=>{$('#eKc').textContent=fmt(Math.round(ACT[ESEL][1]*kgNow()*EMIN/60*EINT))+' kcal';$('#eMinV').textContent=EMIN+' dakika'};
   if(ESEL!==null){$('#eMin').oninput=e=>{EMIN=+e.target.value;upd()};
     $$('[data-int]').forEach(b=>b.onclick=()=>{EINT=+b.dataset.int;$$('[data-int]').forEach(x=>x.setAttribute('aria-pressed',x===b));upd()});
-    $('#eAdd').onclick=()=>{const a=ACT[ESEL],kc=Math.round(a[1]*kgNow()*EMIN/60*EINT),lv=INT.find(x=>x[1]===EINT)[0];getDay(CUR).act.push({n:a[0]+(EINT!==1?' · '+lv.toLocaleLowerCase('tr-TR'):''),m:EMIN,kc,cat:a[2]});saveLog();ESEL=null;toast(`${fmt(kc)} kcal eklendi`);renderKal();renderEgz()}}
+    $('#eAdd').onclick=()=>{const a=ACT[ESEL],kc=Math.round(a[1]*kgNow()*EMIN/60*EINT),lv=INT.find(x=>x[1]===EINT)[0];getDay(CUR).act.push({n:a[0]+(EINT!==1?' · '+lv.toLocaleLowerCase('tr-TR'):''),m:EMIN,kc,cat:a[2]});saveLog();ESEL=null;closeE();toast(`${fmt(kc)} kcal eklendi`);refreshDay()}}
   $('#eStepAdd').onclick=()=>{const n=Math.round(+$('#eStep').value||0);if(n<100||n>60000){toast('Geçerli bir adım sayısı girin');return}
-    getDay(CUR).act.push({n:'Adım',adim:n,m:0,kc:Math.round(n*kgNow()*.00057)});saveLog();renderKal();renderEgz()};
-  $$('[data-ead]').forEach(b=>b.onclick=()=>{day.act.splice(+b.dataset.ead,1);saveLog();renderKal();renderEgz()})}
-
+    const kc=Math.round(n*kgNow()*.00057);getDay(CUR).act.push({n:'Adım',adim:n,m:0,kc});saveLog();closeE();toast(`${fmt(n)} adım · ${fmt(kc)} kcal eklendi`);refreshDay()}}
+$$('#esheet [data-close]').forEach(b=>b.onclick=closeE);
 
 /* ---- render: özet / sağlık / plan ---- */
 function renderAll(){renderOzet();renderRisk();renderPlan();renderKal();renderEgz()}
-function renderOzet(){const [vc,vcl]=vkiCat(D.vki),[rl,rcl]=riskLvl(D.fr),w=D.whtr?whtrCat(D.whtr):null,day=getDay(TODAY),eaten=day.items.reduce((a,x)=>a+x.kc,0);
-  $('#p-ozet').innerHTML=`<p class="hi span">${hello()}</p><p class="span">İşte vücudunuzun kısa bir özeti.</p>${goalCard()}
-  <div class="card"><span class="k">Vücut kitle indeksi</span><div class="big"><strong>${fmt(D.vki,1)}</strong><span class="badge ${vcl}">${vc}</span></div><p class="k" style="margin-top:6px">${fmt(D.kilo,1)} kg · ${fmt(D.boy)} cm</p></div>
-  <div class="row2"><div class="card"><span class="k">Bel / boy oranı</span><div class="big"><strong>${D.whtr?fmt(D.whtr,2):'–'}</strong></div>${w?`<span class="badge ${w[1]}" style="margin-top:8px">${w[0]}</span>`:'<p class="k">Bel ölçüsü yok</p>'}</div>
-  <div class="card"><span class="k">Diyabet riski</span><div class="big"><strong>${D.fr}</strong><span class="k">puan</span></div><span class="badge ${rcl}" style="margin-top:8px">${rl}</span></div></div>
-  <div class="card"><span class="k">Bugünkü kalori</span><div class="big"><strong>${fmt(eaten)}</strong><span class="k">${D.stop?'kcal':'/ '+fmt(D.hedef)+' kcal'}</span></div><p class="k" style="margin-top:6px">${D.stop?'Beslenme hedefiniz bir uzmanla belirlenmeli':'Amaç: '+D.amac+' · Günlük harcama ≈ '+fmt(D.tdee)+' kcal'}</p></div>
-  <div class="card"><h3>Vücut yağ oranı</h3><p class="k">Akıllı tartının BİA ölçümü ve fotoğraf analiziyle hesaplanacak; bu demoda gösterilmiyor.</p></div>`;wireGoal()}
+const ICO={food:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v8M4 3v5a3 3 0 0 0 6 0V3M7 11v10M17 21V3c-2.2 1.6-3 4-3 7h3"/></svg>',
+  run:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="14" cy="4.5" r="2"/><path d="M8 21l3-6 3 2v5M6 12l3-4 4 1 3 4 3 1M11 15l-2-3"/></svg>',
+  water:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/></svg>'};
+function renderOzet(){const day=getDay(TODAY),{A,E}=daySums(TODAY),st=D.stop,tgt=st?2000:D.hedef,G=exGoal(),XA=st?0:Math.max(0,A-G),left=tgt+XA-E;
+  const [vc,vcl]=vkiCat(D.vki),[rl,rcl]=riskLvl(D.fr),w=D.whtr?whtrCat(D.whtr):null;
+  const dt=new Date().toLocaleDateString('tr-TR',{weekday:'long',day:'numeric',month:'long'});
+  $('#p-ozet').innerHTML=`${installBanner()}<p class="date span">${dt}</p><p class="hi span">${hello()}</p>
+  <div class="card today"><div class="mh"><h3>Bugün</h3><button class="link" data-gt="kal">Ayrıntılar ›</button></div>
+   <div class="tdy"><div class="tring"><svg viewBox="0 0 200 200" role="img" aria-label="Bugünkü kalori ve egzersiz">${ring(86,'var(--acc)',E/(tgt+XA||1),15)}${ring(64,'var(--r1)',A/G,15)}</svg><div class="c"><strong>${fmt(Math.abs(left))}</strong><span class="k">${left<0?'kcal fazla':'kcal kaldı'}</span></div></div>
+    <div class="trows"><div class="trow" style="--c:var(--acc)"><i></i><span>Yenen</span><b>${fmt(E)} <small>/ ${fmt(tgt+XA)} kcal</small></b></div>
+     <div class="trow" style="--c:var(--r1)"><i></i><span>Yakılan</span><b>${fmt(A)} <small>/ ${fmt(G)} kcal</small></b></div>
+     <div class="trow" style="--c:#4fb3e8"><i></i><span>Su</span><b>${day.water} <small>/ 8 bardak</small></b></div></div></div>
+   <div class="qa"><button data-qa="yemek">${ICO.food}Yemek</button><button data-qa="egz">${ICO.run}Egzersiz</button><button data-qa="su">${ICO.water}Su +1</button></div></div>
+  ${goalCard()}
+  <button class="card hs" data-gt="risk"><span class="mh"><h3>Sağlık göstergeleri</h3><span class="k">›</span></span>
+   <span class="hsg"><span><span class="k">VKİ</span><b>${fmt(D.vki,1)}</b><span class="badge ${vcl}">${vc}</span></span>
+   <span><span class="k">Bel / boy</span><b>${D.whtr?fmt(D.whtr,2):'–'}</b>${w?`<span class="badge ${w[1]}">${w[0]}</span>`:''}</span>
+   <span><span class="k">Diyabet riski</span><b>${D.fr}</b><span class="badge ${rcl}">${rl}</span></span></span></button>`;
+  animRings('#p-ozet');wireGoal();wireInstall();
+  $$('#p-ozet [data-gt]').forEach(b=>b.onclick=()=>tab(b.dataset.gt));
+  $$('#p-ozet [data-qa]').forEach(b=>b.onclick=()=>quick(b.dataset.qa))}
+function quick(a){if(!D)return;CUR=TODAY;
+  if(a==='yemek'){tab('kal');renderKal();openSheet(nowMeal())}
+  else if(a==='egz'){tab('egz');renderEgz();openE()}
+  else if(a==='su'){const d=getDay(TODAY);d.water=Math.min(12,d.water+1);saveLog(TODAY);refreshDay();toast(`${d.water}. bardak eklendi`)}
+  else if(a==='kilo'){tab('ozet');const r=$('#wRow');if(r){r.hidden=false;$('#wIn').focus()}}}
 function renderRisk(){const [rl,rcl,rtxt]=riskLvl(D.fr),pos=Math.min(1,D.fr/26);
   const notes={kalp:'Ailede erken yaşta kalp hastalığı var: tansiyon ve kolesterol kontrolü için aile hekiminizle görüşmeniz iyi olur.',htn:'Ailede yüksek tansiyon var: tansiyonunuzu ara ara ölçtürün; planınızda tuz daha az tutuldu.',kol:'Ailede yüksek kolesterol var: kan yağlarınızı ölçtürmeniz önerilir; planda doymuş yağ azaltıldı.',inme:'Ailede inme öyküsü var: tansiyon takibi önemli, hekiminize danışabilirsiniz.',obez:'Ailede obezite var: düzenli tartı ve bel ölçümüyle kendinizi takip etmeniz yeterli bir başlangıç.'};
   const t=[];if(+D.aDiyabet>0)t.push([I('var(--warn)'),`Ailede diyabet var (${D.aDiyabet==='5'?'birinci derece':'ikinci derece'} akraba): yılda bir kan şekeri kontrolü için aile hekiminize danışın.`]);
@@ -339,6 +360,7 @@ function renderRisk(){const [rl,rcl,rtxt]=riskLvl(D.fr),pos=Math.min(1,D.fr/26);
   <div class="bar"><i style="left:${Math.round(pos*100)}%"></i></div><div class="scale"><span>Düşük</span><span>Orta</span><span>Yüksek</span></div>
   <p style="margin-top:12px">Bu skordaki kişilerin <b>${rtxt}</b> önümüzdeki 10 yılda tip 2 diyabet geliştirir. Beslenme ve hareketle bu risk azaltılabilir.</p>${D.bel==null?'<p class="k" style="margin-top:6px">Bel ölçüsü girilmediği için skor eksik hesaplandı.</p>':''}</div>
   <button class="card nlink" id="toBell"><span>${t.length?`<b>${t.length} dikkat noktası</b> bildirimlerinizde`:'Öykünüzde öne çıkan bir risk yok'}</span><span class="k">Bildirimleri aç</span></button>`;
+  $('#p-risk').insertAdjacentHTML('beforeend','<p class="foot">DengeTartı tanı koymaz. Sonuçlar bilgilendirme amaçlıdır; sağlık sorunlarınız için hekiminize, beslenme planınız için bir diyetisyene danışın.</p>');
   NOTES=t.map(x=>({ic:x[0],tx:x[1]}));renderBell();$('#toBell').onclick=openN}
 let W=[];
 function renderPlan(){
@@ -350,19 +372,25 @@ function renderPlan(){
   if(D.vki>=25)r.push('Günlük harcamanın yaklaşık 500 kcal altında; haftada 0,5 kg civarı sağlıklı kayıp');
   r.push('Günde 8–10 bardak su; haftada en az 150 dakika tempolu yürüyüş');
   W=week(D.hedef,D.ter);
-  $('#p-plan').innerHTML=`<p class="hi">Haftalık planınız</p><p>Boyunuza, kilonuza ve öykünüze göre hazırlandı.</p>
+  $('#p-plan').innerHTML=`<p class="hi">Haftalık plan</p><p class="sub">Boyunuza, kilonuza ve hedefinize göre hazırlandı.</p>
   <div class="card"><span class="k">Günlük hedef</span><div class="big"><strong>${fmt(D.hedef)}</strong><span class="k">kcal</span></div>
   <div class="macro"><i style="width:50%;background:var(--c)"></i><i style="width:18%;background:var(--p)"></i><i style="width:32%;background:var(--f)"></i></div>
   <div class="legend"><span style="--cc:var(--c)">Karbonhidrat ${D.mC} g</span><span style="--cc:var(--p)">Protein ${D.mP} g</span><span style="--cc:var(--f)">Yağ ${D.mF} g</span></div></div>
-  <div class="card"><h3>Size özel kurallar</h3>${r.map(x=>`<div class="tip">${T}<span>${x}</span></div>`).join('')}</div>
+  <div class="card calc" id="calCard"><div class="mh"><span class="cico">${CALI}</span><h3>Takvime aktar</h3></div>
+   <p class="k">Menünüz ve hatırlatmalar telefonunuzun takvimine eklenir. Yarından başlar.</p>
+   <div class="opts"><label class="chk"><input type="checkbox" id="cM" checked>Öğünler</label><label class="chk"><input type="checkbox" id="cE" checked>Egzersiz hatırlatması · 18:30</label><label class="chk"><input type="checkbox" id="cT" checked>Haftalık tartılma · 07:45</label></div>
+   <div class="actrow2"><select id="cW" aria-label="Süre"><option value="1">1 hafta</option><option value="4" selected>4 hafta</option></select><button class="btn sm" id="cGo">Takvime aktar</button></div>
+   <p class="k fine">iPhone'da açılan ekranda "Tümünü Ekle"ye dokunun. Android'de dosyayı takvim uygulamasıyla açın.</p></div>
   <div class="days">${W.map((d,i)=>`<button class="day" data-d="${i}" aria-pressed="${i===0}"><span>${d.g}</span><b>${i+1}</b></button>`).join('')}</div>
   <div class="card" id="dayc"></div>
   <button class="btn sec" id="toLog">Bu günün menüsünü kalori takibine ekle</button>
-  <p class="k" style="margin-top:10px">Örnek menü; prototipte diyetisyen onaylı öğün havuzu kullanılacaktır.</p>`;
+  <details class="card fold" data-f="kural"${fo('kural')}><summary><span><b>Size özel kurallar</b><small>${r.length} öneri</small></span></summary>${r.map(x=>`<div class="tip">${T}<span>${x}</span></div>`).join('')}</details>
+  <p class="k fine">Örnek menü; prototipte diyetisyen onaylı öğün havuzu kullanılacaktır.</p>`;
+  $('#cGo').onclick=()=>{const o={meals:$('#cM').checked,ex:$('#cE').checked,tart:$('#cT').checked,weeks:+$('#cW').value};if(!o.meals&&!o.ex&&!o.tart){toast('En az bir seçenek işaretleyin');return}sendICS(buildICS(o));toast('Takvim dosyası hazırlandı')};
   let cur=0;const sd=i=>{cur=i;const d=W[i];$$('.day').forEach(b=>b.setAttribute('aria-pressed',b.dataset.d==i));
     $('#dayc').innerHTML=d.it.map(([n,m])=>`<div class="meal"><span class="k">${n}</span><span>${m[0]}</span><em>${fmt(Math.round(m[1]*d.f/10)*10)} kcal</em></div>`).join('')+`<div class="meal"><span class="k">Toplam</span><span>${Math.abs(d.f-1)>.04?'Porsiyonlar yaklaşık '+fmt(d.f,2)+' katına ayarlandı':'Porsiyonlar standart'}</span><em>${fmt(Math.round(d.tot*d.f/10)*10)} kcal</em></div>`};
   $$('.day').forEach(b=>b.onclick=()=>sd(+b.dataset.d));sd(0);
-  $('#toLog').onclick=()=>{const d=W[cur],day=getDay(TODAY);d.it.forEach(([n,m,o])=>{const kc=Math.round(m[1]*d.f/5)*5;day.items.push({n:m[0].split(',')[0],u:'plandan',kc,p:Math.round(kc*.18/4),c:Math.round(kc*.5/4),f:Math.round(kc*.32/9),o})});saveLog(TODAY);toast('Menü kalori takibine eklendi');renderKal();renderOzet();tab('kal')}}
+  $('#toLog').onclick=()=>{const d=W[cur],day=getDay(TODAY);d.it.forEach(([n,m,o])=>{const kc=Math.round(m[1]*d.f/5)*5;day.items.push({n:m[0].split(',')[0],u:'plandan',kc,p:Math.round(kc*.18/4),c:Math.round(kc*.5/4),f:Math.round(kc*.32/9),o})});saveLog(TODAY);toast('Menü kalori takibine eklendi');CUR=TODAY;refreshDay();tab('kal')}}
 
 /* ---- kalori takibi ---- */
 const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
@@ -373,35 +401,37 @@ const saveLog=(k=CUR)=>persistDay(k);
 function shift(n){const d=new Date(CUR+'T12:00:00');d.setDate(d.getDate()+n);const k=iso(d);if(k>TODAY)return;CUR=k;renderKal();renderEgz()}
 $('#dPrev').onclick=()=>shift(-1);$('#dNext').onclick=()=>shift(1);
 function lbl(k){if(k===TODAY)return'Bugün';const d=new Date(k+'T12:00:00'),y=new Date();y.setDate(y.getDate()-1);if(k===iso(y))return'Dün';return d.toLocaleDateString('tr-TR',{day:'numeric',month:'long',weekday:'short'})}
+function nextMeal(day){if(CUR!==TODAY)return null;const ord=['kahvalti','ogle','ara','aksam'],i=ord.indexOf(nowMeal()),em=o=>!day.items.some(x=>x.o===o);return ord.slice(i).find(em)||(em('ara')&&new Date().getHours()<22?'ara':null)}
 function renderKal(){const day=getDay(CUR),tgt=D&&!D.stop?D.hedef:2000;
   const E=day.items.reduce((a,x)=>a+x.kc,0),A=day.act.reduce((a,x)=>a+x.kc,0),XA=D&&!D.stop?Math.max(0,A-D.exGoal):A,left=tgt+XA-E;
   const sum=k=>day.items.reduce((a,x)=>a+(x[k]||0),0);
   $('#dLbl').textContent=lbl(CUR);$('#dNext').disabled=CUR===TODAY;$('#dNext').style.opacity=CUR===TODAY?.35:1;
   const pct=Math.max(0,Math.min(1,E/(tgt+XA||1)));$('#rArc').setAttribute('stroke-dasharray',`${(pct*326.7).toFixed(1)} 327`);$('#rArc').setAttribute('stroke',left<0?'var(--warn)':'var(--acc)');
-  $('#rLeft').textContent=fmt(Math.abs(left));$('#rSub').textContent=left<0?'kcal fazla':'kalan kcal';
+  $('#rLeft').textContent=fmt(Math.abs(left));$('#eqEx').onclick=()=>tab('egz');$('#rSub').textContent=left<0?'kcal fazla':'kalan kcal';
   $('#eT').textContent=fmt(tgt);$('#eE').textContent=fmt(E);$('#eA').textContent='+'+fmt(XA);
   const mt=D?{p:D.mP,c:D.mC,f:D.mF}:{p:90,c:250,f:70};
   $('#mb').innerHTML=[['c','Karbonhidrat','var(--c)'],['p','Protein','var(--p)'],['f','Yağ','var(--f)']].map(([k,n,col])=>`<div><span>${n}</span><b>${fmt(sum(k))} / ${mt[k]} g</b><i><u style="width:${Math.min(100,sum(k)/mt[k]*100)}%;background:${col}"></u></i></div>`).join('');renderMicro(day);
-  const msg=E===0?'Güne bir kahvaltıyla başlayın; eklemek için öğünlerin yanındaki + düğmesine dokunun.':left<0?'Hedefin biraz üstündesiniz; sorun değil, akşam kısa bir yürüyüş iyi gelir.':pct>.85?'Hedefe çok yaklaştınız, harika gidiyorsunuz.':'Güzel gidiyor. Su içmeyi unutmayın.';
-  $('#cheer').innerHTML=`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--acc)" stroke-width="2" stroke-linecap="round"><path d="M12 3v2M5.6 5.6 7 7M3 12h2M19 12h2M17 7l1.4-1.4"/><circle cx="12" cy="14" r="5"/></svg><span>${msg}</span>`;
-  SUGUSED=new Set();$('#meals').innerHTML=OGUN.map(([o,n])=>{const it=day.items.map((x,i)=>[x,i]).filter(([x])=>x.o===o),s=it.reduce((a,[x])=>a+x.kc,0);
-    return `<div class="card ms"><div class="mh"><h3>${n}</h3><span class="k">${fmt(s)} kcal</span><button class="plus" data-add="${o}" aria-label="${n} için ekle">+</button></div>${it.length?it.map(([x,i])=>`<div class="li"><span>${esc(x.n)}<small>${esc(x.u)}</small></span><em>${fmt(x.kc)}</em><button class="x" data-del="${i}" aria-label="Sil">✕</button></div>`).join(''):'<p class="empty">Henüz bir şey eklenmedi.</p>'}${(()=>{const g=mealSuggest(day,o);return g?`<div class="sgm"><p>Eksiklerinize göre öneri · yaklaşık ${fmt(g.budget)} kcal</p><div>${g.top.map(x=>`<button data-ms="${o}" data-sg="${esc(x.n)}">${esc(x.n)}<em>${fmt(x.kc)}</em></button>`).join('')}</div></div>`:''})()}</div>`}).join('');
+  /*msg*/const msg=E===0?'Güne bir kahvaltıyla başlayın; eklemek için öğünlerin yanındaki + düğmesine dokunun.':left<0?'Hedefin biraz üstündesiniz; sorun değil, akşam kısa bir yürüyüş iyi gelir.':pct>.85?'Hedefe çok yaklaştınız, harika gidiyorsunuz.':'Güzel gidiyor. Su içmeyi unutmayın.';
+  $('#kMsg').textContent=msg;
+  SUGUSED=new Set();const nm=nextMeal(day);$('#meals').innerHTML=`<div class="mh" style="margin-bottom:4px"><h3>Öğünler</h3><span class="k">${fmt(E)} kcal</span></div>`+OGUN.map(([o,n])=>{const it=day.items.map((x,i)=>[x,i]).filter(([x])=>x.o===o),s=it.reduce((a,[x])=>a+x.kc,0);
+    return `<div class="mrow"><div class="mh"><b class="mt">${n}</b><span class="k">${s?fmt(s)+' kcal':''}</span><button class="plus" data-add="${o}" aria-label="${n} için ekle">+</button></div>${it.map(([x,i])=>`<div class="li"><span>${esc(x.n)}<small>${esc(x.u)}</small></span><em>${fmt(x.kc)}</em><button class="x" data-del="${i}" aria-label="Sil">✕</button></div>`).join('')}${o===nm?(()=>{const g=mealSuggest(day,o);return g?`<div class="sgl"><span>Öneri · ~${fmt(g.budget)} kcal</span>${g.top.map(x=>`<button data-ms="${o}" data-sg="${esc(x.n)}">${esc(x.n)}<em>${fmt(x.kc)}</em></button>`).join('')}</div>`:''})():''}</div>`}).join('');
   $$('#meals [data-ms]').forEach(b=>b.onclick=()=>{const i=ALL.findIndex(x=>x.n===b.dataset.sg);openSheet(b.dataset.ms);if(i>=0)pick(i)});
   $$('[data-add]').forEach(b=>b.onclick=()=>openSheet(b.dataset.add));
-  $$('[data-del]').forEach(b=>b.onclick=()=>{day.items.splice(+b.dataset.del,1);saveLog();renderKal();renderOzet()});
+  $$('[data-del]').forEach(b=>b.onclick=()=>{day.items.splice(+b.dataset.del,1);saveLog();refreshDay()});
   $('#water').innerHTML=Array.from({length:8},(_,i)=>`<button class="glass" data-w="${i}" aria-pressed="${i<day.water}" aria-label="${i+1}. bardak"></button>`).join('');
   $('#wTxt').textContent=`${day.water} / 8 bardak`;
-  $$('[data-w]').forEach(b=>b.onclick=()=>{const i=+b.dataset.w;day.water=day.water===i+1?i:i+1;saveLog();renderKal()});
-  if(MODE)renderBell();renderEgzLink(A);
+  $$('[data-w]').forEach(b=>b.onclick=()=>{const i=+b.dataset.w;day.water=day.water===i+1?i:i+1;saveLog();renderKal();if(D&&CUR===TODAY)renderOzet()});
+  if(MODE)renderBell();
   const days=[];for(let i=6;i>=0;i--){const d=new Date(CUR+'T12:00:00');d.setDate(d.getDate()-i);days.push(iso(d))}
   const vals=days.map(k=>(LOG[k]?LOG[k].items.reduce((a,x)=>a+x.kc,0):0)),mx=Math.max(tgt*1.25,...vals);
+  const lg=vals.filter(v=>v>0);$('#wkSum').textContent=lg.length?`Ortalama ${fmt(Math.round(lg.reduce((a,b)=>a+b,0)/lg.length))} kcal · ${lg.filter(v=>v<=tgt).length}/${lg.length} gün hedefte`:'Henüz kayıt yok';
   $('#week').innerHTML=`<div class="t" style="bottom:${tgt/mx*100}%"></div>`+days.map((k,i)=>`<div class="wb ${k===CUR?'today':''}"><i style="height:${vals[i]/mx*100}%;${vals[i]>tgt?'background:var(--f)':''}"></i>${new Date(k+'T12:00:00').toLocaleDateString('tr-TR',{weekday:'short'})}</div>`).join('')}
 
 /* ---- yiyecek ekleme paneli ---- */
 let OG='kahvalti',CAT='',SEL=null,QTY=1;
 $('#ogunSel').innerHTML=OGUN.map(([v,n])=>`<option value="${v}">${n}</option>`).join('');
 $('#cats').innerHTML=`<button class="cat" data-c="" aria-pressed="true">Tümü</button>`+CATS.map(([k,n])=>`<button class="cat" data-c="${k}" aria-pressed="false">${n}</button>`).join('');
-$$('.cat').forEach(b=>b.onclick=()=>{CAT=b.dataset.c;$$('.cat').forEach(x=>x.setAttribute('aria-pressed',x===b));list()});
+$$('#cats .cat').forEach(b=>b.onclick=()=>{CAT=b.dataset.c;$$('#cats .cat').forEach(x=>x.setAttribute('aria-pressed',x===b));list()});
 const norm=s=>s.toLocaleLowerCase('tr-TR').replace(/[âî]/g,c=>({â:'a',î:'i'}[c]));
 function list(){const q=norm($('#q').value.trim());const r=ALL.filter(x=>(!CAT||x.cat===CAT)&&(!q||norm(x.n).includes(q)));
   $('#flist').innerHTML=r.length?r.map(x=>`<button class="fi" data-i="${ALL.indexOf(x)}"><span>${x.n}</span><small>${x.u} · P ${fmt(x.p,0)} · K ${fmt(x.c,0)} · Y ${fmt(x.f,0)} g</small><em>${fmt(x.kc)} kcal</em></button>`).join(''):'<p class="empty">Sonuç bulunamadı. Farklı bir kelime deneyin.</p>';
@@ -414,14 +444,14 @@ function drawPick(){if(!SEL){$('#pick').innerHTML='';return}const x=SEL,q=QTY;
   <button class="btn sm" id="addIt" style="margin-top:12px">${{kahvalti:'Kahvaltıya',ogle:'Öğle yemeğine',aksam:'Akşam yemeğine',ara:'Ara öğüne'}[OG]} ekle</button></div>`;
   $('#qm').onclick=()=>{QTY=Math.max(.5,QTY-.5);drawPick()};$('#qp').onclick=()=>{QTY=Math.min(5,QTY+.5);drawPick()};
   $('#addIt').onclick=()=>{const day=getDay(CUR);day.items.push({n:x.n,u:(QTY===1?'':fmt(QTY,1)+' × ')+x.u,kc:Math.round(x.kc*QTY),p:x.p*QTY,c:x.c*QTY,f:x.f*QTY,mi:x.mi?x.mi.map(v=>Math.round(v*QTY*10)/10):null,o:OG});
-    const rc=store.get('dt-recent-'+(UID||'guest'),[]).filter(n=>n!==x.n);rc.unshift(x.n);store.set('dt-recent-'+(UID||'guest'),rc.slice(0,8));saveLog();closeSheet();renderKal();renderOzet()}}
+    const rc=store.get('dt-recent-'+(UID||'guest'),[]).filter(n=>n!==x.n);rc.unshift(x.n);store.set('dt-recent-'+(UID||'guest'),rc.slice(0,8));saveLog();closeSheet();refreshDay()}}
 function recent(){const rc=store.get('dt-recent-'+(UID||'guest'),[]);$('#recent').innerHTML=rc.length?rc.map(n=>`<button data-rn="${esc(n)}">${esc(n)}</button>`).join(''):'';$('#recent').style.display=rc.length?'flex':'none';
   $$('[data-rn]').forEach(b=>b.onclick=()=>{const i=ALL.findIndex(x=>x.n===b.dataset.rn);if(i>=0)pick(i)})}
-function openSheet(o){OG=o;$('#ogunSel').value=o;SEL=null;$('#q').value='';CAT='';$$('.cat').forEach(x=>x.setAttribute('aria-pressed',x.dataset.c===''));drawPick();list();recent();$('#sheet').classList.add('on');document.body.style.overflow='hidden';setTimeout(()=>$('#q').focus(),60)}
+function openSheet(o){OG=o;$('#ogunSel').value=o;SEL=null;$('#q').value='';CAT='';$$('#cats .cat').forEach(x=>x.setAttribute('aria-pressed',x.dataset.c===''));drawPick();list();recent();$('#sheet').classList.add('on');document.body.style.overflow='hidden';setTimeout(()=>$('#q').focus(),60)}
 function closeSheet(){$('#sheet').classList.remove('on');document.body.style.overflow=''}
 $('#ogunSel').onchange=e=>{OG=e.target.value;drawPick()};
 $('#q').oninput=list;$('#close').onclick=closeSheet;$('#scrim').onclick=closeSheet;
-document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeSheet();closeE();closeG()}});
 $('#ph').onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const s=$('#phs');s.textContent='';const img=document.createElement('img');img.src=URL.createObjectURL(f);img.alt='Seçilen yemek fotoğrafı';const t=document.createElement('span');t.textContent='Fotoğraf alındı. Demoda yemeği aşağıdaki listeden seçin.';s.append(img,t)};
 
 
@@ -470,7 +500,7 @@ async function enter(mode,user){
   try{form=await loadData()}catch(e){toast(trErr(e))}
   drawAvatar();
   CUR=TODAY;
-  if(form&&form.boy){PROFILE=form;fillForm(form.ham||null);D=compute(form);renderAll();show(5);tab('ozet')}
+  if(form&&form.boy){PROFILE=form;fillForm(form.ham||null);D=compute(form);renderAll();show(5);tab('ozet');if(ACT0){const a=ACT0;ACT0=null;setTimeout(()=>quick(a),250)}}
   else{fillForm(store.get('dt-form-'+(UID||'guest'),null));D=null;show(0)}
   renderBell()}
 function leave(){MODE=null;UID=null;EMAIL='';NAME='';D=null;LOG={};META={};NOTES=[];PROFILE=null;$('#acct').hidden=true;$('#bell').hidden=true;closeN();authView('login');show(6)}
@@ -514,6 +544,7 @@ const allNotes=()=>NOTES.concat(dailyNotes());
 const nKey=()=>'dt-seen-'+(UID||'guest');
 function renderBell(){const n=allNotes(),seen=store.get(nKey(),[]),unread=n.filter(x=>!seen.includes(x.tx)).length;
   $('#bellDot').hidden=!unread;$('#bellDot').textContent=unread>9?'9+':unread;
+  try{if(navigator.setAppBadge){unread?navigator.setAppBadge(unread).catch(()=>{}):navigator.clearAppBadge().catch(()=>{})}}catch(e){}
   $('#nList').innerHTML=n.length?n.map(x=>`<div class="tip">${x.ic}<span>${esc(x.tx)}</span></div>`).join(''):`<div class="tip">${T}<span>Şu an yeni bir bildiriminiz yok.</span></div>`}
 function openN(){renderBell();$('#npanel').classList.add('on');store.set(nKey(),allNotes().map(x=>x.tx));$('#bellDot').hidden=true}
 function closeN(){$('#npanel').classList.remove('on')}
@@ -539,12 +570,17 @@ function renderProfil(){const d=D,AL=Object.fromEntries(AILE),TL=Object.fromEntr
   <div class="card"><h3>Vücut bilgileri</h3>${d?row('Yaş',d.yas)+row('Cinsiyet',d.cins==='e'?'Erkek':'Kadın')+row('Boy',fmt(d.boy)+' cm')+row('Kilo',fmt(d.kilo,1)+' kg')+row('Bel çevresi',d.bel?fmt(d.bel)+' cm':'–')+row('Vücut kitle indeksi',fmt(d.vki,1))+row('Hareket düzeyi',AKT[d.akt]||'–')+row('Günlük hedef',d.stop?'Uzmanla belirlenmeli':fmt(d.hedef)+' kcal')+row('Amaç',d.amac):'<p class="k">Henüz anket doldurulmadı.</p>'}
    <button class="btn sec sm" id="pEdit" style="margin-top:12px">${d?'Bilgilerimi güncelle':'Anketi doldur'}</button></div>
   <div class="card"><h3>Sağlık öyküsü</h3>${row('Ailede',aile.length?esc(aile.join(', ')):'Belirtilmedi')}${d?row('Tansiyon ilacı',d.tansiyon==='1'?'Evet':'Hayır')+row('Beslenme tercihi',d.ter.length?d.ter.map(x=>TL[x]).join(', '):'Yok'):''}</div>
+  <div class="card"><h3>Uygulama</h3>
+   <button class="pr prb" id="pInst"><span>Ana ekrana ekle</span><b>${standalone()?'Eklendi ✓':'›'}</b></button>
+   <button class="pr prb" id="pCal"><span>Haftalık planı takvime aktar</span><b>›</b></button></div>
   <div class="card"><h3>Hesap</h3>${row('Üyelik',since)}${MODE==='cloud'?row('KVKK onayı',META.kvkk?new Date(META.kvkk).toLocaleDateString('tr-TR'):'–'):''}
    ${META.admin?`<a class="btn sm" href="admin" style="margin-top:12px;text-decoration:none">Admin paneline git</a>`:''}
    <div class="prow"><button class="btn sec sm" id="pOut">Çıkış yap</button><button class="btn sec sm dgb" id="pDel">${MODE==='guest'?'Verileri sil':'Hesabı sil'}</button></div><div id="pDelBox"></div></div>`;
   $('#avIn').onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;try{META.avatar=await shrink(f);drawAvatar();renderProfil();saveMeta({avatar:META.avatar},'Fotoğrafınız güncellendi')}catch(err){toast('Bu fotoğraf okunamadı')}};
   $('#nmIn').onchange=e=>{const v=e.target.value.trim().slice(0,40);if(!v){e.target.value=NAME;return}NAME=v;drawAvatar();if(D)renderOzet();saveMeta({ad:v},'Adınız güncellendi')};
   $('#pEdit').onclick=()=>show(1);
+  $('#pInst').onclick=()=>{if(standalone()){toast('DengeTartı zaten ana ekranınızda');return}doInstall()};
+  $('#pCal').onclick=()=>{if(!D||D.stop){toast('Önce anketi tamamlayın');return}tab('plan');setTimeout(()=>{const c=$('#calCard');if(c)c.scrollIntoView({behavior:'smooth',block:'center'})},80)};
   $('#pOut').onclick=async()=>{if(MODE==='cloud'&&sb)await sb.auth.signOut();store.set('dt-mode',null);leave()};
   $('#pDel').onclick=()=>{$('#pDelBox').innerHTML=`<div class="stop" style="margin:12px 0 0"><p style="margin:0 0 10px;font-size:14px">${MODE==='guest'?'Bu cihazdaki anket ve kalori kayıtları silinecek.':'Hesabınız ve tüm verileriniz kalıcı olarak silinecek. Bu işlem geri alınamaz.'}</p><div class="row2"><button class="btn sec sm" id="dNo">Vazgeç</button><button class="btn sm" id="dYes" style="background:var(--bad)">Sil</button></div></div>`;
     $('#dNo').onclick=()=>{$('#pDelBox').innerHTML=''};$('#dYes').onclick=async()=>{
@@ -552,6 +588,47 @@ function renderProfil(){const d=D,AL=Object.fromEntries(AILE),TL=Object.fromEntr
       const {error}=await sb.rpc('delete_my_account');if(error){toast(trErr(error));return}
       ['dt-form-'+UID,'dt-recent-'+UID,'dt-seen-'+UID].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});await sb.auth.signOut();toast('Hesabınız silindi');store.set('dt-mode',null);leave()}}}
 
+
+/* ---- takvim (.ics) ---- */
+const CALI='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="16" rx="3"/><path d="M8 3v4M16 3v4M4 10h16M9 14h2M13 14h2M9 17h2"/></svg>';
+const icsEsc=t=>String(t).replace(/\\/g,'\\\\').replace(/;/g,'\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n');
+function icsFold(line){const enc=new TextEncoder();let out='',n=0;for(const ch of line){const b=enc.encode(ch).length;if(n+b>74){out+='\r\n ';n=1}out+=ch;n+=b}return out}
+function buildICS(o){const p=n=>String(n).padStart(2,'0'),dt=(d,mins)=>{mins=Math.min(mins,23*60+59);return `${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}T${p(Math.floor(mins/60))}${p(mins%60)}00`};
+  const stamp=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+/,''),L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//DengeTarti//Plan//TR','CALSCALE:GREGORIAN','METHOD:PUBLISH','X-WR-CALNAME:DengeTartı'];
+  const rr=o.weeks>1?'RRULE:FREQ=WEEKLY;COUNT='+o.weeks:null;let uid=0;
+  const ev=(d,s,e,sum,desc,alarm)=>{L.push('BEGIN:VEVENT',`UID:dt${stamp}-${uid++}@dengetarti`,'DTSTAMP:'+stamp,'DTSTART:'+dt(d,s),'DTEND:'+dt(d,e),'SUMMARY:'+icsEsc(sum));if(desc)L.push('DESCRIPTION:'+icsEsc(desc));if(rr)L.push(rr);
+    if(alarm)L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEsc(sum),'TRIGGER:-PT0M','END:VALARM');L.push('END:VEVENT')};
+  const TM={'Kahvaltı':[480,30],'Ara öğün':[630,15],'Öğle':[780,40],'İkindi':[990,15],'Akşam':[1170,40]};
+  const G=exGoal(),mins=Math.max(15,Math.min(90,Math.round(G/(5*kgNow()/60)/5)*5)),start=new Date();start.setHours(12,0,0,0);start.setDate(start.getDate()+1);
+  if(!W.length)W=week(D.hedef,D.ter);
+  for(let i=0;i<7;i++){const d=new Date(start);d.setDate(start.getDate()+i);const P=W[(d.getDay()+6)%7];
+    if(o.meals)P.it.forEach(([n,m])=>{const t=TM[n]||[720,30],kc=Math.round(m[1]*P.f/10)*10;ev(d,t[0],t[0]+t[1],`${n} · ${m[0].split(',')[0]}`,`${m[0]}\nYaklaşık ${kc} kcal. DengeTartı'da Kalori sekmesinden kaydedebilirsiniz.`,false)});
+    if(o.ex)ev(d,1110,1110+mins,`Egzersiz · ${fmt(G)} kcal`,`Günlük hedefiniz ${fmt(G)} kcal yakmak. Örnek: ${mins} dakika tempolu yürüyüş. Yaptığınızı DengeTartı'da Egzersiz sekmesine ekleyin.`,true)}
+  if(o.tart)ev(start,465,480,'Haftalık tartılma','Sabah aç karnına, tuvaletten sonra tartılın ve kilonuzu DengeTartı Özet ekranından kaydedin.',true);
+  L.push('END:VCALENDAR');return L.map(icsFold).join('\r\n')+'\r\n'}
+function sendICS(txt){
+  if(/^https?:$/.test(location.protocol)&&!/^(localhost|127\.|\[::1\])/.test(location.hostname)){const f=document.createElement('form');f.method='POST';f.action='/api/ics';f.style.display='none';
+    const i=document.createElement('textarea');i.name='ics';i.value=txt;f.append(i);document.body.append(f);f.submit();f.remove();return}
+  const u=URL.createObjectURL(new Blob([txt],{type:'text/calendar;charset=utf-8'})),a=document.createElement('a');a.href=u;a.download='dengetarti-plan.ics';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000)}
+
+/* ---- ana ekrana ekleme (PWA) ---- */
+let BIP=null,ACT0=new URLSearchParams(location.search).get('a');
+if(ACT0||/[?&]src=/.test(location.search))try{history.replaceState(null,'',location.pathname+location.hash)}catch(e){}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();BIP=e;if(D&&MODE)renderOzet()});
+addEventListener('appinstalled',()=>{BIP=null;toast('DengeTartı ana ekrana eklendi');if(D)renderOzet()});
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const isIOS=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+function installBanner(){if(standalone()||store.get('dt-inst-x',false)||(!BIP&&!isIOS()))return'';
+  return `<div class="card inst span"><img src="icons/icon-192.png" alt=""><span><b>Ana ekrana ekleyin</b><small>Uygulama gibi tek dokunuşla açılır</small></span><button class="btn mini" id="instGo">Ekle</button><button class="x" id="instX" aria-label="Gizle">✕</button></div>`}
+function wireInstall(){const g=$('#instGo');if(!g)return;g.onclick=doInstall;$('#instX').onclick=()=>{store.set('dt-inst-x',true);renderOzet()}}
+function doInstall(){if(BIP){BIP.prompt();BIP.userChoice.then(()=>{BIP=null;if(D)renderOzet()});return}
+  const ios=isIOS(),sh='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5v10h14V11h-1"/></svg>';
+  openG('Ana ekrana ekleyin',ios?`<ol class="ist"><li><span>1</span><p>Safari'de alttaki ${sh} <b>Paylaş</b> düğmesine dokunun.</p></li><li><span>2</span><p>Listeyi kaydırıp <b>Ana Ekrana Ekle</b>'yi seçin.</p></li><li><span>3</span><p>Sağ üstteki <b>Ekle</b>'ye dokunun.</p></li></ol><p class="k">DengeTartı kendi simgesiyle, tam ekran açılır. Bildirim rozeti de simgede görünür.</p>`
+   :`<ol class="ist"><li><span>1</span><p>Tarayıcı menüsünü (⋮) açın.</p></li><li><span>2</span><p><b>Ana ekrana ekle</b> ya da <b>Uygulamayı yükle</b>'yi seçin.</p></li></ol><p class="k">Android'de simgeye basılı tutunca Yemek, Egzersiz, Su ve Kilo kısayolları çıkar.</p>`)}
+function openG(t,h){$('#gTitle').textContent=t;$('#gBody').innerHTML=h;$('#gsheet').classList.add('on')}
+function closeG(){const g=$('#gsheet');if(g)g.classList.remove('on')}
+$$('#gsheet [data-close]').forEach(b=>b.onclick=closeG);
+if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
 
 /* ---- açılış ---- */
 (async function boot(){
@@ -564,3 +641,4 @@ function renderProfil(){const d=D,AL=Object.fromEntries(AILE),TL=Object.fromEntr
   if(store.get('dt-mode',null)==='guest'){enter('guest',null);return}
   authView('login');show(6)})();
 }
+

@@ -2,7 +2,15 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="DengeTartı">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>DengeTartı</title>
 <meta name="description" content="DengeTartı: akıllı tartı, sağlık göstergeleri, beslenme planı ve kalori takibi.">
 <meta name="claude:search" content="Akıllı tartı projesi için üyelikli mobil uygulama. Kullanıcı başlangıç anketini doldurur, ailedeki hastalıkları işaretler; uygulama vücut kitle indeksi, bel/boy oranı ve FINDRISC diyabet risk skorunu hesaplar, boy ve kiloya göre haftalık beslenme planı sunar. Kalori takibinde yaklaşık 190 Türk yemeği ve yiyecek, öğün kaydı, makro besinler, su ve hareket takibi ile haftalık grafik vardır. Beyaz, sade, gece ve gündüz modlu bir sağlık ve beslenme uygulaması.">
@@ -285,26 +293,22 @@ input[type=number],input[type=search],input[type=email],input[type=password],inp
 .cheer{display:flex;gap:10px;align-items:center;background:var(--accs);color:var(--ink);border-radius:14px;padding:12px 14px;font-size:14px;margin-bottom:12px}
 </style>
   <div class="pane" id="p-kal">
+    <p class="hi span">Beslenme</p>
     <div class="dnav"><button id="dPrev" aria-label="Önceki gün">‹</button><b id="dLbl">Bugün</b><button id="dNext" aria-label="Sonraki gün">›</button></div>
-    <div class="cheer" id="cheer"></div>
-    <div class="card">
+    <div class="card ksum">
       <div class="sum">
         <div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="var(--line)" stroke-width="11"/><circle id="rArc" cx="60" cy="60" r="52" fill="none" stroke="var(--acc)" stroke-width="11" stroke-linecap="round" stroke-dasharray="0 327"/></svg><div><strong id="rLeft">0</strong><span class="k" id="rSub">kalan kcal</span></div></div>
-        <div class="eq"><div><span class="k">Hedef</span><b id="eT">0</b></div><div><span class="k">Yenen</span><b id="eE">0</b></div><div><span class="k">Hareket</span><b id="eA">0</b></div></div>
+        <div class="eq"><div><span class="k">Hedef</span><b id="eT">0</b></div><div><span class="k">Yenen</span><b id="eE">0</b></div><button class="eqb" id="eqEx"><span class="k">Egzersiz ›</span><b id="eA">0</b></button></div>
       </div>
       <div class="mb" id="mb"></div>
+      <p class="kmsg" id="kMsg"></p>
     </div>
-    <button class="card elink" id="egzLink"></button>
-    <div class="card" id="micro"></div>
-    <div class="card" id="defs" hidden></div>
-    <div id="meals"></div>
+    <div class="card" id="meals"></div>
     <div class="card"><div class="mh"><h3>Su</h3><span class="k" id="wTxt">0 / 8 bardak</span></div><div class="water" id="water"></div></div>
-    <div class="card"><div class="mh"><h3>Son 7 gün</h3><span class="k">kcal</span></div><div class="week" id="week"></div><p class="k">Kesikli çizgi günlük hedefiniz.</p></div>
-    <p class="k">Kalori, makro ve mikro besin değerleri ortalama porsiyon için yaklaşıktır; günlük hedefler yetişkinler için genel önerilerdir; prototipte TÜRKOMP verisi kullanılacaktır.</p>
+    <details class="card fold" data-f="micro"><summary><span><b>Besin değerleri</b><small id="miSum"></small></span></summary><div id="micro"></div><div id="defs" hidden></div></details>
+    <details class="card fold" data-f="kwk"><summary><span><b>Son 7 gün</b><small id="wkSum"></small></span></summary><div class="week" id="week"></div><p class="k">Kesikli çizgi günlük hedefiniz.</p></details>
+    <p class="k fine">Değerler ortalama porsiyon için yaklaşıktır; prototipte TÜRKOMP verisi kullanılacaktır.</p>
   </div>
-
-  <button class="btn sec" id="again" style="margin-top:16px">Anketi yeniden doldur</button>
-  <p class="foot">DengeTartı tanı koymaz. Sonuçlar bilgilendirme amaçlıdır; sağlık sorunlarınız için hekiminize, beslenme planınız için bir diyetisyene danışın.</p>
 </section>
 
 <style>
@@ -421,6 +425,18 @@ input[type=number],input[type=search],input[type=email],input[type=password],inp
 </div>
 
 
+<div class="sheet" id="esheet" role="dialog" aria-modal="true" aria-label="Egzersiz ekle">
+  <div class="scrim" data-close></div>
+  <div class="panel">
+    <div class="ph"><div class="mh"><h3>Egzersiz ekle</h3><button class="x" data-close aria-label="Kapat">✕</button></div><div class="cats" id="ecats"></div></div>
+    <div class="pb" id="ebody"></div>
+  </div>
+</div>
+<div class="sheet" id="gsheet" role="dialog" aria-modal="true" aria-labelledby="gTitle">
+  <div class="scrim" data-close></div>
+  <div class="panel"><div class="ph"><div class="mh"><h3 id="gTitle"></h3><button class="x" data-close aria-label="Kapat">✕</button></div></div><div class="pb" id="gBody"></div></div>
+</div>
+
 <style>
 .menu{position:fixed;inset:0;z-index:60;display:none}
 .menu.on{display:block}
@@ -516,16 +532,84 @@ input[type=range]{width:100%;accent-color:var(--r1);min-height:32px}
   .pane.on>.span,.pane.on>.span2,.pane.on>.hi,.pane.on>.dnav,.pane.on>.cheer,.pane.on>.days,.pane.on>#meals,.pane.on>.stop,.pane.on>.phead,.pane.on>.demo,.pane.on>p{grid-column:1/-1}
   .pane.on>.hi{font-size:30px}
   .pane.on>.rings{grid-column:span 2}
-  .pane.on>.goal{grid-row:span 2}
-  #p-kal.on>#meals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-  #p-kal.on>#meals>.card{margin:0}
-  #p-kal.on>.card:has(.sum){grid-column:1/-1}
+  #p-kal.on{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  #p-plan.on{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  #p-plan.on>#dayc{grid-column:1;grid-row:span 3}
+  #p-plan.on>#toLog,#p-plan.on>details{grid-column:2}
+  #p-kal.on>.card,#p-kal.on>details{grid-column:1}
+  #p-kal.on>#meals{grid-column:2;grid-row:3/span 5}
+  .pane.on>.today{grid-row:span 2}
+  .pane.on>.date,.pane.on>.sub,.pane.on>.inst,.pane.on>.foot{grid-column:1/-1}
+  .pane.on>.hi+.sub,.pane.on>.date+.hi{margin-top:-10px!important}
   .rows2,.row2{gap:16px}
   .panel{max-width:620px;bottom:50%;transform:translateY(50%);border-radius:22px;max-height:84vh}
   .sheet.on .panel{animation:fadeIn .25s ease}
   .agrid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
 }
-@media(min-width:1280px){.pane.on{grid-template-columns:repeat(3,minmax(0,1fr))}#p-kal.on>#meals{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:1280px){.pane.on{grid-template-columns:repeat(3,minmax(0,1fr))}#p-plan.on{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.sub{color:var(--mut);margin:-8px 0 16px;font-size:15px}
+.date{font-size:12px;font-weight:600;color:var(--mut);text-transform:uppercase;letter-spacing:.07em;margin:0 0 4px}
+.fine{font-size:12px;margin-top:10px}
+.mini{width:auto!important;min-height:34px!important;padding:0 14px!important;font-size:14px!important;border-radius:17px!important;flex:none}
+.today{display:grid;gap:16px}
+.today .mh .link{min-height:32px;font-size:14px}
+.tdy{display:grid;grid-template-columns:minmax(120px,150px) minmax(0,1fr);gap:18px;align-items:center}
+.tring{position:relative}.tring svg{width:100%;height:auto;display:block}
+.tring .c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.tring strong{font-size:24px;font-weight:700;letter-spacing:-.02em;line-height:1.05}.tring .k{font-size:12px}
+.trows{display:grid;gap:12px}
+.trow{display:grid;grid-template-columns:10px minmax(0,1fr);gap:0 10px;align-items:center}
+.trow i{width:10px;height:10px;border-radius:5px;background:var(--c);grid-row:1/3}
+.trow span{font-size:13px;color:var(--mut)}.trow b{font-size:17px;font-weight:600;letter-spacing:-.01em}.trow small{font-size:13px;font-weight:400;color:var(--mut)}
+.qa{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.qa button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px;border-radius:14px;border:1px solid var(--line);background:var(--soft);font-size:14px;font-weight:600;cursor:pointer;color:var(--ink);transition:transform .15s}
+.qa button:active{transform:scale(.96)}.qa svg{width:18px;height:18px;flex:none}
+.g2top{display:flex;align-items:baseline;gap:6px;margin:10px 0 10px;flex-wrap:wrap}
+.g2top strong{font-size:34px;font-weight:700;letter-spacing:-.03em;line-height:1}
+.g2top .to{color:var(--mut);font-size:15px;margin-left:4px}
+.g2top .btn{margin-left:auto;align-self:center}
+.hs{display:grid;gap:12px;width:100%;text-align:left;cursor:pointer;color:var(--ink);font:inherit}
+.hs .mh>.k{font-size:20px;line-height:1}
+.hsg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.hsg>span{display:grid;gap:4px;align-content:start}.hsg b{font-size:22px;font-weight:700;letter-spacing:-.02em;line-height:1.1}.hsg .badge{justify-self:start}
+.inst{display:grid;grid-template-columns:40px minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:12px 12px 12px 14px}
+.inst img{width:40px;height:40px;border-radius:10px;display:block}.inst b{display:block;font-size:15px}.inst small{display:block;font-size:13px;color:var(--mut)}
+details.fold>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;min-height:28px}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary b{display:block;font-size:16px;font-weight:600}
+details.fold>summary small{display:block;font-size:13px;color:var(--mut)}
+details.fold>summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(45deg) translateY(-2px);transition:transform .25s;margin-right:6px;flex:none}
+details.fold[open]>summary::after{transform:rotate(-135deg)}
+details.fold[open]>summary{margin-bottom:6px}
+details.fold{margin-bottom:12px}
+.mrow{padding:12px 0 6px;border-top:1px solid var(--line)}.mrow:nth-child(2){border-top:0}
+.mrow .mh{gap:10px}.mt{flex:1;font-size:15px;font-weight:600}
+.mrow .plus{width:32px;height:32px;font-size:20px}
+.mrow .li{border-top:0;padding:4px 0}.mrow .li:first-of-type{margin-top:4px}
+.sgl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0 4px}
+.sgl>span{font-size:12px;color:var(--mut);width:100%}
+.sgl button{min-height:34px;padding:0 12px;border-radius:17px;border:1px dashed color-mix(in srgb,var(--acc) 55%,var(--line));background:var(--accs);color:var(--ink);font-size:13px;cursor:pointer}
+.sgl button em{font-style:normal;color:var(--mut);margin-left:4px}
+.eqb{display:flex;justify-content:space-between;gap:8px;border:0;background:none;padding:0;cursor:pointer;text-align:left;font-size:14px}
+.eqb .k{color:var(--acc)}
+.kmsg{margin:14px 0 0;font-size:13px;color:var(--mut)}
+.efoot{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding-top:14px;border-top:1px solid var(--line);text-align:center}
+.efoot span{display:block;font-size:12px;color:var(--mut)}.efoot b{font-size:18px;font-weight:700}
+.efoot .ok b{color:var(--ok)}.efoot .wn b{color:var(--warn)}
+.calc .cico{width:36px;height:36px;border-radius:10px;background:var(--accs);color:var(--acc);display:grid;place-items:center;flex:none}
+.calc .opts{display:grid;margin:8px 0 10px}
+.chk{display:flex;align-items:center;gap:10px;min-height:40px;font-size:15px;cursor:pointer}
+.chk input{width:20px;height:20px;accent-color:var(--acc);margin:0;flex:none}
+.calc select{min-height:44px}
+.prb{width:100%;border:0;background:none;cursor:pointer;font:inherit;color:var(--ink);text-align:left;border-top:1px solid var(--line)}
+.prb:first-of-type{border-top:0}.prb b{color:var(--acc)}
+.ist{list-style:none;padding:0;margin:4px 0 14px;display:grid;gap:12px}
+.ist li{display:flex;gap:12px;align-items:center;font-size:15px}
+.ist p{margin:0}
+.ist li>span{flex:none;width:28px;height:28px;border-radius:14px;background:var(--accs);color:var(--acc);font-weight:700;font-size:13px;display:grid;place-items:center}
+#gsheet .panel{max-height:70vh}
+header{padding-top:calc(12px + env(safe-area-inset-top))}
+@media(max-width:380px){.tdy{grid-template-columns:minmax(0,1fr)}.tring{max-width:170px;margin:0 auto}}
 .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:70;background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);border:1px solid var(--glassb);box-shadow:0 8px 24px rgba(15,20,35,.15);color:var(--ink);border-radius:12px;padding:10px 16px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:calc(100% - 32px)}
 .toast.on{opacity:1}
 </style>
