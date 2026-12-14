@@ -636,9 +636,15 @@ function runCard(r,next){const t=new Date(r.starts_at),past=t<new Date(),full=r.
    <div class="rtop"><div class="rdate"><b>${t.getDate()}</b><span>${MON[t.getMonth()]}</span></div><div><h3>${esc(r.title)}</h3><span class="k">${runWhen(t)}${!past&&!r.cancelled?' · '+runIn(t):''}</span></div>
     ${r.cancelled?'<span class="badge b-bad">İptal</span>':`<span class="badge ${lvl}">${esc(r.level)}</span>`}</div>
    <div class="rmeta"><span>${RI.pin}${esc(r.location)}</span>${r.distance_km?`<span>${RI.km}${fmt(r.distance_km,r.distance_km%1?1:0)} km</span>`:''}<span>${RI.ppl}${r.katilimci}${r.capacity?' / '+r.capacity:''} kişi</span></div>
+   ${pplRow(r)}
    ${r.capacity&&!past&&!r.cancelled?`<div class="cap"><u style="width:${Math.min(100,r.katilimci/r.capacity*100)}%"></u></div>`:''}
    ${r.description&&(next||!past)?`<p class="rdesc">${esc(r.description)}</p>`:''}
    ${act?`<div class="ract">${act}</div>`:''}</div>`}
+function face(k){const src=k.ben&&okImg(META.avatar)?META.avatar:okImg(k.foto)?k.foto:null;
+  return `<span class="fc">${src?`<img src="${src}" alt="">`:`<i>${esc(k.ben?initials():(k.ad||'Ü')[0].toLocaleUpperCase('tr-TR'))}</i>`}</span>`}
+function pplRow(r){const K=r.kisiler||[];if(!K.length||r.cancelled)return'';const sh=K.slice().sort((a,b)=>b.ben-a.ben),nm=sh.slice(0,2).map(k=>esc(k.ad)),rest=r.katilimci-nm.length;
+  return `<button class="rppl" data-rp="${r.id}" aria-label="Katılımcıları gör"><span class="stack">${K.slice(0,6).map(face).join('')}${r.katilimci>6?`<span class="fc more">+${r.katilimci-6}</span>`:''}</span><span class="rn">${nm.join(', ')}${rest>0?` ve ${rest} kişi daha`:''}${new Date(r.starts_at)<new Date()?' katıldı':' katılıyor'}</span></button>`}
+function showPpl(r){const K=r.kisiler||[];openG(`Katılımcılar · ${r.katilimci} kişi`,`<div class="plist">${K.map(k=>`<div class="pli">${face(k)}<b>${esc(k.ad)}</b></div>`).join('')}</div>${r.katilimci>K.length?`<p class="k">ve ${r.katilimci-K.length} kişi daha</p>`:''}<p class="k fine">Gizlilik için adlar kısaltılarak gösterilir.</p>`)}
 function renderKulup(){const box=$('#p-kulup');if(!box)return;
   const head=`<p class="hi span">Koşu kulübü</p><p class="sub span">Birlikte koşalım. Kulübün planladığı koşulara buradan katılın.</p>`;
   if(RUNERR==='guest'){box.innerHTML=head+`<div class="card span"><h3>Hesabınızla giriş yapın</h3><p class="k" style="margin:6px 0 12px">Koşu kulübüne katılmak için üye olmanız gerekiyor. Misafir modunda koşular gösterilmez.</p><button class="btn" id="kOut">Giriş yap / Kayıt ol</button></div>`;$('#kOut').onclick=()=>{store.set('dt-mode',null);leave()};return}
@@ -649,8 +655,9 @@ function renderKulup(){const box=$('#p-kulup');if(!box)return;
   box.innerHTML=head+(nx?`<p class="lbl2">Sıradaki koşu</p>${runCard(nx,true)}`:`<div class="card span"><h3>Şu an planlanmış koşu yok</h3><p class="k" style="margin-top:6px">Yeni bir koşu eklendiğinde bildirimlerde göreceksiniz.</p></div>`)+
    (rest.length?`<p class="lbl2">Yaklaşan koşular</p>${rest.map(r=>runCard(r)).join('')}`:'')+
    (past.length?`<details class="card fold span" data-f="rpast"${fo('rpast')}><summary><span><b>Katıldığım koşular</b><small>${past.length} koşu · ${fmt(past.reduce((a,r)=>a+(+r.distance_km||0),0),1)} km</small></span></summary><div style="display:grid;gap:10px;margin-top:6px">${past.map(r=>runCard(r)).join('')}</div></details>`:'')+
-   `<p class="k fine span">${mine?`${mine} koşuya katılıyorsunuz. `:''}Katılımcıların adları diğer üyelere gösterilmez.</p>`;
+   `<p class="k fine span">${mine?`${mine} koşuya katılıyorsunuz. `:''}Katılımcıların adları kısaltılarak gösterilir.</p>`;
   $$('#p-kulup [data-rj]').forEach(b=>b.onclick=()=>runAct(b,'run_join'));
+  $$('#p-kulup [data-rp]').forEach(b=>b.onclick=()=>{const r=RUNS.find(x=>x.id==b.dataset.rp);if(r)showPpl(r)});
   $$('#p-kulup [data-rl]').forEach(b=>b.onclick=()=>runAct(b,'run_leave'));
   $$('#p-kulup [data-rc]').forEach(b=>b.onclick=()=>{const r=RUNS.find(x=>x.id==b.dataset.rc);if(r){sendICS(runICS(r));logA('takvim','Koşuyu takvime ekledi: '+r.title)}});
   $$('#p-kulup [data-ra]').forEach(b=>b.onclick=()=>{const r=RUNS.find(x=>x.id==b.dataset.ra);if(!r)return;const k=iso(new Date(r.starts_at)),km=+r.distance_km,kc=Math.round(kgNow()*km);
