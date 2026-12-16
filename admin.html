@@ -172,7 +172,7 @@ input[type=search],input[type=email],input[type=password],select{min-height:44px
           <div class="bph"><span class="lt">Alıcılar</span><span class="k" id="bCnt">Seçilen yok</span></div>
           <div class="bchips" id="bChips"></div>
           <div class="two"><input type="search" id="bQ" placeholder="Üye ara" aria-label="Alıcı ara (ad veya e-posta)">
-            <select id="bR" aria-label="Üye grubu"><option value="">Tüm üyeler</option><option value="yuksek">Diyabet riski yüksek</option><option value="anketyok">Anketi doldurmamış</option><option value="bugunyok">Bugün kayıt girmemiş</option><option value="pasif7">7 gündür kayıt yok</option></select></div>
+            <select id="bR" aria-label="Üye grubu"><option value="">Tüm üyeler</option><option value="yuksek">Diyabet riski yüksek</option><option value="anketyok">Anketi doldurmamış</option><option value="bugunyok">Bugün kayıt girmemiş</option><option value="pasif7">7 gündür kayıt yok</option><option value="pushvar">Telefon bildirimi açık</option><option value="pushyok">Telefon bildirimi kapalı</option></select></div>
           <div class="bul" id="bList" role="group" aria-label="Üye listesi"></div>
           <div class="two"><button type="button" class="btn sec" id="bAll">Tümünü seç</button><button type="button" class="btn sec" id="bNone">Seçimi temizle</button></div>
         </div>
@@ -244,6 +244,8 @@ input[type=search],input[type=email],input[type=password],select{min-height:44px
 .kform .pchk,.pset .pchk{display:flex!important;align-items:flex-start;gap:10px;font-size:14px;font-weight:400;color:var(--ink);cursor:pointer;padding:6px 0}
 .pchk input{width:18px!important;height:18px;min-height:0!important;margin:2px 0 0;accent-color:var(--acc);flex:none}
 .pban{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 14px;margin:0 0 14px;border-radius:14px;background:var(--bads);color:var(--bad);font-size:14px}.pban .btn{min-height:36px;padding:0 14px;font-size:14px}
+.pb{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:11px;font-size:12px;vertical-align:-4px;background:var(--bads);opacity:.8}.pb.on{background:var(--oks);opacity:1}
+.pst{display:block;width:fit-content;white-space:nowrap;margin-top:6px;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:600;background:var(--soft);color:var(--mut)}.pst.on{background:var(--oks);color:var(--ok)}
 .pset{margin-bottom:12px}
 .pmain{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;margin:-4px -4px 8px;border-radius:14px;background:var(--oks);cursor:pointer}
 .pmain>span{display:grid;gap:2px}.pmain b{font-size:16px}.pmain small{font-size:13px;color:var(--ok);font-weight:600}

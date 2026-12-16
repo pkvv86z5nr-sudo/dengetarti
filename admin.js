@@ -70,7 +70,7 @@ function artJoin(eid){artLeave();if(!sb.channel)return;try{ART=sb.channel('dt-ko
 function artLeave(){clearInterval(ATI);ATYP={};if(ART){try{asend('stop');sb.removeChannel(ART)}catch(e){}ART=null}AOK=false}
 function asend(ev){if(ART&&AOK)try{ART.send({type:'broadcast',event:ev,payload:{id:SID,ad:'Kulüp yöneticisi',adm:true}})}catch(e){}}
 function adrawT(){const el=$('#acTyp');if(!el)return;const L=Object.values(ATYP);el.innerHTML=L.length?`<span class="dots"><i></i><i></i><i></i></span> ${L.length>2?L.length+' kişi':L.slice(0,2).map(x=>`<b>${x.adm?'Yönetici':blurN(x.ad)}</b>`).join(' ve ')} yazıyor…`:''}
-let TPLS=[],TSEL=null,PUSHSET={genel:true,bildirim:true,destek:true,kosu:true},PUSHN=null,PUSHERR='',SUPM=null,SERR='',SSEL=null,SRT=null,SPT=null,PARTNERS=null,PERR='',AEDIT=null,NOTIFS=null,NOTERR='',SEL=new Set(),BOPEN=new Set(),MSGC={},ACH=null,APOLL=null,RUNS=null,PARTS=[],RUNERR='',EDIT=null,USERS=[],LOGS=null,LOGERR='',timer=null,VIEW='u',LMAX=200;
+let PUSHC={},TPLS=[],TSEL=null,PUSHSET={genel:true,bildirim:true,destek:true,kosu:true},PUSHN=null,PUSHERR='',SUPM=null,SERR='',SSEL=null,SRT=null,SPT=null,PARTNERS=null,PERR='',AEDIT=null,NOTIFS=null,NOTERR='',SEL=new Set(),BOPEN=new Set(),MSGC={},ACH=null,APOLL=null,RUNS=null,PARTS=[],RUNERR='',EDIT=null,USERS=[],LOGS=null,LOGERR='',timer=null,VIEW='u',LMAX=200;
 const ACTS={kosu_katil:['Koşuya katıldı','kulup'],kosu_ayril:['Koşudan ayrıldı','kulup'],kosu_olustur:['Koşu oluşturdu','kulup'],kosu_duzenle:['Koşu düzenlendi','kulup'],kayit:['Kayıt oldu','oturum'],acilis:['Uygulamayı açtı','oturum'],yetki:['Yetki değişikliği','profil'],sifre:['Şifresini değiştirdi','oturum'],giris:['Giriş yaptı','oturum'],cikis:['Çıkış yaptı','oturum'],hesap_silindi:['Hesabını sildi','oturum'],
   yemek_ekle:['Yemek ekledi','beslenme'],yemek_sil:['Yemek sildi','beslenme'],su:['Su','beslenme'],menu:['Plan menüsü','beslenme'],
   egz_ekle:['Egzersiz ekledi','egzersiz'],egz_sil:['Egzersiz sildi','egzersiz'],adim:['Adım ekledi','egzersiz'],
@@ -92,7 +92,7 @@ async function load(){
     sb.from('push_subs').select('user_id')]);
   if(!ps.error&&ps.data){const g=k=>(ps.data.find(r=>r.key===k)||{}).value;if(g('push'))PUSHSET={...PUSHSET,...g('push')};TPLS=Array.isArray(g('sablonlar'))?g('sablonlar'):[]}
   tdraw();
-  if(pu.error){PUSHN=null;PUSHERR=/push_subs|relation|schema cache|does not exist/i.test(pu.error.message||'')?'setup':pu.error.message}else{PUSHN=new Set((pu.data||[]).map(x=>x.user_id));PUSHERR=''}
+  if(pu.error){PUSHN=null;PUSHERR=/push_subs|relation|schema cache|does not exist/i.test(pu.error.message||'')?'setup':pu.error.message}else{PUSHN=new Set((pu.data||[]).map(x=>x.user_id));PUSHC={};(pu.data||[]).forEach(x=>PUSHC[x.user_id]=(PUSHC[x.user_id]||0)+1);PUSHERR=''}
   ssetData(sm);
   if(pt.error){PARTNERS=null;PERR=/partners|relation|schema cache|does not exist/i.test(pt.error.message||'')?'setup':pt.error.message}else{PARTNERS=pt.data||[];PERR=''}
   if(nt.error){NOTIFS=null;NOTERR=/notifications|relation|schema cache|does not exist/i.test(nt.error.message||'')?'setup':nt.error.message}else{NOTIFS=nt.data||[];NOTERR=''}
@@ -205,7 +205,7 @@ function list(){
   const S={act:(a,b)=>String(b.last).localeCompare(String(a.last)),new:(a,b)=>String(b.created_at).localeCompare(String(a.created_at)),risk:(a,b)=>(b.d?b.d.fr:-1)-(a.d?a.d.fr:-1),vki:(a,b)=>(b.d?b.d.vki:0)-(a.d?a.d.vki:0)};L.sort(S[so]);
   $('#list').innerHTML=`<div class="uh"><span>Üye</span><span class="hm">Kayıt</span><span>Son aktivite</span><span>VKİ</span><span>Diyabet riski</span><span>Bugün</span><span class="hm">7 gün ort.</span></div>`+
    (L.length?L.map(u=>{const r=u.d?riskLvl(u.d.fr):null,v=u.d?vkiCat(u.d.vki):null,tg=u.d&&!u.d.stop?u.d.hedef:0;
-    return `<button class="ur" data-id="${esc(u.id)}"><span class="who"><span class="av">${avatar(u)}</span><span><b>${esc(u.ad||'İsimsiz')}${u.is_admin?' <span class="badge b-n">admin</span>':''}</b><small>${esc(u.email||'')}</small></span></span>
+    return `<button class="ur" data-id="${esc(u.id)}"><span class="who"><span class="av">${avatar(u)}</span><span><b>${esc(u.ad||'İsimsiz')} ${pushB(u)}${u.is_admin?' <span class="badge b-n">admin</span>':''}</b><small>${esc(u.email||'')}</small></span></span>
      <span class="hm">${dt(u.created_at)}</span><span>${ago(u.last)}</span><span>${u.d?fmt(u.d.vki,1):'–'}</span>
      <span>${r?`<span class="badge ${r[1]}">${r[0]} · ${u.d.fr}</span>`:'<span class="badge b-n">Anket yok</span>'}</span>
      <span>${fmt(u.today)}${tg?` / ${fmt(tg)} kcal<span class="mini"><u style="width:${Math.min(100,u.today/tg*100)}%"></u></span>`:' kcal'}</span>
@@ -218,7 +218,7 @@ function detail(id){const u=USERS.find(x=>x.id===id);if(!u)return;const d=u.d,ro
   const t=u.L[TODAY],items=t?(t.items||[]):[],sum=k=>items.reduce((a,x)=>a+(x[k]||0),0);
   const aile=d?[...(+d.aDiyabet>0?['Diyabet ('+(d.aDiyabet==='5'?'1. derece':'2. derece')+')']:[]),...d.aile.map(a=>AILE[a])]:[];
   const myRuns=(RUNS||[]).filter(r=>PARTS.some(p=>p.event_id===r.id&&p.user_id===u.id));
-  $('#dpanel').innerHTML=`<div class="dh"><button class="av big" id="dAv" aria-label="Fotoğrafı büyüt">${avatar(u)}</button><div><h2>${esc(u.ad||'İsimsiz')}</h2><span class="k">${esc(u.email||'')}</span><span class="badge b-n" style="margin-top:6px;font-family:ui-monospace,monospace;letter-spacing:.06em">${memberCode(u.id)}</span></div><button class="x" id="dx" aria-label="Kapat">✕</button></div>
+  $('#dpanel').innerHTML=`<div class="dh"><button class="av big" id="dAv" aria-label="Fotoğrafı büyüt">${avatar(u)}</button><div><h2>${esc(u.ad||'İsimsiz')}</h2><span class="k">${esc(u.email||'')}</span><span class="badge b-n" style="margin-top:6px;font-family:ui-monospace,monospace;letter-spacing:.06em">${memberCode(u.id)}</span>${PUSHERR||!PUSHN?'':pushOn(u)?`<span class="pst on">📲 Bildirim açık${PUSHC[u.id]>1?` · ${PUSHC[u.id]} cihaz`:''}</span>`:`<span class="pst" title="Üye, ana ekrandaki uygulamadan Profil → Telefon bildirimleri → Aç demeli">📵 Bildirim kapalı</span>`}</div><button class="x" id="dx" aria-label="Kapat">✕</button></div>
   <div class="card" id="dN">${dnotes(u)}</div>
   <div class="card"><h3>Vücut ve risk</h3>${d?row('Yaş / cinsiyet',`${d.yas} · ${d.cins==='e'?'Erkek':'Kadın'}`)+row('Boy / kilo',`${fmt(d.boy)} cm · ${fmt(d.kilo,1)} kg`)+row('VKİ',`${fmt(d.vki,1)} · ${vkiCat(d.vki)[0]}`)+row('Bel / boy oranı',d.whtr?fmt(d.whtr,2):'–')+row('FINDRISC',`${d.fr} · ${riskLvl(d.fr)[0]}`)+row('Günlük hedef',d.stop?'Uzmana yönlendirildi':fmt(d.hedef)+' kcal')+row('Kilo hedefi',`${fmt(d.kilo,1)} → ${fmt(d.hk,1)} kg · ${d.amac}`)+row('Egzersiz hedefi',fmt(d.exGoal)+' kcal/gün')+(d.hafta?row('Tahmini süre',d.hafta+' hafta ('+d.bitis+')'):''):'<p class="k">Anket doldurulmamış.</p>'}</div>
   <div class="card"><h3>Öykü ve tercihler</h3>${row('Ailede',aile.length?esc(aile.join(', ')):'Belirtilmedi')}${d?row('Tansiyon ilacı',d.tansiyon==='1'?'Evet':'Hayır')+row('Daha önce yüksek şeker',d.seker==='1'?'Evet':'Hayır')+row('Tercih',d.ter.length?d.ter.map(x=>TER[x]).join(', '):'Yok')+row('Alerji / intolerans',(d.alj||[]).length?d.alj.map(x=>ALJ[x]||x).join(', '):'Yok')+row('Sevmedikleri',esc([...(d.sev||[]).map(x=>SEV[x]||x),...(d.sevx?[d.sevx]:[])].join(', ')||'Belirtilmedi'))+row('Uygunluk',d.uyg.length?'Uzmana yönlendirilecek durum var':'Uygun'):''}</div>
@@ -260,7 +260,8 @@ function pset(){const box=$('#pSet');if(!box)return;const on=PUSHSET.genel!==fal
   $$('[data-ps]').forEach(c=>{c.checked=c.dataset.ps==='genel'?on:!!PUSHSET[c.dataset.ps];c.disabled=!!PUSHERR||(c.dataset.ps!=='genel'&&!on)});
   box.classList.toggle('off',!on);$('#pBan').hidden=on||!!PUSHERR;$('#pMs').textContent=on?'Açık · üyelerin telefonuna gidiyor':'Kapalı · hiçbir üyenin telefonuna gönderilmiyor';
   $('#bPush').checked=on&&!!PUSHSET.bildirim;$('#bPush').disabled=!on;$('#bPushL').classList.toggle('dis',!on);$('#bPushK').textContent=on?'(bildirimleri açmış üyelere)':'(telefon bildirimleri kapalı)';
-  $('#pNote').innerHTML=PUSHERR==='setup'?'Telefon bildirimleri için Supabase\'de <b>supabase/010_push.sql</b> dosyasını çalıştırın.':PUSHERR?esc(PUSHERR):`Şu an <b>${PUSHN?PUSHN.size:0}</b> üye telefon bildirimlerini açmış.`}
+  $('#pNote').innerHTML=PUSHERR==='setup'?'Telefon bildirimleri için Supabase\'de <b>supabase/010_push.sql</b> dosyasını çalıştırın.':PUSHERR?esc(PUSHERR):`Şu an <b>${PUSHN?PUSHN.size:0}</b> / ${USERS.length} üye telefon bildirimlerini açmış. <button type="button" class="tsv" id="pWho">Açmayanları göster</button>`;
+  const pw=$('#pWho');if(pw)pw.onclick=()=>{$('#bR').value='pushyok';bpick();const l=$('#bList');if(l)l.scrollIntoView({behavior:'smooth',block:'center'})}}
 $$('[data-ps]').forEach(c=>c.onchange=async()=>{
   if(c.dataset.ps==='genel'&&!c.checked&&!confirm('Tüm telefon bildirimleri durdurulsun mu?\n\nDuyurular, destek yanıtları ve koşu haberleri hiçbir üyenin telefonuna gitmez. Uygulamadaki zil bildirimleri çalışmaya devam eder. İstediğiniz an yeniden açabilirsiniz.')){c.checked=true;return}
   PUSHSET={...PUSHSET,[c.dataset.ps]:c.checked};
@@ -272,13 +273,17 @@ const nname=id=>{const u=USERS.find(x=>x.id===id);return u?(u.ad||u.email||'İsi
 const SBTN='min-height:36px;padding:0 12px;font-size:14px';
 function bmsg(t,c){$('#bM').innerHTML=t?`<div class="gmsg ${c||''}">${esc(t)}</div>`:''}
 async function nsend(uids,title,body){const {data,error}=await sb.rpc('notify_send',{uids,baslik:title,mesaj:body});if(error)throw error;return data||0}
-const BGRP={yuksek:u=>u.d&&u.d.fr>=15,anketyok:u=>!u.d,bugunyok:u=>!(u.L[TODAY]&&(u.L[TODAY].items||[]).length),pasif7:u=>u.act7===0};
+/* telefon bildirimi durumu işareti */
+const pushOn=u=>!!(PUSHN&&PUSHN.has(u.id));
+function pushB(u){if(PUSHERR||!PUSHN)return'';const n=PUSHC[u.id]||0;
+  return n?`<span class="pb on" title="Telefon bildirimi açık · ${n} cihaz" aria-label="Telefon bildirimi açık">📲</span>`:`<span class="pb" title="Telefon bildirimi kapalı" aria-label="Telefon bildirimi kapalı">📵</span>`}
+const BGRP={pushyok:u=>!pushOn(u),pushvar:u=>pushOn(u),yuksek:u=>u.d&&u.d.fr>=15,anketyok:u=>!u.d,bugunyok:u=>!(u.L[TODAY]&&(u.L[TODAY].items||[]).length),pasif7:u=>u.act7===0};
 function bfilter(){const q=$('#bQ').value.trim().toLocaleLowerCase('tr-TR'),g=BGRP[$('#bR').value];
   return USERS.filter(u=>(!g||g(u))&&(!q||(u.ad||'').toLocaleLowerCase('tr-TR').includes(q)||(u.email||'').toLowerCase().includes(q)))
     .sort((a,b)=>(a.ad||a.email||'').localeCompare(b.ad||b.email||'','tr'))}
 function bpick(){[...SEL].forEach(id=>{if(!USERS.some(u=>u.id===id))SEL.delete(id)});
   const box=$('#bList'),st=box.scrollTop,L=bfilter();
-  box.innerHTML=L.length?L.map(u=>{const r=u.d?riskLvl(u.d.fr):null;return `<label class="bu"><input type="checkbox" data-bu="${esc(u.id)}"${SEL.has(u.id)?' checked':''}><span class="av">${avatar(u)}</span><span><b>${esc(u.ad||'İsimsiz')}</b><small>${esc(u.email||'')}</small></span>${r?`<span class="badge ${r[1]}">${r[0]}</span>`:'<span class="badge b-n">Anket yok</span>'}</label>`}).join(''):'<p class="empty">Bu aramaya uyan üye yok.</p>';
+  box.innerHTML=L.length?L.map(u=>{const r=u.d?riskLvl(u.d.fr):null;return `<label class="bu"><input type="checkbox" data-bu="${esc(u.id)}"${SEL.has(u.id)?' checked':''}><span class="av">${avatar(u)}</span><span><b>${esc(u.ad||'İsimsiz')} ${pushB(u)}</b><small>${esc(u.email||'')}</small></span>${r?`<span class="badge ${r[1]}">${r[0]}</span>`:'<span class="badge b-n">Anket yok</span>'}</label>`}).join(''):'<p class="empty">Bu aramaya uyan üye yok.</p>';
   box.scrollTop=st;
   $$('#bList [data-bu]').forEach(c=>c.onchange=()=>{c.checked?SEL.add(c.dataset.bu):SEL.delete(c.dataset.bu);bchips()});
   bchips()}
