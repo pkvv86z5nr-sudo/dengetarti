@@ -393,14 +393,15 @@ $('#sq').addEventListener('input',slist);
 async function sopen(uid){SSEL=uid;if(VIEW!=='s'){$$('.seg button').forEach(x=>{if(x.dataset.v==='s')x.click()})}slist();
   const un=(SUPM||[]).some(m=>m.user_id===uid&&!m.from_admin&&!m.read_at);
   if(un){await sb.rpc('support_read',{uid});(SUPM||[]).forEach(m=>{if(m.user_id===uid&&!m.from_admin&&!m.read_at)m.read_at=new Date().toISOString()});stab();slist()}
-  const t=$('#sIn');if(t)t.focus()}
+  const c=$('#sConv');if(c&&innerWidth<900)c.scrollIntoView({behavior:'smooth',block:'start'});
+  const t=$('#sIn');if(t&&innerWidth>=900)t.focus()}
 function sconv(){const box=$('#sConv'),uid=SSEL,u=USERS.find(x=>x.id===uid)||{ad:'Silinmiş üye'},M=(SUPM||[]).filter(m=>m.user_id===uid);
   const old=$('#sBody'),near=!old||old.scrollHeight-old.scrollTop-old.clientHeight<80,draft=$('#sIn')?$('#sIn').value:'';
   let out='',pd='';M.forEach(m=>{const t=new Date(m.created_at),dk=iso(t);if(dk!==pd){out+=`<span class="sday">${esc(dayH(m.created_at))}</span>`;pd=dk}
     out+=`<div class="sm${m.from_admin?' adm':''}"><div class="bb">${esc(m.body)}</div><time>${tm(m.created_at)}${m.from_admin?(m.read_at?' · görüldü':''):''}</time></div>`});
   box.innerHTML=`<div class="sch"><button class="av" data-uid="${esc(uid)}" style="border:0;cursor:pointer">${avatar(u)}</button><div style="min-width:0"><b>${esc(u.ad||'İsimsiz')}</b><div class="k">${esc(u.email||'')}${u.id?' · '+memberCode(u.id):''}</div></div></div>
     <div class="sbody" id="sBody">${out||'<p class="empty">Mesaj yok.</p>'}</div>
-    <form class="sform" id="sForm"><textarea id="sIn" rows="1" maxlength="1000" placeholder="${esc((u.ad||'Üye').split(' ')[0])} için yanıt yazın (Enter gönderir)"></textarea><button class="btn" type="submit">Gönder</button></form>`;
+    <form class="sform" id="sForm"><textarea id="sIn" rows="1" maxlength="1000" placeholder="${esc((u.ad||'Üye').split(' ')[0])} için yanıt yazın" title="Enter gönderir, Shift+Enter yeni satır"></textarea><button class="btn" type="submit">Gönder</button></form>`;
   $('#sIn').value=draft;const b=$('#sBody');if(near)b.scrollTop=b.scrollHeight;
   const hb=box.querySelector('[data-uid]');if(hb&&USERS.find(x=>x.id===uid))hb.onclick=()=>detail(uid);
   $('#sIn').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('#sForm').requestSubmit()}});
