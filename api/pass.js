@@ -4,7 +4,9 @@
 // 2) GET /api/pass?p=...&s=...
 //    Bağlantıyı doğrular, kartı imzalayıp application/vnd.apple.pkpass olarak döndürür (iPhone "Ekle" ekranını açar).
 // Kart yalnızca ad, üye kodu ve üyelik tarihini taşır; sağlık verisi konmaz.
-// Gerekli Vercel ortam değişkenleri (README → Apple Wallet): PASS_TYPE_ID, APPLE_TEAM_ID, PASS_CERT_PEM, PASS_KEY_PEM, WWDR_CERT_PEM
+// İki çalışma biçimi (README → Apple Wallet):
+//  a) WalletWallet servisi: Vercel'de yalnızca WALLETWALLET_API_KEY (Apple Developer hesabı gerekmez; kartı servis imzalar)
+//  b) Kendi Apple sertifikanız: PASS_TYPE_ID, APPLE_TEAM_ID, PASS_CERT_PEM, PASS_KEY_PEM, WWDR_CERT_PEM (ikisi de varsa bu kullanılır)
 // İsteğe bağlı: PASS_KEY_PASSPHRASE, SUPABASE_URL, SUPABASE_ANON_KEY (yoksa config.js'teki herkese açık değerler kullanılır)
 const crypto = require('crypto');
 const ASSETS = require('./_pass-assets');
@@ -17,9 +19,12 @@ function cfg() {
   return { type: process.env.PASS_TYPE_ID, team: process.env.APPLE_TEAM_ID, cert: pem(process.env.PASS_CERT_PEM), key: pem(process.env.PASS_KEY_PEM),
     pass: process.env.PASS_KEY_PASSPHRASE || '', wwdr: pem(process.env.WWDR_CERT_PEM) };
 }
-const ready = c => !!(c.type && c.team && c.cert && c.key && c.wwdr);
+const own = c => !!(c.type && c.team && c.cert && c.key && c.wwdr);
+const WW_KEY = () => String(process.env.WALLETWALLET_API_KEY || '').trim();
+const ready = c => own(c) || !!WW_KEY();
+const linkKey = c => own(c) ? c.key : WW_KEY();
 const memberCode = id => 'DT-' + String(id).replace(/-/g, '').slice(0, 8).toUpperCase();
-const hmac = (c, s) => crypto.createHmac('sha256', crypto.createHash('sha256').update('dt-pass|' + c.key).digest()).update(s).digest('base64url');
+const hmac = (c, s) => crypto.createHmac('sha256', crypto.createHash('sha256').update('dt-pass|' + linkKey(c)).digest()).update(s).digest('base64url');
 
 function json(res, code, obj) { res.statusCode = code; res.setHeader('Content-Type', 'application/json; charset=utf-8'); res.setHeader('Cache-Control', 'no-store'); res.end(JSON.stringify(obj)); }
 
@@ -42,7 +47,40 @@ function zip(files) {
   return Buffer.concat([...loc, cd, e]);
 }
 
-/* --- kart --- */
+/* --- WalletWallet servisiyle kart --- */
+async function wwPass(m) {
+  const kod = memberCode(m.u);
+  const r = await fetch('https://api.walletwallet.dev/api/passes?format=binary', {
+    method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + WW_KEY() },
+    body: JSON.stringify({
+      logoText: 'DengeTartı', organizationName: 'DengeTartı', description: 'DengeTartı üye kartı', colorPreset: 'blue', sharingProhibited: true,
+      primaryFields: [{ label: 'ÜYE', value: m.ad }],
+      secondaryFields: [{ label: 'ÜYE KODU', value: kod }, { label: 'ÜYELİK', value: m.since }],
+      backFields: [
+        { label: 'Nasıl kullanılır', value: 'Kulüp koşularına ve etkinliklere gelirken bu kartı açıp kodu görevliye gösterin.' },
+        { label: 'Uygulama', value: 'https://dengetarti.vercel.app' },
+        { label: 'Hakkında', value: 'DengeTartı bir öğrenci araştırma projesidir.' }],
+      barcodeValue: kod, barcodeFormat: 'QR', barcodeAltText: kod
+    })
+  });
+  const ct = r.headers.get('content-type') || '';
+  if (!r.ok) {
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 429) throw new Error('Bu ayki kart hakkı doldu' + (j.resetDate ? ' (' + j.resetDate + ' tarihinde yenilenir)' : ''));
+    if (r.status === 401) throw new Error('WalletWallet anahtarı geçersiz; Vercel\'deki WALLETWALLET_API_KEY değerini kontrol edin');
+    throw new Error(j.error || j.message || ('WalletWallet hatası ' + r.status));
+  }
+  if (/json/i.test(ct)) {
+    const j = await r.json();
+    if (typeof j.applePass === 'string' && /^https:\/\//.test(j.applePass)) return { url: j.applePass };
+    if (typeof j.applePass === 'string' && j.applePass.length > 100) return { buf: Buffer.from(j.applePass.replace(/^data:[^,]+,/, ''), 'base64') };
+    if (typeof j.shareUrl === 'string' && /^https:\/\//.test(j.shareUrl)) return { url: j.shareUrl };
+    throw new Error('WalletWallet beklenmeyen yanıt verdi');
+  }
+  return { buf: Buffer.from(await r.arrayBuffer()) };
+}
+
+/* --- kart (kendi sertifikamızla) --- */
 function buildPass(c, m) {
   const forge = require('node-forge');
   const kod = memberCode(m.u);
@@ -101,7 +139,9 @@ module.exports = async (req, res) => {
       let m = null;
       if (s.length === want.length && crypto.timingSafeEqual(Buffer.from(s), Buffer.from(want))) { try { m = JSON.parse(Buffer.from(p, 'base64url').toString('utf8')); } catch (e) { m = null; } }
       if (!m || !m.u || !(m.exp > Date.now())) { res.statusCode = 403; res.setHeader('Content-Type', 'text/plain; charset=utf-8'); return res.end('Bağlantının süresi doldu. Uygulamadan tekrar "Apple Wallet\'a Ekle"ye dokunun.'); }
-      const buf = buildPass(c, m);
+      let buf;
+      if (own(c)) buf = buildPass(c, m);
+      else { const o = await wwPass(m); if (o.url) { res.statusCode = 302; res.setHeader('Location', o.url); res.setHeader('Cache-Control', 'no-store'); return res.end(); } buf = o.buf; }
       res.statusCode = 200;
       res.setHeader('Content-Type', 'application/vnd.apple.pkpass');
       res.setHeader('Content-Disposition', 'attachment; filename="dengetarti-uye-karti.pkpass"');
@@ -110,6 +150,8 @@ module.exports = async (req, res) => {
     }
     res.statusCode = 405; res.setHeader('Allow', 'GET, POST'); res.end();
   } catch (e) {
+    if (req.method === 'GET') { res.statusCode = 502; res.setHeader('Content-Type', 'text/html; charset=utf-8'); const t = String(e && e.message || e).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+      return res.end('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="font:16px system-ui;padding:24px"><h2>Kart oluşturulamadı</h2><p>' + t + '</p><p><a href="/">Uygulamaya dön</a></p>'); }
     return json(res, 500, { hata: 'Kart oluşturulamadı: ' + (e && e.message || e) });
   }
 };
