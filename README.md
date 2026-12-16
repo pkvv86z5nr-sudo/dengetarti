@@ -111,7 +111,14 @@ Supabase SQL Editor'de `supabase/004_kosu_kulubu.sql` dosyasını çalıştırı
 
 Her üyenin `DT-XXXXXXXX` biçiminde bir üye kodu vardır (hesap kimliğinden türetilir, değişmez). Uygulamada **Profil → Üye kartı** ya da **Kulüp → Üye kartım** ekranında ad, üye kodu, üyelik tarihi ve QR kod gösterilir; üye koşuya gelirken bunu görevliye gösterir. Admin panelinde üye listesinde kodla arama yapılabilir, üye ayrıntısında kod görünür. Kartta sağlık verisi yoktur.
 
-**Apple Wallet'a Ekle** düğmesi kartı `.pkpass` olarak üretir (`api/pass.js`). Apple kartların imzalanmasını şart koştuğu için bir kerelik kurulum gerekir; kurulum yapılmadan düğme "çok yakında" der, ekrandaki kart yine kullanılır.
+**Apple Wallet'a Ekle** düğmesi kartı `.pkpass` olarak üretir (`api/pass.js`). Apple kartların imzalanmasını şart koştuğu için iki yoldan biri kurulmalıdır; kurulum yapılmadan düğme "çok yakında" der, ekrandaki kart yine kullanılır.
+
+**Kolay yol: WalletWallet servisi (Apple Developer hesabı gerekmez).** Kartı servis kendi sertifikasıyla imzalar; ücretsiz planda ayda 1.000 kart oluşturulabilir (düğmeye her basış bir kart sayılır). Kart mavi hazır renkle çıkar; üyenin adı ve kodu servise gönderilir.
+1. walletwallet.dev'den API anahtarı alın (`ww_live_…`).
+2. Vercel → proje → **Settings → Environment Variables** → Name: `WALLETWALLET_API_KEY`, Value: anahtarınız → Save.
+3. **Deployments → en üstteki yayın → ⋯ → Redeploy**.
+
+**Kendi sertifikanızla (DengeTartı adıyla, veri üçüncü tarafa gitmez).** İkisi birden kuruluysa bu kullanılır.
 
 1. [Apple Developer Program](https://developer.apple.com/programs/) üyeliği gerekir (yıllık ücretli).
 2. developer.apple.com → **Certificates, IDs & Profiles → Identifiers → +** → **Pass Type IDs** → ör. `pass.com.dengetarti.uye`.
