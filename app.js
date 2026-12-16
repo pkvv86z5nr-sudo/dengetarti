@@ -871,14 +871,31 @@ function qrSVG(t){if(typeof qrcode!=='function')return'';const q=qrcode(0,'M');q
 function openCard(){
   if(MODE!=='cloud'||!UID){openG('Üye kartı',`<p>Üye kartı hesabınıza bağlıdır. Misafir modunda kart oluşturulamaz.</p><button class="btn" id="mcOut" style="width:100%;margin-top:12px">Giriş yap / Kayıt ol</button>`);$('#mcOut').onclick=()=>{closeG();store.set('dt-mode',null);leave()};return}
   const k=memberCode(UID),since=META.created?new Date(META.created).toLocaleDateString('tr-TR',{month:'long',year:'numeric'}):'–',apple=isIOS()||/Macintosh/.test(navigator.userAgent);
-  openG('Üye kartı',`<div class="mcard"><div class="mch"><span class="mcl">${LOGOW}</span><b>DengeTartı</b><em>ÜYE KARTI</em></div>
+  openG('Üye kartı',`<div class="mcard" id="mcard"><span class="mholo" aria-hidden="true"></span><div class="mch"><span class="mcl">${LOGOW}</span><b>DengeTartı</b><em>ÜYE KARTI</em></div>
     <div><small>ÜYE</small><b class="mcn">${esc(NAME||EMAIL||'Üye')}</b></div>
     <div class="mcr"><span><small>ÜYE KODU</small><b>${k}</b></span><span><small>ÜYELİK</small><b>${esc(since)}</b></span></div>
     <div class="mcq">${qrSVG(k)}<span>${k}</span></div></div>
-   <p class="k" style="text-align:center;margin:12px 0 0">Kulüp koşularına ve etkinliklere gelirken bu kodu görevliye gösterin.</p>
+   <p class="mtip" id="mTip">Hologramı görmek için telefonu hafifçe eğin ya da kartın üzerinde parmağınızı gezdirin</p>
+   <p class="k" style="text-align:center;margin:10px 0 0">Kulüp koşularına ve etkinliklere gelirken bu kodu görevliye gösterin.</p>
    <button class="awb" id="awAdd">${WALI}<span>Apple Wallet'a Ekle</span></button>
    <p class="k" id="awM" style="text-align:center;margin:8px 0 0">${apple?'Kart iPhone\'unuzun Cüzdan uygulamasına eklenir; kilit ekranından tek dokunuşla açılır.':'Apple Wallet iPhone ve Mac\'te çalışır. Android\'de kartı buradan gösterebilir ya da ekran görüntüsünü alabilirsiniz.'}</p>`);
-  $('#awAdd').onclick=addWallet}
+  $('#awAdd').onclick=addWallet;holo($('#mcard'))}
+/* hologram: eğim (jiroskop), dokunma/fare ya da kendiliğinden yavaş parıltı */
+function holo(el){if(!el)return;const red=matchMedia('(prefers-reduced-motion: reduce)').matches;let last=0,raf=0,gy=false;
+  const set=(x,y)=>{x=Math.min(1,Math.max(0,x));y=Math.min(1,Math.max(0,y));el.style.setProperty('--mx',x.toFixed(3));el.style.setProperty('--my',y.toFixed(3));
+    if(!red){el.style.setProperty('--ry',((x-.5)*16).toFixed(2)+'deg');el.style.setProperty('--rx',((.5-y)*12).toFixed(2)+'deg')}};
+  const pt=e=>{const r=el.getBoundingClientRect();last=Date.now();set((e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height)};
+  el.addEventListener('pointermove',pt);el.addEventListener('pointerdown',pt);
+  el.addEventListener('pointerleave',()=>{last=Date.now()-1500;if(!red){el.style.setProperty('--rx','0deg');el.style.setProperty('--ry','0deg')}});
+  const ori=e=>{if(e.gamma==null)return;gy=true;last=Date.now();set(.5+e.gamma/50,.5+(e.beta-45)/60)};
+  const listen=()=>addEventListener('deviceorientation',ori);
+  const D=window.DeviceOrientationEvent;
+  if(D&&typeof D.requestPermission==='function'){el.addEventListener('click',()=>{if(gy)return;D.requestPermission().then(r=>{if(r==='granted'){listen();const t=$('#mTip');if(t)t.textContent='Telefonu eğdikçe hologram hareket eder'}}).catch(()=>{})},{once:true})}
+  else if(D)listen();
+  const loop=t=>{if(!el.isConnected||!$('#gsheet').classList.contains('on')){removeEventListener('deviceorientation',ori);return}
+    if(Date.now()-last>2000){const x=.5+.38*Math.sin(t/1700),y=.35+.22*Math.cos(t/2300);el.style.setProperty('--mx',x.toFixed(3));el.style.setProperty('--my',y.toFixed(3))}
+    raf=requestAnimationFrame(loop)};
+  if(!red)raf=requestAnimationFrame(loop)}
 async function addWallet(){const b=$('#awAdd'),m=$('#awM');b.disabled=true;m.className='k';m.textContent='Kart hazırlanıyor…';
   try{const {data}=await sb.auth.getSession(),tok=data&&data.session&&data.session.access_token;if(!tok)throw new Error('Oturumunuz kapanmış; yeniden giriş yapın.');
     const r=await fetch('/api/pass',{method:'POST',headers:{Authorization:'Bearer '+tok}});

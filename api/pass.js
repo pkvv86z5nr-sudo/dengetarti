@@ -53,7 +53,7 @@ async function wwPass(m) {
   const r = await fetch('https://api.walletwallet.dev/api/passes?format=binary', {
     method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + WW_KEY() },
     body: JSON.stringify({
-      logoText: 'DengeTartı', organizationName: 'DengeTartı', description: 'DengeTartı üye kartı', colorPreset: 'blue', sharingProhibited: true,
+      logoText: 'DengeTartı', organizationName: 'DengeTartı', description: 'DengeTartı üye kartı', colorPreset: 'dark', sharingProhibited: true,
       primaryFields: [{ label: 'ÜYE', value: m.ad }],
       secondaryFields: [{ label: 'ÜYE KODU', value: kod }, { label: 'ÜYELİK', value: m.since }],
       backFields: [
@@ -87,7 +87,7 @@ function buildPass(c, m) {
   const pass = {
     formatVersion: 1, passTypeIdentifier: c.type, teamIdentifier: c.team, serialNumber: m.u,
     organizationName: 'DengeTartı', description: 'DengeTartı üye kartı', logoText: 'DengeTartı',
-    foregroundColor: 'rgb(255, 255, 255)', labelColor: 'rgb(214, 226, 255)', backgroundColor: 'rgb(59, 108, 246)',
+    foregroundColor: 'rgb(255, 255, 255)', labelColor: 'rgb(185, 196, 255)', backgroundColor: 'rgb(16, 23, 65)',
     generic: {
       primaryFields: [{ key: 'ad', label: 'ÜYE', value: m.ad }],
       secondaryFields: [{ key: 'kod', label: 'ÜYE KODU', value: kod }, { key: 'uyelik', label: 'ÜYELİK', value: m.since }],
