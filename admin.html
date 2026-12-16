@@ -86,7 +86,7 @@ input[type=search],input[type=email],input[type=password],select{min-height:44px
 </style>
 <section id="dash" hidden>
   <div class="top"><div><h1 id="vT">Üye takibi</h1><p class="k" id="sub"></p></div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><div class="seg" role="tablist"><button data-v="u" aria-pressed="true">Üyeler</button><button data-v="l" aria-pressed="false">Etkinlik akışı</button><button data-v="k" aria-pressed="false">Koşu kulübü</button><button data-v="b" aria-pressed="false">Bildirimler</button></div><button class="btn sec" id="csv">CSV indir</button></div></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><div class="seg" role="tablist"><button data-v="u" aria-pressed="true">Üyeler</button><button data-v="l" aria-pressed="false">Etkinlik akışı</button><button data-v="k" aria-pressed="false">Koşu kulübü</button><button data-v="b" aria-pressed="false">Bildirimler</button><button data-v="a" aria-pressed="false">Avantajlar</button></div><button class="btn sec" id="csv">CSV indir</button></div></div>
   <div id="vU">
   <div class="kpis" id="kpis"></div>
   <div class="charts">
@@ -170,6 +170,25 @@ input[type=search],input[type=email],input[type=password],select{min-height:44px
         <p class="k" style="margin:0">Bildirim, üyenin uygulamasındaki zil simgesine düşer; uygulama açıksa anında görünür. Okunup okunmadığını gönderilenler listesinde görürsünüz.</p>
       </form>
       <div><div class="kpis lk" id="bk"></div><div id="bH"></div></div>
+    </div>
+  </div>
+  <div id="vA" hidden>
+    <div class="kgrid">
+      <form class="card kform" id="aF" novalidate>
+        <h3 id="aFT">Yeni anlaşmalı yer</h3>
+        <label>İşletme adı<input id="aName" maxlength="80" placeholder="ör. Moda Spor Salonu"></label>
+        <div class="two"><label>İndirim<input id="aDisc" maxlength="60" placeholder="ör. %15 indirim"></label>
+          <label>Kategori<select id="aCat"><option>Spor</option><option>Sağlıklı yemek</option><option>Kafe</option><option>Sağlık</option><option>Mağaza</option><option>Diğer</option></select></label></div>
+        <label>Adres <span class="k">(isteğe bağlı)</span><input id="aAddr" maxlength="160" placeholder="ör. Moda Cd. No: 12, Kadıköy"></label>
+        <label>Harita bağlantısı <span class="k">(isteğe bağlı)</span><input id="aMap" type="url" placeholder="https://maps.google.com/…"></label>
+        <label>Koşullar / not <span class="k">(isteğe bağlı)</span><textarea id="aNote" maxlength="300" rows="3" placeholder="ör. Hafta içi geçerli, kampanyalarla birleşmez"></textarea></label>
+        <div class="two"><label>Sıra <span class="k">(küçük önce)</span><input id="aSort" type="number" min="0" max="999" value="0"></label>
+          <label style="align-content:end"><span style="display:flex;align-items:center;gap:8px;min-height:44px;color:var(--ink);font-weight:500"><input id="aAct" type="checkbox" checked style="width:20px;min-height:0;height:20px;accent-color:var(--acc)"> Yayında</span></label></div>
+        <div id="aM"></div>
+        <div class="two"><button class="btn" type="submit" id="aSave">Ekle</button><button class="btn sec" type="button" id="aCancel" hidden>Vazgeç</button></div>
+        <p class="k" style="margin:0">Liste herkese açık <a href="avantajlar" target="_blank">/avantajlar</a> sayfasında görünür; Wallet kartındaki "Üyelik avantajları" düğmesi oraya gider.</p>
+      </form>
+      <div><div class="kpis lk" id="ak"></div><div id="aL"></div></div>
     </div>
   </div>
 </section>

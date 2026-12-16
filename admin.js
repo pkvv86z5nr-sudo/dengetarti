@@ -70,7 +70,7 @@ function artJoin(eid){artLeave();if(!sb.channel)return;try{ART=sb.channel('dt-ko
 function artLeave(){clearInterval(ATI);ATYP={};if(ART){try{asend('stop');sb.removeChannel(ART)}catch(e){}ART=null}AOK=false}
 function asend(ev){if(ART&&AOK)try{ART.send({type:'broadcast',event:ev,payload:{id:SID,ad:'Kulüp yöneticisi',adm:true}})}catch(e){}}
 function adrawT(){const el=$('#acTyp');if(!el)return;const L=Object.values(ATYP);el.innerHTML=L.length?`<span class="dots"><i></i><i></i><i></i></span> ${L.length>2?L.length+' kişi':L.slice(0,2).map(x=>`<b>${x.adm?'Yönetici':blurN(x.ad)}</b>`).join(' ve ')} yazıyor…`:''}
-let NOTIFS=null,NOTERR='',SEL=new Set(),BOPEN=new Set(),MSGC={},ACH=null,APOLL=null,RUNS=null,PARTS=[],RUNERR='',EDIT=null,USERS=[],LOGS=null,LOGERR='',timer=null,VIEW='u',LMAX=200;
+let PARTNERS=null,PERR='',AEDIT=null,NOTIFS=null,NOTERR='',SEL=new Set(),BOPEN=new Set(),MSGC={},ACH=null,APOLL=null,RUNS=null,PARTS=[],RUNERR='',EDIT=null,USERS=[],LOGS=null,LOGERR='',timer=null,VIEW='u',LMAX=200;
 const ACTS={kosu_katil:['Koşuya katıldı','kulup'],kosu_ayril:['Koşudan ayrıldı','kulup'],kosu_olustur:['Koşu oluşturdu','kulup'],kosu_duzenle:['Koşu düzenlendi','kulup'],kayit:['Kayıt oldu','oturum'],acilis:['Uygulamayı açtı','oturum'],yetki:['Yetki değişikliği','profil'],giris:['Giriş yaptı','oturum'],cikis:['Çıkış yaptı','oturum'],hesap_silindi:['Hesabını sildi','oturum'],
   yemek_ekle:['Yemek ekledi','beslenme'],yemek_sil:['Yemek sildi','beslenme'],su:['Su','beslenme'],menu:['Plan menüsü','beslenme'],
   egz_ekle:['Egzersiz ekledi','egzersiz'],egz_sil:['Egzersiz sildi','egzersiz'],adim:['Adım ekledi','egzersiz'],
@@ -78,14 +78,16 @@ const ACTS={kosu_katil:['Koşuya katıldı','kulup'],kosu_ayril:['Koşudan ayrı
 const GCOL={kulup:'#fa2d5a',oturum:'var(--acc)',beslenme:'var(--f)',egzersiz:'#fa2d5a',vucut:'var(--ok)',profil:'var(--mut)'};
 async function load(){
   const since=dayAgo(30);
-  const [pr,lg,al,re,rp,rm,nt]=await Promise.all([
+  const [pr,lg,al,re,rp,rm,nt,pt]=await Promise.all([
     sb.from('profiles').select('id,ad,email,avatar,form,kvkk_onay,kvkk_onay_tarihi,created_at,updated_at,is_admin'),
     sb.from('day_logs').select('user_id,day,items,water,act,updated_at').gte('day',since),
     sb.from('activity_log').select('id,user_id,email,ad,action,detail,created_at').gte('created_at',new Date(Date.now()-30*864e5).toISOString()).order('created_at',{ascending:false}).order('id',{ascending:false}).limit(3000),
     sb.from('run_events').select('*').order('starts_at',{ascending:false}),
     sb.from('run_participants').select('event_id,user_id,joined_at'),
     sb.from('run_messages').select('event_id'),
-    sb.from('notifications').select('id,user_id,title,body,created_at,read_at').order('id',{ascending:false}).limit(2000)]);
+    sb.from('notifications').select('id,user_id,title,body,created_at,read_at').order('id',{ascending:false}).limit(2000),
+    sb.from('partners').select('*').order('sort').order('name')]);
+  if(pt.error){PARTNERS=null;PERR=/partners|relation|schema cache|does not exist/i.test(pt.error.message||'')?'setup':pt.error.message}else{PARTNERS=pt.data||[];PERR=''}
   if(nt.error){NOTIFS=null;NOTERR=/notifications|relation|schema cache|does not exist/i.test(nt.error.message||'')?'setup':nt.error.message}else{NOTIFS=nt.data||[];NOTERR=''}
   MSGC={};if(!rm.error)(rm.data||[]).forEach(m=>MSGC[m.event_id]=(MSGC[m.event_id]||0)+1);
   if(re.error){RUNS=null;RUNERR=/run_events|relation|schema cache|does not exist/i.test(re.error.message||'')?'setup':re.error.message}else{RUNS=re.data||[];PARTS=rp.error?[]:(rp.data||[]);RUNERR=''}
@@ -125,8 +127,8 @@ function render(){
     $(el).innerHTML=labels.map((l,i)=>`<div class="dr"><span>${l}</span><i><u style="width:${c[i]/t*100}%;background:${cols[i]}"></u></i><b>${c[i]}</b></div>`).join('')+(done.length?'':'<p class="k">Henüz anket dolduran yok.</p>')};
   dist('#cRisk',['Düşük','Hafif yüksek','Orta','Yüksek','Çok yüksek'],u=>u.risk,['var(--ok)','#8bc34a','var(--warn)','var(--bad)','#a83232']);
   dist('#cVki',['Zayıf','Normal','Fazla kilolu','Obez'],u=>vkiCat(u.d.vki)[0],['var(--warn)','var(--ok)','var(--f)','var(--bad)']);
-  list();llist();klist();blist()}
-$$('.seg button').forEach(b=>b.onclick=()=>{VIEW=b.dataset.v;$$('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#vU').hidden=VIEW!=='u';$('#vL').hidden=VIEW!=='l';$('#vK').hidden=VIEW!=='k';$('#vB').hidden=VIEW!=='b';$('#csv').hidden=VIEW==='k'||VIEW==='b';$('#vT').textContent={u:'Üye takibi',l:'Etkinlik akışı',k:'Koşu kulübü',b:'Bildirimler'}[VIEW];LMAX=200;llist();klist();blist()});
+  list();llist();klist();blist();alist()}
+$$('.seg button').forEach(b=>b.onclick=()=>{VIEW=b.dataset.v;$$('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#vU').hidden=VIEW!=='u';$('#vL').hidden=VIEW!=='l';$('#vK').hidden=VIEW!=='k';$('#vB').hidden=VIEW!=='b';$('#vA').hidden=VIEW!=='a';$('#csv').hidden=['k','b','a'].includes(VIEW);$('#vT').textContent={u:'Üye takibi',l:'Etkinlik akışı',k:'Koşu kulübü',b:'Bildirimler',a:'Üyelik avantajları'}[VIEW];LMAX=200;llist();klist();blist();alist()});
 const MON=['Oca','Şub','Mar','Nis','May','Haz','Tem','Ağu','Eyl','Eki','Kas','Ara'];
 const OPEN=new Set();
 function kmsg(t,c){$('#kM').innerHTML=t?`<div class="gmsg ${c||''}">${esc(t)}</div>`:''}
@@ -299,6 +301,28 @@ function dnBind(u){const t=$('#dnT');if(!t)return;
     if(!ti)return msg('Bir başlık yazın.');if(!m)return msg('Mesajı yazın.');const b=e.target.querySelector('.btn');b.disabled=true;
     try{await nsend([u.id],ti,m);await load();const box=$('#dN');if(box){box.innerHTML=dnotes(u);dnBind(u);box.querySelector('.bnh').insertAdjacentHTML('afterend','<div class="gmsg info" style="margin:8px 0 0">Bildirim gönderildi.</div>')}}
     catch(err){b.disabled=false;msg('Gönderilemedi: '+(err.message||err))}}}
+/* üyelik avantajları (anlaşmalı yerler) */
+function amsg(t,c){$('#aM').innerHTML=t?`<div class="gmsg ${c||''}">${esc(t)}</div>`:''}
+function alist(){if(VIEW!=='a')return;
+  if(PERR){$('#ak').innerHTML='';$('#aL').innerHTML=`<div class="card"><p class="empty">${PERR==='setup'?'Avantajlar için veritabanı güncellemesi gerekiyor: Supabase SQL Editor\'de <b>supabase/008_avantajlar.sql</b> dosyasını çalıştırın.':esc(PERR)}</p></div>`;$('#aSave').disabled=true;return}
+  $('#aSave').disabled=false;const P=PARTNERS||[];
+  $('#ak').innerHTML=[['Anlaşmalı yer',P.length],['Yayında',P.filter(p=>p.active).length],['Kategori',new Set(P.map(p=>p.category)).size],['Taslak',P.filter(p=>!p.active).length]].map(([n,v])=>`<div class="card kpi"><span class="k">${n}</span><strong>${v}</strong></div>`).join('');
+  $('#aL').innerHTML=P.length?P.map(p=>`<div class="card ke${p.active?'':' off'}"><div class="keh" style="grid-template-columns:minmax(0,1fr) auto"><div><h3>${esc(p.name)}</h3><span class="k">${esc(p.category)}${p.address?' · '+esc(p.address):''}</span></div><span class="badge ${p.active?'b-ok':'b-n'}">${esc(p.discount)}</span></div>
+    ${p.note?`<p class="k" style="margin:0">${esc(p.note)}</p>`:''}
+    <div class="kb"><button class="btn sec" data-ae="${p.id}">Düzenle</button><button class="btn sec" data-aa="${p.id}">${p.active?'Yayından kaldır':'Yayına al'}</button><button class="btn sec dg" data-ad="${p.id}">Sil</button></div></div>`).join('')
+    :'<div class="card"><p class="empty">Henüz anlaşmalı yer yok. Soldaki formdan ilkini ekleyin.</p></div>';
+  $$('[data-ae]').forEach(b=>b.onclick=()=>aedit(P.find(x=>x.id===+b.dataset.ae)));
+  $$('[data-aa]').forEach(b=>b.onclick=async()=>{const p=P.find(x=>x.id===+b.dataset.aa);const {error}=await sb.from('partners').update({active:!p.active}).eq('id',p.id);if(error)return alert(error.message);load()});
+  $$('[data-ad]').forEach(b=>b.onclick=async()=>{const p=P.find(x=>x.id===+b.dataset.ad);if(!confirm(`"${p.name}" silinsin mi?`))return;const {error}=await sb.from('partners').delete().eq('id',p.id);if(error)return alert(error.message);if(AEDIT===p.id)aedit(null);load()})}
+function aedit(p){AEDIT=p?p.id:null;$('#aFT').textContent=p?'Anlaşmalı yeri düzenle':'Yeni anlaşmalı yer';$('#aSave').textContent=p?'Kaydet':'Ekle';$('#aCancel').hidden=!p;amsg('');
+  $('#aName').value=p?p.name:'';$('#aDisc').value=p?p.discount:'';$('#aCat').value=p?p.category:'Spor';$('#aAddr').value=p&&p.address||'';$('#aMap').value=p&&p.map_url||'';$('#aNote').value=p&&p.note||'';$('#aSort').value=p?p.sort:0;$('#aAct').checked=p?p.active:true;
+  if(p)$('#aF').scrollIntoView({behavior:'smooth',block:'start'})}
+$('#aCancel').onclick=()=>aedit(null);
+$('#aF').onsubmit=async e=>{e.preventDefault();const name=$('#aName').value.trim(),discount=$('#aDisc').value.trim(),map=$('#aMap').value.trim();
+  if(name.length<2)return amsg('İşletme adını yazın.');if(!discount)return amsg('İndirimi yazın (ör. %15 indirim).');if(map&&!/^https:\/\//.test(map))return amsg('Harita bağlantısı https:// ile başlamalı.');
+  const row={name,discount,category:$('#aCat').value,address:$('#aAddr').value.trim()||null,map_url:map||null,note:$('#aNote').value.trim()||null,sort:Math.max(0,Math.min(999,+$('#aSort').value||0)),active:$('#aAct').checked};
+  const b=$('#aSave');b.disabled=true;const {error}=AEDIT?await sb.from('partners').update(row).eq('id',AEDIT):await sb.from('partners').insert(row);b.disabled=false;
+  if(error)return amsg('Kaydedilemedi: '+error.message);const was=AEDIT;aedit(null);amsg(was?'Güncellendi.':'Eklendi. /avantajlar sayfasında görünür.','info');load()};
 $('#dscrim').onclick=closeD;document.addEventListener('keydown',e=>{if(e.key==='Escape')closeD()});
 
 $('#csv').onclick=()=>{if(VIEW==='l')return logCsv();const h=['Ad','E-posta','Kayıt','Son aktivite','Yaş','Cinsiyet','Boy','Kilo','Bel','VKİ','FINDRISC','Risk','Hedef kcal','Bugün kcal','7 gün ort. kcal','Aktif gün (7)','KVKK onayı'];

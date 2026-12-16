@@ -54,7 +54,9 @@ async function wwPass(m, site) {
   // "Obsidyen Folyo" poster tasarımı (iOS 27+): tam ekran hologram arka plan, sağ üstte üye no, altta ad ve üyelik, en altta "Koşu Kulübü".
   // Eski iOS'ta Apple klasik düzeni çizer.
   const pro = { color: '#08080B', logoURL: img('logo.png'), iconURL: img('icon.png'), wideLogoURL: img('wide-logo.png'), backgroundURL: img('obsidyen/background.png'),
-    headerFields: [{ label: 'ÜYE NO', value: kod }], footerFields: [{ value: 'Koşu Kulübü' }] };
+    headerFields: [{ label: 'ÜYE NO', value: kod }], footerFields: [{ value: 'Koşu Kulübü' }],
+    // Kartın altındaki "Üyelik avantajları" kutucuğu (iOS 27+) anlaşmalı yerler sayfasını açar
+    featuredActions: [{ identifier: 'avantajlar', type: 'membershipBenefits', url: site + '/avantajlar' }] };
   // Şeritli kartta Apple ana alanı şeridin üstüne dev harflerle basar, poster arka planı da alt alanları gizler.
   // Bu yüzden: şerit + ana alan boş (şerit temiz hologram bandı olarak görünür), ad/kod/tarih ikincil alanlarda.
   // Plan izin vermezse (400/402/403) düz koyu karta döner.
@@ -74,6 +76,7 @@ function wwCall(m, kod, extra) {
         : { primaryFields: [{ label: 'ÜYE', value: m.ad }], secondaryFields: [{ label: 'ÜYE KODU', value: kod }, { label: 'ÜYELİK', value: m.since }] }),
       backFields: [
         { label: 'Nasıl kullanılır', value: 'Kulüp koşularına ve etkinliklere gelirken bu kartı açıp kodu görevliye gösterin.' },
+        { label: 'Üyelik avantajları', value: 'Anlaşmalı yerlerde indirim: https://dengetarti.vercel.app/avantajlar' },
         { label: 'Uygulama', value: 'https://dengetarti.vercel.app' },
         { label: 'Hakkında', value: 'DengeTartı bir öğrenci araştırma projesidir.' }],
       barcodeValue: kod, barcodeFormat: 'QR', barcodeAltText: kod
@@ -111,6 +114,7 @@ function buildPass(c, m) {
       secondaryFields: [{ key: 'kod', label: 'ÜYE KODU', value: kod }, { key: 'uyelik', label: 'ÜYELİK', value: m.since }],
       backFields: [
         { key: 'nasil', label: 'Nasıl kullanılır', value: 'Kulüp koşularına ve etkinliklere gelirken bu kartı açıp kodu görevliye gösterin.' },
+        { key: 'avantaj', label: 'Üyelik avantajları', value: 'Anlaşmalı yerlerde indirim: https://dengetarti.vercel.app/avantajlar' },
         { key: 'site', label: 'Uygulama', value: 'https://dengetarti.vercel.app' },
         { key: 'proje', label: 'Hakkında', value: 'DengeTartı bir öğrenci araştırma projesidir.' }]
     },
