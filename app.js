@@ -385,7 +385,7 @@ const ICO={food:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stro
 function renderOzet(){const day=getDay(TODAY),{A,E}=daySums(TODAY),st=D.stop,tgt=st?2000:D.hedef,G=exGoal(),XA=st?0:Math.round(Math.max(0,A-G)/2),left=tgt+XA-E;
   const [vc,vcl]=vkiCat(D.vki),[rl,rcl]=riskLvl(D.fr),w=D.whtr?whtrCat(D.whtr):null;
   const dt=new Date().toLocaleDateString('tr-TR',{weekday:'long',day:'numeric',month:'long'});
-  $('#p-ozet').innerHTML=`${installBanner()}<p class="date span">${dt}</p><p class="hi span">${hello()}</p>
+  $('#p-ozet').innerHTML=`${installBanner()}<p class="date span">${dt}</p><p class="hi span">${hello()}</p>${MODE==='cloud'&&UID?miniCard():''}
   <div class="card today"><div class="mh"><h3>Bugün</h3><button class="link" data-gt="kal">Ayrıntılar ›</button></div>
    <div class="tdy"><div class="tring"><svg viewBox="0 0 200 200" role="img" aria-label="Bugünkü kalori ve egzersiz">${ring(86,'var(--acc)',E/(tgt+XA||1),15)}${ring(64,'var(--r1)',A/G,15)}</svg><div class="c"><strong>${fmt(Math.abs(left))}</strong><span class="k">${left<0?'kcal fazla':'kcal kaldı'}</span></div></div>
     <div class="trows"><div class="trow" style="--c:var(--acc)"><i></i><span>Yenen</span><b>${fmt(E)} <small>/ ${fmt(tgt+XA)} kcal</small></b></div>
@@ -561,7 +561,7 @@ function persistDay(k){
 /* ---- oturum ---- */
 async function enter(mode,user){
   MODE=mode;UID=user?user.id:null;EMAIL=user?user.email:'';NAME=user&&user.user_metadata?user.user_metadata.ad||'':'';
-  META={};NOTES=[];$('#acct').hidden=false;$('#bell').hidden=false;
+  META={};NOTES=[];$('#acct').hidden=false;$('#bell').hidden=false;$('#cardBtn').hidden=mode!=='cloud';
   let form=null;
   try{form=await loadData()}catch(e){toast(trErr(e))}
   if(MODE==='cloud'&&EMAIL){const pk='dt-pav-'+EMAIL.toLowerCase(),pa=store.get(pk,null);if(pa&&okImg(pa)){try{localStorage.removeItem(pk)}catch(e){}if(!META.avatar){META.avatar=pa;saveMeta({avatar:pa},'Profil fotoğrafınız eklendi')}}}
@@ -573,7 +573,7 @@ async function enter(mode,user){
   if(form&&form.boy){PROFILE=form;fillForm(form.ham||null);D=compute(form);renderAll();show(5);tab('ozet');if(ACT0){const a=ACT0;ACT0=null;setTimeout(()=>quick(a),250)}}
   else{fillForm(store.get('dt-form-'+(UID||'guest'),null));D=null;show(0)}
   renderBell()}
-function leave(){inboxStop();INBOX=[];SUPN=0;closeSupport();MODE=null;UID=null;EMAIL='';NAME='';D=null;LOG={};META={};NOTES=[];PROFILE=null;$('#acct').hidden=true;$('#bell').hidden=true;closeN();authView('login');show(6)}
+function leave(){inboxStop();INBOX=[];SUPN=0;closeSupport();MODE=null;UID=null;EMAIL='';NAME='';D=null;LOG={};META={};NOTES=[];PROFILE=null;$('#acct').hidden=true;$('#bell').hidden=true;$('#cardBtn').hidden=true;closeN();authView('login');show(6)}
 
 /* ---- giriş ekranı ---- */
 function amsg(t,c){$('#aMsg').innerHTML=t?`<div class="amsg ${c||'bad'}">${esc(t)}</div>`:''}
@@ -745,7 +745,7 @@ function showP(r,i){const k=(r.kisiler||[])[i];if(!k)return;const ben=k.ben,ad=b
   $('#pvImg').onclick=()=>{if(src)$('#pvImg').classList.toggle('zoom')};const a=$('#pvAll');if(a)a.onclick=()=>showPpl(r)}
 function wirePf(){$$('[data-pf]').forEach(b=>b.onclick=e=>{e.stopPropagation();const [id,i]=b.dataset.pf.split(':'),r=RUNS.find(x=>x.id==id);if(r)showP(r,+i)})}
 function renderKulup(){const box=$('#p-kulup');if(!box)return;
-  const head=`<p class="hi span">Koşu kulübü</p><p class="sub span">Birlikte koşalım. Kulübün planladığı koşulara buradan katılın.</p>${MODE==='cloud'?`<button class="card nlink span mkl" data-kart><span class="mki">${KARTI}</span><span><b>Üye kartım</b><small>Koşuya gelirken kodunuzu gösterin · Apple Wallet</small></span><span class="k">›</span></button>`:''}`;
+  const head=`<p class="hi span">Koşu kulübü</p><p class="sub span">Birlikte koşalım. Kulübün planladığı koşulara buradan katılın.</p>`;
   if(RUNERR==='guest'){box.innerHTML=head+`<div class="card span"><h3>Hesabınızla giriş yapın</h3><p class="k" style="margin:6px 0 12px">Koşu kulübüne katılmak için üye olmanız gerekiyor. Misafir modunda koşular gösterilmez.</p><button class="btn" id="kOut">Giriş yap / Kayıt ol</button></div>`;$('#kOut').onclick=()=>{store.set('dt-mode',null);leave()};return}
   if(RUNS===null){box.innerHTML=head+'<div class="card span"><p class="k">Koşular yükleniyor…</p></div>';return}
   if(RUNERR){box.innerHTML=head+`<div class="card span"><p class="k">${RUNERR==='setup'?'Koşu kulübü henüz kurulmadı (veritabanı güncellemesi bekleniyor).':'Koşular alınamadı: '+esc(RUNERR)}</p></div>`;return}
@@ -870,6 +870,7 @@ const WALI='<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><
 function qrSVG(t){if(typeof qrcode!=='function')return'';const q=qrcode(0,'M');q.addData(t);q.make();const n=q.getModuleCount();let d='';
   for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))d+=`M${c} ${r}h1v1h-1z`;
   return `<svg viewBox="-3 -3 ${n+6} ${n+6}" shape-rendering="crispEdges" role="img" aria-label="Üye kodu QR: ${t}"><rect x="-3" y="-3" width="${n+6}" height="${n+6}" fill="#fff"/><path d="${d}" fill="#111"/></svg>`}
+function miniCard(){const k=memberCode(UID);return `<button class="mkart span" data-kart aria-label="Üye kartımı göster"><span><small>ÜYE KARTIM</small><b>${esc(NAME||EMAIL||'Üye')}</b><code>${k}</code></span><span class="go"><span class="qr">${qrSVG(k)}</span>Göster</span></button>`}
 function openCard(){
   if(MODE!=='cloud'||!UID){openG('Üye kartı',`<p>Üye kartı hesabınıza bağlıdır. Misafir modunda kart oluşturulamaz.</p><button class="btn" id="mcOut" style="width:100%;margin-top:12px">Giriş yap / Kayıt ol</button>`);$('#mcOut').onclick=()=>{closeG();store.set('dt-mode',null);leave()};return}
   const k=memberCode(UID),since=META.created?new Date(META.created).toLocaleDateString('tr-TR',{month:'long',year:'numeric'}):'–',apple=isIOS()||/Macintosh/.test(navigator.userAgent);
