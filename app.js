@@ -464,7 +464,7 @@ const CFG=window.DT_CONFIG||{};
 const START_HASH=location.hash;let RECOVERY=/type=recovery/.test(START_HASH);
 const READY=!!(CFG.SUPABASE_URL&&CFG.SUPABASE_ANON_KEY&&!/YOUR|BURAYA/i.test(CFG.SUPABASE_URL+CFG.SUPABASE_ANON_KEY));
 const sb=READY&&window.supabase?window.supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null;
-let MODE=null,UID=null,EMAIL='',NAME='',META={},NOTES=[],PROFILE=null;
+let MODE=null,UID=null,EMAIL='',NAME='',META={},NOTES=[],PROFILE=null,INBOX=[],NCH=null,NPOLL=null,NOFF=false;
 let toastT;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2600)}
 const TR={'Invalid login credentials':'E-posta veya şifre hatalı.','Email not confirmed':'E-posta adresiniz henüz onaylanmadı. Gelen kutunuzu kontrol edin.','User already registered':'Bu e-posta ile zaten bir hesap var. Giriş yapmayı deneyin.','Unable to validate email address: invalid format':'Geçerli bir e-posta adresi girin.','Failed to fetch':'Sunucuya ulaşılamadı. İnternet bağlantınızı kontrol edin.'};
 function trErr(e){const m=(e&&e.message)||String(e);if(TR[m])return TR[m];if(/rate limit|too many/i.test(m))return'Çok fazla deneme yapıldı. Biraz sonra tekrar deneyin.';if(/password/i.test(m)&&/characters|short|weak/i.test(m))return'Şifre yeterince güçlü değil (en az 8 karakter).';if(/same.*password|different from the old/i.test(m))return'Yeni şifre eskisinden farklı olmalı.';return'Bir sorun oluştu: '+m}
@@ -502,13 +502,14 @@ async function enter(mode,user){
   try{form=await loadData()}catch(e){toast(trErr(e))}
   if(MODE==='cloud'&&EMAIL){const pk='dt-pav-'+EMAIL.toLowerCase(),pa=store.get(pk,null);if(pa&&okImg(pa)){try{localStorage.removeItem(pk)}catch(e){}if(!META.avatar){META.avatar=pa;saveMeta({avatar:pa},'Profil fotoğrafınız eklendi')}}}
   RUNS=null;if(MODE==='cloud')loadRuns(true);
+  INBOX=[];NOFF=false;if(MODE==='cloud'){loadInbox(true);inboxLive()}
   if(MODE==='cloud'&&UID&&store.get('dt-open-'+UID,'')!==TODAY){store.set('dt-open-'+UID,TODAY);logA('acilis','Uygulamayı açtı')}
   drawAvatar();
   CUR=TODAY;
   if(form&&form.boy){PROFILE=form;fillForm(form.ham||null);D=compute(form);renderAll();show(5);tab('ozet');if(ACT0){const a=ACT0;ACT0=null;setTimeout(()=>quick(a),250)}}
   else{fillForm(store.get('dt-form-'+(UID||'guest'),null));D=null;show(0)}
   renderBell()}
-function leave(){MODE=null;UID=null;EMAIL='';NAME='';D=null;LOG={};META={};NOTES=[];PROFILE=null;$('#acct').hidden=true;$('#bell').hidden=true;closeN();authView('login');show(6)}
+function leave(){inboxStop();INBOX=[];MODE=null;UID=null;EMAIL='';NAME='';D=null;LOG={};META={};NOTES=[];PROFILE=null;$('#acct').hidden=true;$('#bell').hidden=true;closeN();authView('login');show(6)}
 
 /* ---- giriş ekranı ---- */
 function amsg(t,c){$('#aMsg').innerHTML=t?`<div class="amsg ${c||'bad'}">${esc(t)}</div>`:''}
@@ -550,12 +551,30 @@ function dailyNotes(){const out=[];if(!D||MODE===null)return out;const day=getDa
   if(h>=18&&!D.stop){const A=daySums(TODAY).A;if(A<D.exGoal)out.push({ic:I('var(--r1)'),tx:`Bugünkü egzersiz hedefinize ${fmt(D.exGoal-A)} kcal kaldı. Kısa bir yürüyüş yeter.`})}
   return out}
 const allNotes=()=>NOTES.concat(dailyNotes());
+/* yöneticinin bu üyeye özel gönderdiği bildirimler (007_ozel_bildirim.sql) */
+const BELLI='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--acc)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>';
+function nAgo(t){const s=(Date.now()-new Date(t))/1000;if(s<60)return'az önce';if(s<3600)return Math.floor(s/60)+' dk önce';if(s<86400)return Math.floor(s/3600)+' saat önce';const d=Math.floor(s/86400);return d===1?'dün':d<7?d+' gün önce':new Date(t).toLocaleDateString('tr-TR',{day:'numeric',month:'long'})}
+const inboxHTML=()=>INBOX.slice(0,30).map(x=>`<div class="tip im${x.read_at?'':' new'}">${BELLI}<span><b>${esc(x.title)}</b><span class="ib">${esc(x.body)}</span><small>DengeTartı ekibi · ${nAgo(x.created_at)}</small></span></div>`).join('');
+async function loadInbox(first){if(MODE!=='cloud'||!sb||!UID||NOFF)return;const uid=UID;
+  const {data,error}=await sb.from('notifications').select('id,title,body,created_at,read_at').eq('user_id',uid).order('id',{ascending:false}).limit(50);
+  if(uid!==UID)return;if(error){if(/notifications|relation|schema cache|does not exist/i.test(error.message||''))NOFF=true;return}
+  const old=new Set(INBOX.map(x=>x.id)),yeni=(data||[]).filter(x=>!x.read_at&&!old.has(x.id));INBOX=data||[];renderBell();
+  if(!first&&yeni.length)gotNew(yeni)}
+function gotNew(L){toast(L.length>1?`${L.length} yeni bildiriminiz var`:'Yeni bildirim: '+L[0].title);if($('#npanel').classList.contains('on'))inboxRead()}
+function inboxLive(){inboxStop();if(MODE!=='cloud'||!sb||!UID)return;const uid=UID;
+  try{NCH=sb.channel('dt-bildirim-'+uid).on('postgres_changes',{event:'INSERT',schema:'public',table:'notifications',filter:'user_id=eq.'+uid},p=>{const n=p&&p.new;if(!n||uid!==UID||INBOX.some(x=>x.id===n.id))return;INBOX.unshift(n);renderBell();gotNew([n])}).subscribe()}catch(e){NCH=null}
+  NPOLL=setInterval(()=>{if(!document.hidden)loadInbox()},60000)}
+function inboxStop(){clearInterval(NPOLL);NPOLL=null;if(NCH&&sb){try{sb.removeChannel(NCH)}catch(e){}}NCH=null}
+async function inboxRead(){const ids=INBOX.filter(x=>!x.read_at).map(x=>x.id);if(!ids.length||!sb)return;const now=new Date().toISOString();INBOX.forEach(x=>{if(!x.read_at)x.read_at=now});
+  const {error}=await sb.from('notifications').update({read_at:now}).in('id',ids);if(!error)logA('bildirim',ids.length>1?ids.length+' bildirimi okudu':'Bildirimi okudu')}
+addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&MODE==='cloud')loadInbox()});
 const nKey=()=>'dt-seen-'+(UID||'guest');
-function renderBell(){const n=allNotes(),seen=store.get(nKey(),[]),unread=n.filter(x=>!seen.includes(x.tx+(x.k||''))).length;
+function renderBell(){const n=allNotes(),seen=store.get(nKey(),[]),unread=n.filter(x=>!seen.includes(x.tx+(x.k||''))).length+INBOX.filter(x=>!x.read_at).length;
   $('#bellDot').hidden=!unread;$('#bellDot').textContent=unread>9?'9+':unread;
   try{if(navigator.setAppBadge){unread?navigator.setAppBadge(unread).catch(()=>{}):navigator.clearAppBadge().catch(()=>{})}}catch(e){}
-  $('#nList').innerHTML=n.length?n.map(x=>`<div class="tip">${x.ic}<span>${esc(x.tx)}</span></div>`).join(''):`<div class="tip">${T}<span>Şu an yeni bir bildiriminiz yok.</span></div>`}
-function openN(){renderBell();$('#npanel').classList.add('on');store.set(nKey(),allNotes().map(x=>x.tx+(x.k||'')));$('#bellDot').hidden=true}
+  $('#nList').innerHTML=inboxHTML()+(n.length?n.map(x=>`<div class="tip">${x.ic}<span>${esc(x.tx)}</span></div>`).join(''):INBOX.length?'':`<div class="tip">${T}<span>Şu an yeni bir bildiriminiz yok.</span></div>`)}
+function openN(){renderBell();$('#npanel').classList.add('on');store.set(nKey(),allNotes().map(x=>x.tx+(x.k||'')));$('#bellDot').hidden=true;
+  try{if(navigator.clearAppBadge)navigator.clearAppBadge().catch(()=>{})}catch(e){}inboxRead()}
 function closeN(){$('#npanel').classList.remove('on')}
 $('#bell').onclick=openN;$('#npanel').onclick=e=>{if(e.target.id==='npanel')closeN()};$('#nClose').onclick=closeN;
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeN()});

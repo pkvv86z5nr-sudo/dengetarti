@@ -65,21 +65,23 @@ function artJoin(eid){artLeave();if(!sb.channel)return;try{ART=sb.channel('dt-ko
 function artLeave(){clearInterval(ATI);ATYP={};if(ART){try{asend('stop');sb.removeChannel(ART)}catch(e){}ART=null}AOK=false}
 function asend(ev){if(ART&&AOK)try{ART.send({type:'broadcast',event:ev,payload:{id:SID,ad:'Kulüp yöneticisi',adm:true}})}catch(e){}}
 function adrawT(){const el=$('#acTyp');if(!el)return;const L=Object.values(ATYP);el.innerHTML=L.length?`<span class="dots"><i></i><i></i><i></i></span> ${L.length>2?L.length+' kişi':L.slice(0,2).map(x=>`<b>${x.adm?'Yönetici':blurN(x.ad)}</b>`).join(' ve ')} yazıyor…`:''}
-let MSGC={},ACH=null,APOLL=null,RUNS=null,PARTS=[],RUNERR='',EDIT=null,USERS=[],LOGS=null,LOGERR='',timer=null,VIEW='u',LMAX=200;
+let NOTIFS=null,NOTERR='',SEL=new Set(),BOPEN=new Set(),MSGC={},ACH=null,APOLL=null,RUNS=null,PARTS=[],RUNERR='',EDIT=null,USERS=[],LOGS=null,LOGERR='',timer=null,VIEW='u',LMAX=200;
 const ACTS={kosu_katil:['Koşuya katıldı','kulup'],kosu_ayril:['Koşudan ayrıldı','kulup'],kosu_olustur:['Koşu oluşturdu','kulup'],kosu_duzenle:['Koşu düzenlendi','kulup'],kayit:['Kayıt oldu','oturum'],acilis:['Uygulamayı açtı','oturum'],yetki:['Yetki değişikliği','profil'],giris:['Giriş yaptı','oturum'],cikis:['Çıkış yaptı','oturum'],hesap_silindi:['Hesabını sildi','oturum'],
   yemek_ekle:['Yemek ekledi','beslenme'],yemek_sil:['Yemek sildi','beslenme'],su:['Su','beslenme'],menu:['Plan menüsü','beslenme'],
   egz_ekle:['Egzersiz ekledi','egzersiz'],egz_sil:['Egzersiz sildi','egzersiz'],adim:['Adım ekledi','egzersiz'],
-  anket:['Anket','vucut'],kilo:['Kilo kaydı','vucut'],foto:['Profil fotoğrafı','profil'],ad:['Ad değişikliği','profil'],takvim:['Takvime aktardı','profil'],pwa:['Ana ekrana ekledi','profil']};
+  anket:['Anket','vucut'],kilo:['Kilo kaydı','vucut'],foto:['Profil fotoğrafı','profil'],ad:['Ad değişikliği','profil'],takvim:['Takvime aktardı','profil'],bildirim:['Bildirimi okudu','profil'],pwa:['Ana ekrana ekledi','profil']};
 const GCOL={kulup:'#fa2d5a',oturum:'var(--acc)',beslenme:'var(--f)',egzersiz:'#fa2d5a',vucut:'var(--ok)',profil:'var(--mut)'};
 async function load(){
   const since=dayAgo(30);
-  const [pr,lg,al,re,rp,rm]=await Promise.all([
+  const [pr,lg,al,re,rp,rm,nt]=await Promise.all([
     sb.from('profiles').select('id,ad,email,avatar,form,kvkk_onay,kvkk_onay_tarihi,created_at,updated_at,is_admin'),
     sb.from('day_logs').select('user_id,day,items,water,act,updated_at').gte('day',since),
     sb.from('activity_log').select('id,user_id,email,ad,action,detail,created_at').gte('created_at',new Date(Date.now()-30*864e5).toISOString()).order('created_at',{ascending:false}).order('id',{ascending:false}).limit(3000),
     sb.from('run_events').select('*').order('starts_at',{ascending:false}),
     sb.from('run_participants').select('event_id,user_id,joined_at'),
-    sb.from('run_messages').select('event_id')]);
+    sb.from('run_messages').select('event_id'),
+    sb.from('notifications').select('id,user_id,title,body,created_at,read_at').order('id',{ascending:false}).limit(2000)]);
+  if(nt.error){NOTIFS=null;NOTERR=/notifications|relation|schema cache|does not exist/i.test(nt.error.message||'')?'setup':nt.error.message}else{NOTIFS=nt.data||[];NOTERR=''}
   MSGC={};if(!rm.error)(rm.data||[]).forEach(m=>MSGC[m.event_id]=(MSGC[m.event_id]||0)+1);
   if(re.error){RUNS=null;RUNERR=/run_events|relation|schema cache|does not exist/i.test(re.error.message||'')?'setup':re.error.message}else{RUNS=re.data||[];PARTS=rp.error?[]:(rp.data||[]);RUNERR=''}
   if(al.error){LOGS=null;LOGERR=/activity_log|relation|schema cache|does not exist/i.test(al.error.message||'')?'setup':al.error.message}else{LOGS=al.data||[];LOGERR=''}
@@ -118,8 +120,8 @@ function render(){
     $(el).innerHTML=labels.map((l,i)=>`<div class="dr"><span>${l}</span><i><u style="width:${c[i]/t*100}%;background:${cols[i]}"></u></i><b>${c[i]}</b></div>`).join('')+(done.length?'':'<p class="k">Henüz anket dolduran yok.</p>')};
   dist('#cRisk',['Düşük','Hafif yüksek','Orta','Yüksek','Çok yüksek'],u=>u.risk,['var(--ok)','#8bc34a','var(--warn)','var(--bad)','#a83232']);
   dist('#cVki',['Zayıf','Normal','Fazla kilolu','Obez'],u=>vkiCat(u.d.vki)[0],['var(--warn)','var(--ok)','var(--f)','var(--bad)']);
-  list();llist();klist()}
-$$('.seg button').forEach(b=>b.onclick=()=>{VIEW=b.dataset.v;$$('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#vU').hidden=VIEW!=='u';$('#vL').hidden=VIEW!=='l';$('#vK').hidden=VIEW!=='k';$('#csv').hidden=VIEW==='k';$('#vT').textContent={u:'Üye takibi',l:'Etkinlik akışı',k:'Koşu kulübü'}[VIEW];LMAX=200;llist();klist()});
+  list();llist();klist();blist()}
+$$('.seg button').forEach(b=>b.onclick=()=>{VIEW=b.dataset.v;$$('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#vU').hidden=VIEW!=='u';$('#vL').hidden=VIEW!=='l';$('#vK').hidden=VIEW!=='k';$('#vB').hidden=VIEW!=='b';$('#csv').hidden=VIEW==='k'||VIEW==='b';$('#vT').textContent={u:'Üye takibi',l:'Etkinlik akışı',k:'Koşu kulübü',b:'Bildirimler'}[VIEW];LMAX=200;llist();klist();blist()});
 const MON=['Oca','Şub','Mar','Nis','May','Haz','Tem','Ağu','Eyl','Eki','Kas','Ara'];
 const OPEN=new Set();
 function kmsg(t,c){$('#kM').innerHTML=t?`<div class="gmsg ${c||''}">${esc(t)}</div>`:''}
@@ -199,6 +201,7 @@ function detail(id){const u=USERS.find(x=>x.id===id);if(!u)return;const d=u.d,ro
   const aile=d?[...(+d.aDiyabet>0?['Diyabet ('+(d.aDiyabet==='5'?'1. derece':'2. derece')+')']:[]),...d.aile.map(a=>AILE[a])]:[];
   const myRuns=(RUNS||[]).filter(r=>PARTS.some(p=>p.event_id===r.id&&p.user_id===u.id));
   $('#dpanel').innerHTML=`<div class="dh"><button class="av big" id="dAv" aria-label="Fotoğrafı büyüt">${avatar(u)}</button><div><h2>${esc(u.ad||'İsimsiz')}</h2><span class="k">${esc(u.email||'')}</span></div><button class="x" id="dx" aria-label="Kapat">✕</button></div>
+  <div class="card" id="dN">${dnotes(u)}</div>
   <div class="card"><h3>Vücut ve risk</h3>${d?row('Yaş / cinsiyet',`${d.yas} · ${d.cins==='e'?'Erkek':'Kadın'}`)+row('Boy / kilo',`${fmt(d.boy)} cm · ${fmt(d.kilo,1)} kg`)+row('VKİ',`${fmt(d.vki,1)} · ${vkiCat(d.vki)[0]}`)+row('Bel / boy oranı',d.whtr?fmt(d.whtr,2):'–')+row('FINDRISC',`${d.fr} · ${riskLvl(d.fr)[0]}`)+row('Günlük hedef',d.stop?'Uzmana yönlendirildi':fmt(d.hedef)+' kcal')+row('Kilo hedefi',`${fmt(d.kilo,1)} → ${fmt(d.hk,1)} kg · ${d.amac}`)+row('Egzersiz hedefi',fmt(d.exGoal)+' kcal/gün')+(d.hafta?row('Tahmini süre',d.hafta+' hafta ('+d.bitis+')'):''):'<p class="k">Anket doldurulmamış.</p>'}</div>
   <div class="card"><h3>Öykü ve tercihler</h3>${row('Ailede',aile.length?esc(aile.join(', ')):'Belirtilmedi')}${d?row('Tansiyon ilacı',d.tansiyon==='1'?'Evet':'Hayır')+row('Daha önce yüksek şeker',d.seker==='1'?'Evet':'Hayır')+row('Tercih',d.ter.length?d.ter.map(x=>TER[x]).join(', '):'Yok')+row('Uygunluk',d.uyg.length?'Uzmana yönlendirilecek durum var':'Uygun'):''}</div>
   <div class="card"><h3>Son 14 gün · kalori</h3><div class="bars tl">${tg?`<span class="t" style="bottom:${tg/mx*100}%"></span>`:''}${days.map((k,i)=>`<div><i style="height:${kc[i]/mx*100}%;${tg&&kc[i]>tg?'background:var(--f)':''}"></i>${new Date(k+'T12:00').toLocaleDateString('tr-TR',{day:'numeric'})}</div>`).join('')}</div>${tg?'<p class="k">Kesikli çizgi günlük hedef.</p>':''}</div>
@@ -207,7 +210,7 @@ function detail(id){const u=USERS.find(x=>x.id===id);if(!u)return;const d=u.d,ro
   <div class="card"><h3>Koşu kulübü</h3>${myRuns.length?myRuns.map(r=>`<div class="it"><span>${esc(r.title)} <span class="k">${new Date(r.starts_at).toLocaleDateString('tr-TR',{day:'numeric',month:'short'})}${r.distance_km?' · '+fmt(r.distance_km,1)+' km':''}</span></span><span class="k">${r.cancelled?'iptal':new Date(r.starts_at)<new Date()?'katıldı':'katılacak'}</span></div>`).join(''):'<p class="k">Kulüp koşusuna katılmadı.</p>'}</div>
   <div class="card"><h3>Son etkinlikler</h3>${LOGS?(()=>{const m=LOGS.filter(l=>l.user_id===u.id).slice(0,15);return m.length?m.map(l=>`<div class="it"><span><b style="font-weight:600">${esc((ACTS[l.action]||[l.action])[0])}</b> <span class="k">${esc(l.detail||'')}</span></span><span class="k" style="white-space:nowrap">${ago(l.created_at)}</span></div>`).join(''):'<p class="k">Son 30 günde etkinlik yok.</p>'})():'<p class="k">Etkinlik kaydı kurulmamış (003_etkinlik_kaydi.sql).</p>'}</div>
   <div class="card"><h3>Hesap</h3>${row('Kayıt',dt(u.created_at))+row('Son aktivite',ago(u.last))+row('KVKK onayı',u.kvkk_onay?dt(u.kvkk_onay_tarihi):'Yok')+row('Son 7 günde aktif gün',u.act7)}</div>`;
-  $('#drawer').classList.add('on');$('#dx').onclick=closeD;
+  $('#drawer').classList.add('on');$('#dx').onclick=closeD;dnBind(u);
   $('#dAv').onclick=()=>{if(!okImg(u.avatar))return;const z=document.createElement('div');z.className='lbx';z.innerHTML=`<img src="${u.avatar}" alt="${esc(u.ad||'')}">`;z.onclick=()=>z.remove();document.body.append(z)}}
 function closeD(){$('#drawer').classList.remove('on');clearInterval(APOLL);artLeave();ACH=null}
 async function achat(eid){const r=RUNS.find(x=>x.id===eid);if(!r)return;ACH=eid;
@@ -230,6 +233,67 @@ async function apull(scroll){const eid=ACH;if(!eid)return;const {data,error}=awa
   box.innerHTML=M.length?M.map(m=>{const u=USERS.find(x=>x.id===m.user_id)||{ad:'Silinmiş üye'};return `<div class="am${m.yonetici?' adm':''}"><span class="av">${avatar(u)}</span><div><div class="amh"><b>${esc(u.ad||'İsimsiz')}</b>${m.yonetici?'<span class="badge b-n">yönetici</span>':''}<span class="k">${new Date(m.created_at).toLocaleString('tr-TR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</span><button class="amd" data-md="${m.id}" aria-label="Mesajı sil">🗑</button></div><p>${esc(m.body)}</p></div></div>`}).join(''):'<p class="k">Henüz mesaj yok.</p>';
   if(scroll||near)box.scrollTop=box.scrollHeight;
   $$('#acList [data-md]').forEach(b=>b.onclick=async()=>{if(!confirm('Bu mesaj silinsin mi?'))return;const {error}=await sb.from('run_messages').delete().eq('id',+b.dataset.md);if(error)return alert(error.message);apull()})}
+/* kişiye özel bildirimler */
+const NSET='Bildirimler için veritabanı güncellemesi gerekiyor: Supabase SQL Editor\'de <b>supabase/007_ozel_bildirim.sql</b> dosyasını çalıştırın.';
+const nname=id=>{const u=USERS.find(x=>x.id===id);return u?(u.ad||u.email||'İsimsiz'):'Silinmiş üye'};
+const SBTN='min-height:36px;padding:0 12px;font-size:14px';
+function bmsg(t,c){$('#bM').innerHTML=t?`<div class="gmsg ${c||''}">${esc(t)}</div>`:''}
+async function nsend(uids,title,body){const {data,error}=await sb.rpc('notify_send',{uids,baslik:title,mesaj:body});if(error)throw error;return data||0}
+const BGRP={yuksek:u=>u.d&&u.d.fr>=15,anketyok:u=>!u.d,bugunyok:u=>!(u.L[TODAY]&&(u.L[TODAY].items||[]).length),pasif7:u=>u.act7===0};
+function bfilter(){const q=$('#bQ').value.trim().toLocaleLowerCase('tr-TR'),g=BGRP[$('#bR').value];
+  return USERS.filter(u=>(!g||g(u))&&(!q||(u.ad||'').toLocaleLowerCase('tr-TR').includes(q)||(u.email||'').toLowerCase().includes(q)))
+    .sort((a,b)=>(a.ad||a.email||'').localeCompare(b.ad||b.email||'','tr'))}
+function bpick(){[...SEL].forEach(id=>{if(!USERS.some(u=>u.id===id))SEL.delete(id)});
+  const box=$('#bList'),st=box.scrollTop,L=bfilter();
+  box.innerHTML=L.length?L.map(u=>{const r=u.d?riskLvl(u.d.fr):null;return `<label class="bu"><input type="checkbox" data-bu="${esc(u.id)}"${SEL.has(u.id)?' checked':''}><span class="av">${avatar(u)}</span><span><b>${esc(u.ad||'İsimsiz')}</b><small>${esc(u.email||'')}</small></span>${r?`<span class="badge ${r[1]}">${r[0]}</span>`:'<span class="badge b-n">Anket yok</span>'}</label>`}).join(''):'<p class="empty">Bu aramaya uyan üye yok.</p>';
+  box.scrollTop=st;
+  $$('#bList [data-bu]').forEach(c=>c.onchange=()=>{c.checked?SEL.add(c.dataset.bu):SEL.delete(c.dataset.bu);bchips()});
+  bchips()}
+function bchips(){const ids=[...SEL],n=ids.length;$('#bCnt').textContent=n?`${n} üye seçildi`:'Seçilen yok';
+  $('#bChips').innerHTML=ids.slice(0,12).map(id=>`<button type="button" class="bchip" data-bc="${esc(id)}" aria-label="${esc(nname(id))} seçimini kaldır">${esc(nname(id))}<i aria-hidden="true">✕</i></button>`).join('')+(n>12?`<span class="k">+${n-12} kişi</span>`:'');
+  $$('[data-bc]').forEach(b=>b.onclick=()=>{SEL.delete(b.dataset.bc);bpick()});
+  $('#bS').textContent=n>1?`${n} üyeye gönder`:'Gönder'}
+function bgroups(N){const G=new Map();N.forEach(x=>{const k=x.created_at+'|'+x.title;let g=G.get(k);if(!g){g={k,title:x.title,body:x.body,at:x.created_at,rows:[]};G.set(k,g)}g.rows.push(x)});return[...G.values()]}
+function blist(){if(VIEW!=='b')return;
+  if(NOTERR){$('#bk').innerHTML='';$('#bList').innerHTML='';$('#bH').innerHTML=`<div class="card"><p class="empty">${NOTERR==='setup'?NSET:esc('Bildirimler alınamadı: '+NOTERR)}</p></div>`;$('#bS').disabled=true;return}
+  $('#bS').disabled=false;bpick();
+  const N=NOTIFS||[],m30=Date.now()-30*864e5,R=N.filter(x=>new Date(x.created_at).getTime()>=m30),rd=R.filter(x=>x.read_at).length;
+  $('#bk').innerHTML=[['Gönderilen (30 gün)',fmt(R.length)],['Okunma oranı',R.length?'%'+Math.round(rd/R.length*100):'–'],['Okunmamış',fmt(N.filter(x=>!x.read_at).length)],['Bildirim alan üye',fmt(new Set(R.map(x=>x.user_id)).size)]]
+    .map(([n,v])=>`<div class="card kpi"><span class="k">${n}</span><strong>${v}</strong></div>`).join('');
+  const G=bgroups(N);
+  $('#bH').innerHTML=G.length?`<p class="k" style="margin:4px 0 10px;font-weight:600">GÖNDERİLENLER</p>`+G.slice(0,60).map((g,i)=>{const r=g.rows.filter(x=>x.read_at).length,n=g.rows.length,op=BOPEN.has(g.k);
+    return `<div class="card bn"><div class="bnh"><div><h3>${esc(g.title)}</h3><span class="k">${new Date(g.at).toLocaleString('tr-TR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})} · ${ago(g.at)}</span></div><span class="badge ${r===n?'b-ok':r?'b-warn':'b-n'}">${n===1?(r?'Okundu':'Okunmadı'):`${r} / ${n} okudu`}</span></div>
+     <p class="bnb">${esc(g.body)}</p>
+     <div class="bnm"><button class="btn sec" style="${SBTN}" data-bo="${i}">${op?'Alıcıları gizle':n===1?esc(nname(g.rows[0].user_id)):'Alıcılar ('+n+')'}</button><button class="btnx" data-bx="${i}">Geri çek</button></div>
+     ${op?`<div class="bnr">${g.rows.map(x=>{const u=USERS.find(y=>y.id===x.user_id);return `<div class="it${u?' kpu':''}" ${u?`data-uid="${esc(u.id)}" role="button" tabindex="0"`:''}><span class="who"><span class="av">${u?avatar(u):'?'}</span><span><b>${esc(nname(x.user_id))}</b><small>${esc(u&&u.email||'')}</small></span></span><span class="k" style="white-space:nowrap">${x.read_at?'Okudu · '+ago(x.read_at):'Okumadı'}</span></div>`}).join('')}</div>`:''}</div>`}).join('')
+    :'<div class="card"><p class="empty">Henüz bildirim gönderilmedi. Soldan alıcı seçip ilk bildirimi gönderin.</p></div>';
+  $$('[data-bo]').forEach(b=>b.onclick=()=>{const k=G[+b.dataset.bo].k;BOPEN.has(k)?BOPEN.delete(k):BOPEN.add(k);blist()});
+  $$('#bH [data-uid]').forEach(b=>{b.onclick=()=>detail(b.dataset.uid);b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();detail(b.dataset.uid)}}});
+  $$('[data-bx]').forEach(b=>b.onclick=async()=>{const g=G[+b.dataset.bx];if(!g)return;
+    if(!confirm(`"${g.title}" bildirimi${g.rows.length>1?' '+g.rows.length+' üyeden':''} geri çekilsin mi? Üyenin bildirim listesinden kaldırılır.`))return;
+    const {error}=await sb.from('notifications').delete().in('id',g.rows.map(x=>x.id));if(error)return alert(error.message);load()})}
+$('#bQ').addEventListener('input',bpick);$('#bR').addEventListener('input',bpick);
+$('#bAll').onclick=()=>{bfilter().forEach(u=>SEL.add(u.id));bpick()};
+$('#bNone').onclick=()=>{SEL.clear();bpick()};
+$('#bB').addEventListener('input',()=>{$('#bBn').textContent=$('#bB').value.length+' / 600'});
+$('#bF').onsubmit=async e=>{e.preventDefault();const t=$('#bT').value.trim(),m=$('#bB').value.trim(),ids=[...SEL];
+  if(!ids.length)return bmsg('En az bir alıcı seçin.');if(!t)return bmsg('Bir başlık yazın.');if(!m)return bmsg('Mesajı yazın.');
+  if(ids.length>500)return bmsg('Tek seferde en fazla 500 üyeye gönderilebilir.');
+  if(ids.length>1&&!confirm(`Bu bildirim ${ids.length} üyeye gönderilsin mi?`))return;
+  const b=$('#bS');b.disabled=true;
+  try{const n=await nsend(ids,t,m);$('#bT').value='';$('#bB').value='';$('#bBn').textContent='0 / 600';SEL.clear();bmsg(`Bildirim ${n} üyeye gönderildi.`,'info');await load()}
+  catch(err){bmsg('Gönderilemedi: '+(err.message||err))}b.disabled=false};
+function dnotes(u){if(NOTERR)return `<h3>Bildirimler</h3><p class="k">${NOTERR==='setup'?NSET:esc(NOTERR)}</p>`;
+  const M=(NOTIFS||[]).filter(x=>x.user_id===u.id);
+  return `<div class="bnh" style="align-items:center"><h3 style="margin:0">Bildirimler</h3><button class="btn sec" style="${SBTN}" id="dnT">Bildirim yaz</button></div>
+   <form class="dnf" id="dnF" hidden novalidate><input id="dnTi" maxlength="80" placeholder="Başlık" aria-label="Bildirim başlığı"><textarea id="dnB" rows="3" maxlength="600" placeholder="${esc((u.ad||'Üye').split(' ')[0])} için mesajınız" aria-label="Bildirim mesajı"></textarea><div id="dnM"></div><button class="btn" type="submit">Gönder</button></form>
+   ${M.length?M.slice(0,8).map(x=>`<div class="it dni"><span><b style="font-weight:600">${esc(x.title)}</b> <span class="k">${esc(x.body.length>90?x.body.slice(0,90)+'…':x.body)}</span></span><span class="k">${ago(x.created_at)} · ${x.read_at?'<span style="color:var(--ok)">okundu</span>':'okunmadı'}</span></div>`).join(''):'<p class="k" style="margin-top:6px">Bu üyeye henüz bildirim gönderilmedi.</p>'}`}
+function dnBind(u){const t=$('#dnT');if(!t)return;
+  t.onclick=()=>{const f=$('#dnF');f.hidden=!f.hidden;t.textContent=f.hidden?'Bildirim yaz':'Vazgeç';if(!f.hidden)$('#dnTi').focus()};
+  $('#dnF').onsubmit=async e=>{e.preventDefault();const ti=$('#dnTi').value.trim(),m=$('#dnB').value.trim(),msg=x=>{$('#dnM').innerHTML=x?`<div class="gmsg">${esc(x)}</div>`:''};
+    if(!ti)return msg('Bir başlık yazın.');if(!m)return msg('Mesajı yazın.');const b=e.target.querySelector('.btn');b.disabled=true;
+    try{await nsend([u.id],ti,m);await load();const box=$('#dN');if(box){box.innerHTML=dnotes(u);dnBind(u);box.querySelector('.bnh').insertAdjacentHTML('afterend','<div class="gmsg info" style="margin:8px 0 0">Bildirim gönderildi.</div>')}}
+    catch(err){b.disabled=false;msg('Gönderilemedi: '+(err.message||err))}}}
 $('#dscrim').onclick=closeD;document.addEventListener('keydown',e=>{if(e.key==='Escape')closeD()});
 
 $('#csv').onclick=()=>{if(VIEW==='l')return logCsv();const h=['Ad','E-posta','Kayıt','Son aktivite','Yaş','Cinsiyet','Boy','Kilo','Bel','VKİ','FINDRISC','Risk','Hedef kcal','Bugün kcal','7 gün ort. kcal','Aktif gün (7)','KVKK onayı'];
