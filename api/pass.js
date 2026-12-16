@@ -49,17 +49,16 @@ function zip(files) {
 
 /* --- WalletWallet servisiyle kart --- */
 // Pro (ya da 30 günlük deneme) planında logo, renk ve hologram şeridi eklenir; plan izin vermezse otomatik olarak düz koyu karta dönülür.
-async function wwPass(m, site) {
+async function wwPass(m, site, ua) {
   const kod = memberCode(m.u), img = n => site + '/icons/wallet/' + n;
-  // "Obsidyen Folyo" poster tasarımı (iOS 27+): tam ekran hologram arka plan, sağ üstte üye no, altta ad ve üyelik, en altta "Koşu Kulübü".
-  // Eski iOS'ta Apple klasik düzeni çizer.
-  const pro = { color: '#08080B', logoURL: img('logo.png'), iconURL: img('icon.png'), wideLogoURL: img('wide-logo.png'), backgroundURL: img('obsidyen/background.png'),
-    headerFields: [{ label: 'ÜYE NO', value: kod }], footerFields: [{ value: 'Koşu Kulübü' }],
-    // Kartın altındaki "Üyelik avantajları" kutucuğu (iOS 27+) anlaşmalı yerler sayfasını açar
+  // Poster düzeni (tam ekran arka plan) yalnızca iOS 27 ve sonrasında çizilir; eski iOS'ta aynı kart düz siyah görünür.
+  // Bu yüzden kartı indiren telefonun sürümüne bakılır: iOS 27+ poster, daha eskisi aynı tasarımın şeritli hâli.
+  const ios = +((String(ua || '').match(/(?:iPhone|iPad|CPU) OS (\d+)_/) || [])[1] || 0);
+  const base = { color: '#08080B', logoURL: img('logo.png'), iconURL: img('icon.png'), wideLogoURL: img('wide-logo.png'),
     featuredActions: [{ identifier: 'avantajlar', type: 'membershipBenefits', url: site + '/avantajlar' }] };
-  // Şeritli kartta Apple ana alanı şeridin üstüne dev harflerle basar, poster arka planı da alt alanları gizler.
-  // Bu yüzden: şerit + ana alan boş (şerit temiz hologram bandı olarak görünür), ad/kod/tarih ikincil alanlarda.
-  // Plan izin vermezse (400/402/403) düz koyu karta döner.
+  const pro = ios >= 27
+    ? { ...base, backgroundURL: img('obsidyen/background.png'), headerFields: [{ label: 'ÜYE NO', value: kod }], footerFields: [{ value: 'Koşu Kulübü' }] }
+    : { ...base, stripURL: img('obsidyen/strip.png') };
   const tries = [pro, {}];
   let r;
   for (const extra of tries) { r = await wwCall(m, kod, extra); if (r.ok || ![400, 402, 403].includes(r.status)) break; }
@@ -73,7 +72,9 @@ function wwCall(m, kod, extra) {
       logoText: 'DengeTartı', organizationName: 'DengeTartı', description: 'DengeTartı üye kartı', colorPreset: 'dark', sharingProhibited: true,
       ...(extra.backgroundURL
         ? { primaryFields: [{ label: 'Üye', value: m.ad }, { label: 'Üyelik', value: m.since }] }
-        : { primaryFields: [{ label: 'ÜYE', value: m.ad }], secondaryFields: [{ label: 'ÜYE KODU', value: kod }, { label: 'ÜYELİK', value: m.since }] }),
+        : extra.stripURL
+          ? { secondaryFields: [{ label: 'ÜYE', value: m.ad }, { label: 'ÜYE NO', value: kod }, { label: 'ÜYELİK', value: m.since }] }
+          : { primaryFields: [{ label: 'ÜYE', value: m.ad }], secondaryFields: [{ label: 'ÜYE KODU', value: kod }, { label: 'ÜYELİK', value: m.since }] }),
       backFields: [
         { label: 'Nasıl kullanılır', value: 'Kulüp koşularına ve etkinliklere gelirken bu kartı açıp kodu görevliye gösterin.' },
         { label: 'Üyelik avantajları', value: 'Anlaşmalı yerlerde indirim: https://dengetarti.vercel.app/avantajlar' },
@@ -163,7 +164,7 @@ module.exports = async (req, res) => {
       if (!m || !m.u || !(m.exp > Date.now())) { res.statusCode = 403; res.setHeader('Content-Type', 'text/plain; charset=utf-8'); return res.end('Bağlantının süresi doldu. Uygulamadan tekrar "Apple Wallet\'a Ekle"ye dokunun.'); }
       let buf;
       if (own(c)) buf = buildPass(c, m);
-      else { const o = await wwPass(m, process.env.SITE_URL || ('https://' + (req.headers['x-forwarded-host'] || req.headers.host))); if (o.url) { res.statusCode = 302; res.setHeader('Location', o.url); res.setHeader('Cache-Control', 'no-store'); return res.end(); } buf = o.buf; }
+      else { const o = await wwPass(m, process.env.SITE_URL || ('https://' + (req.headers['x-forwarded-host'] || req.headers.host)), req.headers['user-agent']); if (o.url) { res.statusCode = 302; res.setHeader('Location', o.url); res.setHeader('Cache-Control', 'no-store'); return res.end(); } buf = o.buf; }
       res.statusCode = 200;
       res.setHeader('Content-Type', 'application/vnd.apple.pkpass');
       res.setHeader('Content-Disposition', 'attachment; filename="dengetarti-uye-karti.pkpass"');
