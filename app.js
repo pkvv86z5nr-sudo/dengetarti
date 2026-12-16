@@ -385,7 +385,7 @@ const ICO={food:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stro
 function renderOzet(){const day=getDay(TODAY),{A,E}=daySums(TODAY),st=D.stop,tgt=st?2000:D.hedef,G=exGoal(),XA=st?0:Math.round(Math.max(0,A-G)/2),left=tgt+XA-E;
   const [vc,vcl]=vkiCat(D.vki),[rl,rcl]=riskLvl(D.fr),w=D.whtr?whtrCat(D.whtr):null;
   const dt=new Date().toLocaleDateString('tr-TR',{weekday:'long',day:'numeric',month:'long'});
-  $('#p-ozet').innerHTML=`${installBanner()}<p class="date span">${dt}</p><p class="hi span">${hello()}</p>${MODE==='cloud'&&UID?miniCard():''}
+  $('#p-ozet').innerHTML=`${installBanner()}<p class="date span">${dt}</p><p class="hi span">${hello()}</p>${MODE==='cloud'&&UID?miniCard()+pushCard('ozet'):''}
   <div class="card today"><div class="mh"><h3>Bugün</h3><button class="link" data-gt="kal">Ayrıntılar ›</button></div>
    <div class="tdy"><div class="tring"><svg viewBox="0 0 200 200" role="img" aria-label="Bugünkü kalori ve egzersiz">${ring(86,'var(--acc)',E/(tgt+XA||1),15)}${ring(64,'var(--r1)',A/G,15)}</svg><div class="c"><strong>${fmt(Math.abs(left))}</strong><span class="k">${left<0?'kcal fazla':'kcal kaldı'}</span></div></div>
     <div class="trows"><div class="trow" style="--c:var(--acc)"><i></i><span>Yenen</span><b>${fmt(E)} <small>/ ${fmt(tgt+XA)} kcal</small></b></div>
@@ -404,7 +404,8 @@ function quick(a){if(!D)return;CUR=TODAY;
   if(a==='yemek'){tab('kal');renderKal();openSheet(nowMeal())}
   else if(a==='egz'){tab('egz');renderEgz();openE()}
   else if(a==='su'){const d=getDay(TODAY);d.water=Math.min(12,d.water+1);saveLog(TODAY);logA('su',d.water+' bardak');refreshDay();toast(`${d.water}. bardak eklendi`)}
-  else if(a==='kilo'){tab('ozet');const r=$('#wRow');if(r){r.hidden=false;$('#wIn').focus()}}}
+  else if(a==='kilo'){tab('ozet');const r=$('#wRow');if(r){r.hidden=false;$('#wIn').focus()}}
+  else if(a==='destek')openSupport();else if(a==='kulup')tab('kulup');else if(a==='bildirim')openN()}
 function renderRisk(){const [rl,rcl,rtxt]=riskLvl(D.fr),pos=Math.min(1,D.fr/26);
   const notes={kalp:'Ailede erken yaşta kalp hastalığı var: tansiyon ve kolesterol kontrolü için aile hekiminizle görüşmeniz iyi olur.',htn:'Ailede yüksek tansiyon var: tansiyonunuzu ara ara ölçtürün; planınızda tuz daha az tutuldu.',kol:'Ailede yüksek kolesterol var: kan yağlarınızı ölçtürmeniz önerilir; planda doymuş yağ azaltıldı.',inme:'Ailede inme öyküsü var: tansiyon takibi önemli, hekiminize danışabilirsiniz.',obez:'Ailede obezite var: düzenli tartı ve bel ölçümüyle kendinizi takip etmeniz yeterli bir başlangıç.'};
   const t=[];if(+D.aDiyabet>0)t.push([I('var(--warn)'),`Ailede diyabet var (${D.aDiyabet==='5'?'birinci derece':'ikinci derece'} akraba): yılda bir kan şekeri kontrolü için aile hekiminize danışın.`]);
@@ -566,7 +567,7 @@ async function enter(mode,user){
   try{form=await loadData()}catch(e){toast(trErr(e))}
   if(MODE==='cloud'&&EMAIL){const pk='dt-pav-'+EMAIL.toLowerCase(),pa=store.get(pk,null);if(pa&&okImg(pa)){try{localStorage.removeItem(pk)}catch(e){}if(!META.avatar){META.avatar=pa;saveMeta({avatar:pa},'Profil fotoğrafınız eklendi')}}}
   RUNS=null;if(MODE==='cloud')loadRuns(true);
-  INBOX=[];NOFF=false;SUPN=0;fabDraw();if(MODE==='cloud'){loadInbox(true);inboxLive();supCount();fabTip()}
+  INBOX=[];NOFF=false;SUPN=0;fabDraw();if(MODE==='cloud'){loadInbox(true);inboxLive();supCount();fabTip();pushSync(false).catch(()=>{})}
   if(MODE==='cloud'&&UID&&store.get('dt-open-'+UID,'')!==TODAY){store.set('dt-open-'+UID,TODAY);logA('acilis','Uygulamayı açtı')}
   drawAvatar();
   CUR=TODAY;
@@ -636,7 +637,7 @@ const nKey=()=>'dt-seen-'+(UID||'guest');
 function renderBell(){const n=allNotes(),seen=store.get(nKey(),[]),unread=n.filter(x=>!seen.includes(x.tx+(x.k||''))).length+INBOX.filter(x=>!x.read_at).length;
   $('#bellDot').hidden=!unread;$('#bellDot').textContent=unread>9?'9+':unread;
   try{if(navigator.setAppBadge){unread?navigator.setAppBadge(unread).catch(()=>{}):navigator.clearAppBadge().catch(()=>{})}}catch(e){}
-  $('#nList').innerHTML=inboxHTML()+(n.length?n.map(x=>`<div class="tip">${x.ic}<span>${esc(x.tx)}</span></div>`).join(''):INBOX.length?'':`<div class="tip">${T}<span>Şu an yeni bir bildiriminiz yok.</span></div>`)}
+  $('#nList').innerHTML=pushCard('bell')+inboxHTML()+(n.length?n.map(x=>`<div class="tip">${x.ic}<span>${esc(x.tx)}</span></div>`).join(''):INBOX.length?'':`<div class="tip">${T}<span>Şu an yeni bir bildiriminiz yok.</span></div>`)}
 function openN(){renderBell();$('#npanel').classList.add('on');store.set(nKey(),allNotes().map(x=>x.tx+(x.k||'')));$('#bellDot').hidden=true;
   try{if(navigator.clearAppBadge)navigator.clearAppBadge().catch(()=>{})}catch(e){}inboxRead()}
 function closeN(){$('#npanel').classList.remove('on')}
@@ -666,6 +667,7 @@ function renderProfil(){const d=D,AL=Object.fromEntries(AILE),TL=Object.fromEntr
    <button class="pr prb" id="pInst"><span>Ana ekrana ekle</span><b>${standalone()?'Eklendi ✓':'›'}</b></button>
    <button class="pr prb" id="pCal"><span>Haftalık planı takvime aktar</span><b>›</b></button>
    <button class="pr prb" data-kart><span>Üye kartı · Apple Wallet</span><b>›</b></button>
+   <button class="pr prb" data-push><span>Telefon bildirimleri</span><b>${pushState()==='on'?'Açık ✓':pushState()==='install'?'Ana ekrana ekleyin ›':'Kapalı ›'}</b></button>
    <button class="pr prb" data-destek><span>Yetkiliyle görüş${SUPN?`<span class="supb">${SUPN}</span>`:''}</span><b>›</b></button>
    <a class="pr prb" href="avantajlar" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><span>Üyelik avantajları · indirimler</span><b>›</b></a></div>
   <div class="card"><h3>Hesap</h3>${row('Üyelik',since)}${MODE==='cloud'?row('KVKK onayı',META.kvkk?new Date(META.kvkk).toLocaleDateString('tr-TR'):'–'):''}
@@ -908,6 +910,31 @@ async function addWallet(){const b=$('#awAdd'),m=$('#awM');b.disabled=true;m.cla
     logA('wallet','Üye kartını Apple Wallet\'a ekledi');m.textContent='Açılan ekranda sağ üstteki “Ekle”ye dokunun.';location.href=j.url}
   catch(e){m.className='k alw';m.textContent=e.message||String(e)}b.disabled=false}
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-kart]'))openCard()});
+/* ---- telefon bildirimleri (web push, 010_push.sql + api/push.js) ---- */
+const VAPID=CFG.VAPID_PUBLIC_KEY||'BN_hmLrgS8M8TwKIO3L6j4eK8uQ-sKO2A3elrpHOE4NUhn5JJ9a5kq8k3dwRgPobN_rO90U9NOWjls3pxyTC7Ko';
+const pushOK=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window&&location.protocol==='https:';
+function pushState(){if(MODE!=='cloud')return'guest';if(isIOS()&&!standalone())return'install';if(!pushOK())return'unsupported';if(Notification.permission==='denied')return'denied';return Notification.permission==='granted'&&store.get('dt-push-'+UID,false)?'on':'off'}
+function b64u(s){const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))}
+async function pushSync(ask){if(!pushOK()||MODE!=='cloud'||!UID)return false;
+  if(ask){const r=await Notification.requestPermission();if(r!=='granted')return false}else if(Notification.permission!=='granted')return false;
+  const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();
+  if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID)});
+  const j=sub.toJSON(),{data,error}=await sb.rpc('push_save',{ep:j.endpoint,k:j.keys.p256dh,a:j.keys.auth,agent:navigator.userAgent.slice(0,200)});
+  if(error||data!=='ok')throw new Error(error&&/push_save|function|schema cache/i.test(error.message||'')?'Bu özellik henüz kurulmadı':'Kaydedilemedi');
+  store.set('dt-push-'+UID,true);return true}
+async function enablePush(){const st=pushState();
+  if(st==='install'){closeN();toast('iPhone\'da bildirim için önce uygulamayı ana ekrana ekleyin');doInstall();return}
+  if(st==='unsupported'){toast('Bu tarayıcı telefon bildirimlerini desteklemiyor');return}
+  if(st==='denied'){openG('Bildirimler kapalı',`<p>Bildirim izni daha önce reddedilmiş. Açmak için:</p><ol class="ist"><li><span>1</span><p>${isIOS()?'Ayarlar → Bildirimler → DengeTartı':'Tarayıcı adres çubuğundaki kilit simgesi → Site ayarları → Bildirimler'}</p></li><li><span>2</span><p><b>Bildirimlere izin ver</b>'i açın, sonra uygulamaya dönün.</p></li></ol>`);return}
+  try{const ok=await pushSync(true);if(!ok){toast('Bildirim izni verilmedi');return}
+    toast('Telefon bildirimleri açıldı');logA('push','Telefon bildirimlerini açtı');
+    const {data}=await sb.auth.getSession();if(data&&data.session)fetch('/api/push',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+data.session.access_token},body:'{"test":true}'}).catch(()=>{});
+    renderBell();if(D)renderOzet();if($('#p-profil').classList.contains('on'))renderProfil()}catch(e){toast(e.message||'Bildirimler açılamadı')}}
+function pushCard(where){const st=pushState();if(st==='on'||st==='guest'||st==='unsupported')return'';if(where==='ozet'&&(st==='install'||store.get('dt-pushx-'+UID,false)))return'';
+  const t=st==='install'?'Önce uygulamayı ana ekrana ekleyin, sonra bildirimleri açın':st==='denied'?'Bildirim izni kapalı · nasıl açılır':'Duyurular, yetkili yanıtları ve yeni koşular telefonuna gelsin';
+  return `<div class="card pcard${where==='ozet'?' span':''}"><span class="pci">🔔</span><span><b>Telefon bildirimlerini aç</b><small>${t}</small></span><button class="btn mini" data-push>${st==='install'?'Ekle':'Aç'}</button>${where==='ozet'?'<button class="x" data-pushx aria-label="Gizle">✕</button>':''}</div>`}
+document.addEventListener('click',e=>{if(!e.target.closest)return;if(e.target.closest('[data-push]'))enablePush();else if(e.target.closest('[data-pushx]')){store.set('dt-pushx-'+UID,true);if(D)renderOzet()}});
+
 /* ---- yetkiliyle görüş (destek sohbeti, 009_destek.sql) ---- */
 let SUP=[],SUPN=0,SCH=null,SPOLL=null,SBUSY=false;
 async function supCount(){if(MODE!=='cloud'||!sb||!UID)return;const {count,error}=await sb.from('support_messages').select('id',{count:'exact',head:true}).eq('user_id',UID).eq('from_admin',true).is('read_at',null);if(!error){SUPN=count||0;fabDraw()}}
