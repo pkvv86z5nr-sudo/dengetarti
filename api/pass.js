@@ -63,8 +63,9 @@ function wwCall(m, kod, extra) {
     method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + WW_KEY() },
     body: JSON.stringify({
       ...extra,
-      logoText: 'DengeTartı', organizationName: 'DengeTartı', description: 'DengeTartı üye kartı', colorPreset: 'dark', sharingProhibited: true,
-      primaryFields: [{ label: 'ÜYE', value: m.ad }],
+      // Logo görseli varken yanındaki yazı kesiliyor ("DengeT..."); o durumda marka adı isim etiketine taşınır
+      ...(extra.logoURL ? {} : { logoText: 'DengeTartı' }), organizationName: 'DengeTartı', description: 'DengeTartı üye kartı', colorPreset: 'dark', sharingProhibited: true,
+      primaryFields: [{ label: extra.logoURL ? 'DENGETARTI ÜYESİ' : 'ÜYE', value: m.ad }],
       secondaryFields: [{ label: 'ÜYE KODU', value: kod }, { label: 'ÜYELİK', value: m.since }],
       backFields: [
         { label: 'Nasıl kullanılır', value: 'Kulüp koşularına ve etkinliklere gelirken bu kartı açıp kodu görevliye gösterin.' },
