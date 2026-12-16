@@ -51,7 +51,8 @@ function zip(files) {
 // Pro (ya da 30 günlük deneme) planında logo, renk ve hologram şeridi eklenir; plan izin vermezse otomatik olarak düz koyu karta dönülür.
 async function wwPass(m, site) {
   const kod = memberCode(m.u), img = n => site + '/icons/wallet/' + n;
-  const pro = { color: '#0E1334', logoURL: img('logo.png'), iconURL: img('icon.png'), stripURL: img('strip.png'), thumbnailURL: img('thumbnail.png'), wideLogoURL: img('wide-logo.png') };
+  // "Beyaz Sedef" tasarımı: açık sedef zemin, pastel hologram şerit, lacivert yazı (yazı rengi zeminden otomatik koyu seçilir)
+  const pro = { color: '#F2F1F7', logoURL: img('sedef/logo.png'), iconURL: img('icon.png'), stripURL: img('sedef/strip.png'), wideLogoURL: img('sedef/wide-logo.png') };
   // Şeritli kartta Apple ana alanı şeridin üstüne dev harflerle basar, poster arka planı da alt alanları gizler.
   // Bu yüzden: şerit + ana alan boş (şerit temiz hologram bandı olarak görünür), ad/kod/tarih ikincil alanlarda.
   // Plan izin vermezse (400/402/403) düz koyu karta döner.
