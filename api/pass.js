@@ -48,13 +48,24 @@ function zip(files) {
 }
 
 /* --- WalletWallet servisiyle kart --- */
-async function wwPass(m) {
-  const kod = memberCode(m.u);
-  const r = await fetch('https://api.walletwallet.dev/api/passes?format=binary', {
+// Pro (ya da 30 günlük deneme) planında logo, renk ve hologram şeridi eklenir; plan izin vermezse otomatik olarak düz koyu karta dönülür.
+async function wwPass(m, site) {
+  const kod = memberCode(m.u), img = n => site + '/icons/wallet/' + n;
+  const pro = { color: '#101741', logoURL: img('logo.png'), iconURL: img('icon.png'), stripURL: img('strip.png'), thumbnailURL: img('thumbnail.png'), wideLogoURL: img('wide-logo.png') };
+  // Sırayla dener: tam tasarım (poster arka planıyla) → arka plansız → ücretsiz plan. Doğrulama/plan hatasında (400/402/403) bir sonrakine geçer.
+  const tries = [{ ...pro, backgroundURL: img('background.png') }, pro, {}];
+  let r;
+  for (const extra of tries) { r = await wwCall(m, kod, extra); if (r.ok || ![400, 402, 403].includes(r.status)) break; }
+  return wwRead(r);
+}
+function wwCall(m, kod, extra) {
+  return fetch('https://api.walletwallet.dev/api/passes?format=binary', {
     method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + WW_KEY() },
     body: JSON.stringify({
-      logoText: 'DengeTartı', organizationName: 'DengeTartı', description: 'DengeTartı üye kartı', colorPreset: 'dark', sharingProhibited: true,
-      primaryFields: [{ label: 'ÜYE', value: m.ad }],
+      ...extra,
+      // Logo görseli varken yanındaki yazı kesiliyor ("DengeT..."); o durumda marka adı isim etiketine taşınır
+      ...(extra.logoURL ? {} : { logoText: 'DengeTartı' }), organizationName: 'DengeTartı', description: 'DengeTartı üye kartı', colorPreset: 'dark', sharingProhibited: true,
+      primaryFields: [{ label: extra.logoURL ? 'DENGETARTI ÜYESİ' : 'ÜYE', value: m.ad }],
       secondaryFields: [{ label: 'ÜYE KODU', value: kod }, { label: 'ÜYELİK', value: m.since }],
       backFields: [
         { label: 'Nasıl kullanılır', value: 'Kulüp koşularına ve etkinliklere gelirken bu kartı açıp kodu görevliye gösterin.' },
@@ -63,6 +74,8 @@ async function wwPass(m) {
       barcodeValue: kod, barcodeFormat: 'QR', barcodeAltText: kod
     })
   });
+}
+async function wwRead(r) {
   const ct = r.headers.get('content-type') || '';
   if (!r.ok) {
     const j = await r.json().catch(() => ({}));
@@ -141,7 +154,7 @@ module.exports = async (req, res) => {
       if (!m || !m.u || !(m.exp > Date.now())) { res.statusCode = 403; res.setHeader('Content-Type', 'text/plain; charset=utf-8'); return res.end('Bağlantının süresi doldu. Uygulamadan tekrar "Apple Wallet\'a Ekle"ye dokunun.'); }
       let buf;
       if (own(c)) buf = buildPass(c, m);
-      else { const o = await wwPass(m); if (o.url) { res.statusCode = 302; res.setHeader('Location', o.url); res.setHeader('Cache-Control', 'no-store'); return res.end(); } buf = o.buf; }
+      else { const o = await wwPass(m, process.env.SITE_URL || ('https://' + (req.headers['x-forwarded-host'] || req.headers.host))); if (o.url) { res.statusCode = 302; res.setHeader('Location', o.url); res.setHeader('Cache-Control', 'no-store'); return res.end(); } buf = o.buf; }
       res.statusCode = 200;
       res.setHeader('Content-Type', 'application/vnd.apple.pkpass');
       res.setHeader('Content-Disposition', 'attachment; filename="dengetarti-uye-karti.pkpass"');
