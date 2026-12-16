@@ -29,14 +29,41 @@ $$('[data-go]').forEach(b=>b.onclick=()=>show(+b.dataset.go));
 const val=n=>{const e=document.querySelector(`input[name=${n}]:checked`);return e?e.value:null};
 const vals=n=>$$(`input[name=${n}]:checked`).map(e=>e.value);
 const num=id=>{const v=parseFloat(String($('#'+id).value).replace(',','.'));return isNaN(v)?null:v};
-const KEYS=['yas','boy','kilo','hkilo','hiz','bel','akt'],RAD=['cins','hareket','sebze','tansiyon','seker','aDiyabet'],CHK=['aile','uyg','ter','alj','sev'];
+const KEYS=['yas','boy','kilo','hkilo','sure','bel','akt'],RAD=['cins','hareket','sebze','tansiyon','seker','aDiyabet'],CHK=['aile','uyg','ter','alj','sev'];
 function readForm(){const d={sevx:$('#sevx').value};KEYS.forEach(k=>d[k]=$('#'+k).value);RAD.forEach(k=>d[k]=val(k));CHK.forEach(k=>d[k]=vals(k));return d}
 function saveForm(){store.set('dt-form-'+(UID||'guest'),readForm())}
-function fillForm(d){$$('.form input[type=number]').forEach(e=>e.value='');$('#sevx').value=d&&d.sevx||'';$$('.form input[type=radio],.form input[type=checkbox]').forEach(e=>e.checked=false);if(!d)return;KEYS.forEach(k=>{if(d[k]!=null)$('#'+k).value=d[k]});RAD.forEach(k=>{if(d[k]!=null){const e=document.querySelector(`input[name=${k}][value="${d[k]}"]`);if(e)e.checked=true}});CHK.forEach(k=>(d[k]||[]).forEach(v=>{const e=document.querySelector(`input[name=${k}][value="${v}"]`);if(e)e.checked=true}))}
+function fillForm(d){fillForm0(d);$('#sure').dataset.t=d&&d.sure?1:'';sureUI()}
+function fillForm0(d){$$('.form input[type=number]').forEach(e=>e.value='');$('#sevx').value=d&&d.sevx||'';$$('.form input[type=radio],.form input[type=checkbox]').forEach(e=>e.checked=false);if(!d)return;KEYS.forEach(k=>{if(d[k]!=null)$('#'+k).value=d[k]});RAD.forEach(k=>{if(d[k]!=null){const e=document.querySelector(`input[name=${k}][value="${d[k]}"]`);if(e)e.checked=true}});CHK.forEach(k=>(d[k]||[]).forEach(v=>{const e=document.querySelector(`input[name=${k}][value="${v}"]`);if(e)e.checked=true}))}
 $$('.form').forEach(f=>f.addEventListener('change',saveForm));
 $('#scale').onclick=()=>{const t=$('#scalet');t.textContent='Bağlanıyor…';setTimeout(()=>{t.textContent='Tartıya çıkın, ölçülüyor…';setTimeout(()=>{const k=(64+Math.random()*24).toFixed(1);$('#kilo').value=k;t.textContent=`Ölçüldü: ${k.replace('.',',')} kg (örnek veri)`;saveForm()},1100)},800)};
+/* ---- hedef süre: güvenli hız sınırı ---- */
+const floorOf=c=>c==='e'?1500:1200;
+function maxRate(p){if(p.hk-p.kilo>0.5)return 0.45;let r=Math.min(1,0.01*p.kilo);
+  if(p.boy&&p.yas&&p.cins&&p.akt){const tdee=(10*p.kilo+6.25*p.boy-5*p.yas+(p.cins==='e'?5:-161))*p.akt;r=Math.min(r,(tdee-floorOf(p.cins))*7/7700)}return Math.max(0,r)}
+const SURE=()=>[...$('#sure').options].map(o=>({w:+o.value,l:o.dataset.l}));
+function sureInfo(){const k=num('kilo'),hk=num('hkilo');if(!k||!hk)return{bos:true};const d=Math.abs(hk-k);if(d<=0.5)return{koru:true};
+  const mr=maxRate({kilo:k,hk,boy:num('boy'),yas:num('yas'),cins:val('cins'),akt:+$('#akt').value}),minW=mr>=0.05?Math.ceil(d/mr):Infinity;
+  return{k,hk,d,mr,minW,ver:hk<k,w:+$('#sure').value}}
+const inWeeks=w=>{const t=new Date();t.setDate(t.getDate()+w*7);return t.toLocaleDateString('tr-TR',{month:'long',year:'numeric'})};
+function sureMsg(i){const ilk=SURE().find(o=>o.w>=i.minW),v=i.ver?'vermek':'almak';
+  if(!ilk){const ara=i.ver?Math.ceil((i.k-i.mr*52)*2)/2:Math.floor((i.k+i.mr*52)*2)/2;
+    return i.mr<0.05?'Şu anki hareket düzeyinizle yalnızca yemeği azaltarak güvenle kilo veremezsiniz; hareket düzeyinizi artırın ya da bir diyetisyenle görüşün.':`${fmt(i.d,1)} kg ${v} güvenli hızda 2 yıldan uzun sürer. Önce ara bir hedef koyun, örneğin ${fmt(ara,1)} kg.`}
+  const sec=SURE().find(o=>o.w===i.w);
+  return `${fmt(i.d,1)} kg'ı ${sec.l}da ${v} haftada ${fmt(i.d/i.w,1)} kg demek; sizin için güvenli sınır haftada en fazla ${fmt(i.mr,2)} kg. En az ${ilk.l} seçin.`}
+function sureUI(){const sel=$('#sure'),t=$('#sureT'),i=sureInfo();
+  [...sel.options].forEach(o=>{const ok=!i.minW||+o.value>=i.minW;o.disabled=!ok;o.textContent=o.dataset.l+(ok?'':' · sağlıksız hız')});
+  sel.disabled=!!i.koru;t.className='';
+  if(i.bos){t.textContent='Hedef kilonuzu yazınca hangi sürelerin sağlıklı olduğunu gösteririz.';return}
+  if(i.koru){t.textContent='Hedefiniz kilonuzu korumak; süre seçmenize gerek yok.';return}
+  if(!sel.dataset.t){const pick=SURE().find(o=>o.w>=Math.max(i.minW,Math.ceil(i.d/0.5)));if(pick){sel.value=pick.w;i.w=pick.w}}
+  if(i.w<i.minW||!isFinite(i.minW)){t.className='bad';t.textContent=sureMsg(i);return}
+  const r=i.d/i.w;t.className='ok';t.textContent=`Haftada ~${fmt(r,2)} kg · günde ~${fmt(Math.round(r*1100/10)*10)} kcal ${i.ver?'açık':'fazla'} · hedef ${inWeeks(i.w)}`}
+['kilo','hkilo','boy','yas','akt'].forEach(id=>$('#'+id).addEventListener('input',sureUI));$$('input[name=cins]').forEach(e=>e.addEventListener('change',sureUI));
+$('#sure').addEventListener('change',()=>{$('#sure').dataset.t=1;sureUI()});
 function check(s){
-  if(s===1){const y=num('yas'),b=num('boy'),k=num('kilo');if(!y||!b||!k||!val('cins'))return'Yaş, cinsiyet, boy ve kilo gerekli.';if(b<120||b>220)return'Boy 120–220 cm arasında olmalı.';if(k<30||k>250)return'Kilo 30–250 kg arasında olmalı.';const hk=num('hkilo');if(hk!==null&&(hk<30||hk>250))return'Hedef kilo 30–250 kg arasında olmalı.';if(y<10||y>100)return'Geçerli bir yaş girin.'}
+  if(s===1){const y=num('yas'),b=num('boy'),k=num('kilo');if(!y||!b||!k||!val('cins'))return'Yaş, cinsiyet, boy ve kilo gerekli.';if(b<120||b>220)return'Boy 120–220 cm arasında olmalı.';if(k<30||k>250)return'Kilo 30–250 kg arasında olmalı.';const hk=num('hkilo');if(hk!==null&&(hk<30||hk>250))return'Hedef kilo 30–250 kg arasında olmalı.';
+    if(hk!==null){const mk=Math.ceil(18.5*(b/100)**2*10)/10;if(hk<mk)return`Hedef kilonuz boyunuza göre sağlıklı aralığın altında. Boyunuz için en az ${fmt(mk,1)} kg olmalı.`;
+      const i=sureInfo();if(!i.koru&&(i.w<i.minW||!isFinite(i.minW))){sureUI();return sureMsg(i)}}if(y<10||y>100)return'Geçerli bir yaş girin.'}
   if(s===2&&['hareket','sebze','tansiyon','seker'].some(n=>val(n)===null))return'Lütfen dört soruyu da yanıtlayın.';
   if(s===3&&val('aDiyabet')===null)return'Ailede diyabet sorusunu yanıtlayın (bilmiyorsanız "Yok").';
   return''}
@@ -58,7 +85,9 @@ function macroOf(d){const k=d.hedef,pg=d.yon==='ver'?Math.min(Math.round(1.2*d.h
 function planOf(d){const m2=(d.boy/100)**2,floor=d.cins==='e'?1500:1200;
   let hk=d.hkilo||(d.vki>=25?Math.round(24.9*m2):d.kilo);const minK=Math.ceil(18.5*m2*10)/10;d.hedefUyari='';
   if(hk<minK){hk=minK;d.hedefUyari='Hedef kilonuz sağlıklı aralığın altındaydı; '+String(minK).replace('.',',')+' kg olarak ayarlandı.'}
-  d.hk=hk;const diff=hk-d.kilo;d.yon=diff<-0.5?'ver':diff>0.5?'al':'koru';d.hiz=+d.hiz||0.5;const daily=d.hiz*7700/7;
+  d.hk=hk;const diff=hk-d.kilo;d.yon=diff<-0.5?'ver':diff>0.5?'al':'koru';d.hiz=+d.hiz||0.5;
+  if(d.hedefTarih&&d.yon!=='koru'){const wl=Math.max(1,(new Date(d.hedefTarih+'T12:00:00')-Date.now())/6048e5);d.hiz=Math.abs(diff)/wl}
+  const lim=d.yon==='al'?0.45:Math.max(0.1,Math.min(1,0.01*d.kilo));d.hizSinir=d.hiz>lim+0.005;d.hiz=Math.min(d.hiz,lim);const daily=d.hiz*7700/7;
   if(d.yon==='ver'){d.exGoal=Math.min(400,Math.max(150,Math.round(daily*.4/10)*10));d.hedef=Math.max(floor,Math.round((d.tdee-daily)/10)*10);d.amac='Kilo vermek'}
   else if(d.yon==='al'){d.exGoal=200;d.hedef=Math.round((d.tdee+Math.min(500,daily))/10)*10;d.amac='Kilo almak'}
   else{d.exGoal=Math.max(200,Math.round(d.tdee*.12/10)*10);d.hedef=Math.round(d.tdee/10)*10;d.amac='Kiloyu korumak'}
@@ -68,7 +97,7 @@ function planOf(d){const m2=(d.boy/100)**2,floor=d.cins==='e'?1500:1200;
   d.yavas=d.yon==='ver'&&d.gunluk<daily*.9;d.hizEx=d.yon==='ver'?Math.round((d.gunluk+d.exGoal)*7/7700*100)/100:0;return d}
 
 $('#finish').onclick=()=>{saveForm();
-  const P={yas:num('yas'),boy:num('boy'),kilo:num('kilo'),hkilo:num('hkilo'),hiz:+$('#hiz').value,bel:num('bel'),akt:+$('#akt').value,cins:val('cins'),hareket:val('hareket'),sebze:val('sebze'),tansiyon:val('tansiyon'),seker:val('seker'),aDiyabet:val('aDiyabet'),aile:vals('aile'),uyg:vals('uyg'),ter:vals('ter'),alj:vals('alj'),sev:vals('sev'),sevx:$('#sevx').value.trim().slice(0,200)};
+  const P={yas:num('yas'),boy:num('boy'),kilo:num('kilo'),hkilo:num('hkilo'),...(()=>{const i=sureInfo();if(!i.d)return{hiz:0.5,sure:null,hedefTarih:null};const t=new Date();t.setDate(t.getDate()+i.w*7);return{hiz:Math.round(i.d/i.w*100)/100,sure:i.w,hedefTarih:iso(t)}})(),bel:num('bel'),akt:+$('#akt').value,cins:val('cins'),hareket:val('hareket'),sebze:val('sebze'),tansiyon:val('tansiyon'),seker:val('seker'),aDiyabet:val('aDiyabet'),aile:vals('aile'),uyg:vals('uyg'),ter:vals('ter'),alj:vals('alj'),sev:vals('sev'),sevx:$('#sevx').value.trim().slice(0,200)};
   const old=PROFILE||{};logA('anket',(old.boy?'Anketi güncelledi':'Anketi doldurdu')+` · ${P.kilo} kg, hedef ${P.hkilo||'–'} kg`);P.kilo0=old.kilo0||P.kilo;P.kilolar=(old.kilolar||[]).filter(x=>x.d!==TODAY).concat([{d:TODAY,k:P.kilo}]).slice(-120);P.ham=readForm();PROFILE=P;persistProfile(P);D=compute(P);renderAll();show(5);tab('ozet')};
 
 function tab(t){const ix=['ozet','risk','plan','kal','egz','kulup'].indexOf(t);if(t==='egz')renderEgz();if(t==='kulup')loadRuns();$('#tabbar').style.setProperty('--i',Math.max(ix,0));$('#tabbar').classList.toggle('noind',ix<0);if(t==='profil')renderProfil();$$('.tb').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));$$('.pane').forEach(p=>p.classList.toggle('on',p.id==='p-'+t));$('#hdr').textContent='';window.scrollTo(0,0)}
@@ -277,7 +306,7 @@ function goalCard(){if(!D)return'';const P0=PROFILE||{},w0=P0.kilo0||D.kilo,wl=(
   return `<div class="card goal"><div class="mh"><h3>Kilo hedefi</h3><span class="badge ${D.yon==='koru'?'b-ok':'b-warn'}">${D.amac}</span></div>
   <div class="g2top"><strong>${fmt(D.kilo,1)}</strong><span class="k">kg</span>${D.yon==='koru'?'':`<span class="to">→ ${fmt(hk,1)} kg</span>`}<button class="btn sec mini" id="wTog">Kilo gir</button></div>
   <div class="prog2 gp"><i style="width:${Math.round(done*100)}%"></i></div>
-  <p class="k" style="margin-top:8px">${D.yon==='koru'?'Kilonuzu korumaya odaklanıyorsunuz.':`Başlangıç ${fmt(w0,1)} kg · %${Math.round(done*100)} · tahmini ${D.bitis}${D.yon==='ver'&&D.hizEx?` · egzersizle haftada ~${fmt(D.hizEx,1)} kg`:''}${D.yavas?' · güvenli alt sınır nedeniyle biraz daha yavaş':''}`}</p>
+  <p class="k" style="margin-top:8px">${D.yon==='koru'?'Kilonuzu korumaya odaklanıyorsunuz.':`Başlangıç ${fmt(w0,1)} kg · %${Math.round(done*100)} · tahmini ${D.bitis}${D.yon==='ver'&&D.hizEx?` · egzersizle haftada ~${fmt(D.hizEx,1)} kg`:''}${D.yavas?' · güvenli alt sınır nedeniyle biraz daha yavaş':''}`}</p>${D.yon!=='koru'&&D.hedefTarih?`<p class="k" style="margin-top:4px">Seçtiğiniz hedef tarihi: <b>${new Date(D.hedefTarih+'T12:00:00').toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric'})}</b> · bunun için haftada ~${fmt(D.hiz,2)} kg${D.hizSinir?'. Kalan sürede yetişmek güvenli hızı aşıyor; hızı güvenli sınırda tuttuk.':''}</p>`:''}
   ${D.hedefUyari?`<p class="amsg info" style="margin:8px 0 0">${esc(D.hedefUyari)}</p>`:''}
   ${spark(wl)}
   <div id="wRow" hidden><div class="actrow2" style="margin-top:12px"><input id="wIn" type="number" inputmode="decimal" step="0.1" placeholder="Bugünkü kilonuz (kg)" aria-label="Bugünkü kilonuz"><button class="btn sm" id="wSave">Kaydet</button></div>

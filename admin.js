@@ -25,7 +25,9 @@ function compute(P){if(!P||!P.boy||!P.kilo)return null;const d={...P,aile:P.aile
 function planOf(d){const m2=(d.boy/100)**2,floor=d.cins==='e'?1500:1200;
   let hk=d.hkilo||(d.vki>=25?Math.round(24.9*m2):d.kilo);const minK=Math.ceil(18.5*m2*10)/10;d.hedefUyari='';
   if(hk<minK){hk=minK;d.hedefUyari='Hedef kilonuz sağlıklı aralığın altındaydı; '+String(minK).replace('.',',')+' kg olarak ayarlandı.'}
-  d.hk=hk;const diff=hk-d.kilo;d.yon=diff<-0.5?'ver':diff>0.5?'al':'koru';d.hiz=+d.hiz||0.5;const daily=d.hiz*7700/7;
+  d.hk=hk;const diff=hk-d.kilo;d.yon=diff<-0.5?'ver':diff>0.5?'al':'koru';d.hiz=+d.hiz||0.5;
+  if(d.hedefTarih&&d.yon!=='koru'){const wl=Math.max(1,(new Date(d.hedefTarih+'T12:00:00')-Date.now())/6048e5);d.hiz=Math.abs(diff)/wl}
+  const lim=d.yon==='al'?0.45:Math.max(0.1,Math.min(1,0.01*d.kilo));d.hizSinir=d.hiz>lim+0.005;d.hiz=Math.min(d.hiz,lim);const daily=d.hiz*7700/7;
   if(d.yon==='ver'){d.exGoal=Math.min(400,Math.max(150,Math.round(daily*.4/10)*10));d.hedef=Math.max(floor,Math.round((d.tdee-daily)/10)*10);d.amac='Kilo vermek'}
   else if(d.yon==='al'){d.exGoal=200;d.hedef=Math.round((d.tdee+Math.min(500,daily))/10)*10;d.amac='Kilo almak'}
   else{d.exGoal=Math.max(200,Math.round(d.tdee*.12/10)*10);d.hedef=Math.round(d.tdee/10)*10;d.amac='Kiloyu korumak'}
