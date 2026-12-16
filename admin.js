@@ -51,7 +51,7 @@ const dt=t=>t?new Date(t).toLocaleDateString('tr-TR',{day:'numeric',month:'short
 const CFG=window.DT_CONFIG||{};
 const sb=CFG.SUPABASE_URL&&window.supabase?window.supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_ANON_KEY):null;
 function gate(title,sub,msg,cls,form){$('#gate').hidden=false;$('#dash').hidden=true;$('#gT').textContent=title;$('#gS').textContent=sub;$('#gF').hidden=!form;
-  $('#gM').innerHTML=msg?`<div class="gmsg ${cls||''}">${esc(msg)}</div>`:'';$('#out').hidden=form;$('#ref').hidden=true}
+  $('#gM').innerHTML=msg?`<div class="gmsg ${cls||''}">${esc(msg)}</div>`:'';$('#out').hidden=form;$('#pw').hidden=true;$('#ref').hidden=true}
 $('#gF').onsubmit=async e=>{e.preventDefault();const em=$('#gE').value.trim(),pw=$('#gP').value;if(!em||!pw)return gate('Yönetim paneli','Yalnızca yetkili proje ekibi girebilir.','E-posta ve şifrenizi girin.','',true);
   const b=e.target.querySelector('.btn');b.disabled=true;const {error}=await sb.auth.signInWithPassword({email:em,password:pw});b.disabled=false;$('#gP').value='';
   if(error)return gate('Yönetim paneli','Yalnızca yetkili proje ekibi girebilir.',error.message==='Invalid login credentials'?'E-posta veya şifre hatalı.':error.message,'',true);boot()};
@@ -71,7 +71,7 @@ function artLeave(){clearInterval(ATI);ATYP={};if(ART){try{asend('stop');sb.remo
 function asend(ev){if(ART&&AOK)try{ART.send({type:'broadcast',event:ev,payload:{id:SID,ad:'Kulüp yöneticisi',adm:true}})}catch(e){}}
 function adrawT(){const el=$('#acTyp');if(!el)return;const L=Object.values(ATYP);el.innerHTML=L.length?`<span class="dots"><i></i><i></i><i></i></span> ${L.length>2?L.length+' kişi':L.slice(0,2).map(x=>`<b>${x.adm?'Yönetici':blurN(x.ad)}</b>`).join(' ve ')} yazıyor…`:''}
 let TPLS=[],TSEL=null,PUSHSET={bildirim:true,destek:true,kosu:true},PUSHN=null,PUSHERR='',SUPM=null,SERR='',SSEL=null,SRT=null,SPT=null,PARTNERS=null,PERR='',AEDIT=null,NOTIFS=null,NOTERR='',SEL=new Set(),BOPEN=new Set(),MSGC={},ACH=null,APOLL=null,RUNS=null,PARTS=[],RUNERR='',EDIT=null,USERS=[],LOGS=null,LOGERR='',timer=null,VIEW='u',LMAX=200;
-const ACTS={kosu_katil:['Koşuya katıldı','kulup'],kosu_ayril:['Koşudan ayrıldı','kulup'],kosu_olustur:['Koşu oluşturdu','kulup'],kosu_duzenle:['Koşu düzenlendi','kulup'],kayit:['Kayıt oldu','oturum'],acilis:['Uygulamayı açtı','oturum'],yetki:['Yetki değişikliği','profil'],giris:['Giriş yaptı','oturum'],cikis:['Çıkış yaptı','oturum'],hesap_silindi:['Hesabını sildi','oturum'],
+const ACTS={kosu_katil:['Koşuya katıldı','kulup'],kosu_ayril:['Koşudan ayrıldı','kulup'],kosu_olustur:['Koşu oluşturdu','kulup'],kosu_duzenle:['Koşu düzenlendi','kulup'],kayit:['Kayıt oldu','oturum'],acilis:['Uygulamayı açtı','oturum'],yetki:['Yetki değişikliği','profil'],sifre:['Şifresini değiştirdi','oturum'],giris:['Giriş yaptı','oturum'],cikis:['Çıkış yaptı','oturum'],hesap_silindi:['Hesabını sildi','oturum'],
   yemek_ekle:['Yemek ekledi','beslenme'],yemek_sil:['Yemek sildi','beslenme'],su:['Su','beslenme'],menu:['Plan menüsü','beslenme'],
   egz_ekle:['Egzersiz ekledi','egzersiz'],egz_sil:['Egzersiz sildi','egzersiz'],adim:['Adım ekledi','egzersiz'],
   anket:['Anket','vucut'],kilo:['Kilo kaydı','vucut'],foto:['Profil fotoğrafı','profil'],ad:['Ad değişikliği','profil'],takvim:['Takvime aktardı','profil'],bildirim:['Bildirimi okudu','profil'],push:['Telefon bildirimlerini açtı','profil'],destek:['Destek ekranı','profil'],wallet:['Wallet kartı ekledi','profil'],pwa:['Ana ekrana ekledi','profil']};
@@ -115,8 +115,8 @@ async function boot(){
   if(!data.session)return gate('Yönetim paneli','Yalnızca yetkili proje ekibi girebilir.','','',true);
   const me=await sb.from('profiles').select('is_admin').eq('id',data.session.user.id).maybeSingle();
   if(me.error&&/column|does not exist/i.test(me.error.message||''))return gate('Kurulum eksik','Veritabanına 2. güncelleme (002_profil_admin.sql) henüz uygulanmamış.','','info',false);
-  if(!me.data||!me.data.is_admin){$('#out').hidden=false;return gate('Yetkiniz yok',data.session.user.email+' hesabı yönetici olarak tanımlı değil.','Yönetici yapmak için Supabase SQL Editor\'de profiles tablosunda bu hesabın is_admin alanını true yapın.','info',false)}
-  $('#gate').hidden=true;$('#dash').hidden=false;$('#out').hidden=false;$('#ref').hidden=false;
+  if(!me.data||!me.data.is_admin){$('#out').hidden=false;$('#pw').hidden=false;return gate('Yetkiniz yok',data.session.user.email+' hesabı yönetici olarak tanımlı değil.','Yönetici yapmak için Supabase SQL Editor\'de profiles tablosunda bu hesabın is_admin alanını true yapın.','info',false)}
+  $('#gate').hidden=true;$('#dash').hidden=false;$('#out').hidden=false;$('#pw').hidden=false;$('#ref').hidden=false;
   try{await load()}catch(e){gate('Veriler alınamadı',e.message||String(e),'','',false)}
   clearInterval(timer);timer=setInterval(()=>{if(!document.hidden)load().catch(()=>{})},60000);
   const v0=new URLSearchParams(location.search).get('v');if(v0&&/^[ulkbas]$/.test(v0)){const bt=$(`.seg button[data-v="${v0}"]`);if(bt)bt.click()}
@@ -431,6 +431,21 @@ $('#inst').onclick=()=>{if(BIP){BIP.prompt();BIP.userChoice.then(()=>{BIP=null;i
     :`<ol><li><span>1</span><p style="margin:0">Tarayıcı menüsünü (⋮) açın.</p></li><li><span>2</span><p style="margin:0"><b>Ana ekrana ekle</b> ya da <b>Uygulamayı yükle</b>'yi seçin.</p></li></ol><p class="k" style="margin:10px 0 0">Simgeye basılı tutunca Destek, Bildirim ve Koşu kısayolları çıkar.</p>`;
   $('#imod').hidden=false};
 $$('[data-ic]').forEach(b=>b.onclick=()=>{$('#imod').hidden=true});
+/* şifre değiştirme */
+function pwm(t,ok){const m=$('#pwM');m.innerHTML=t?`<div class="gmsg${ok?' ok':''}">${esc(t)}</div>`:''}
+$('#pw').onclick=()=>{$('#pwF').reset();pwm('');$('#pwmod').hidden=false;setTimeout(()=>$('#pw0').focus(),50)};
+$$('[data-pc]').forEach(b=>b.onclick=()=>{$('#pwmod').hidden=true});
+$('#pwS').onchange=e=>['pw0','pw1','pw2'].forEach(i=>$('#'+i).type=e.target.checked?'text':'password');
+$('#pwR').onclick=async()=>{const {data}=await sb.auth.getUser(),em=data&&data.user&&data.user.email;if(!em)return pwm('Oturum bulunamadı, yeniden giriş yapın.');
+  const {error}=await sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin+'/'});pwm(error?error.message:em+' adresine sıfırlama bağlantısı gönderildi.',!error)};
+$('#pwF').onsubmit=async e=>{e.preventDefault();const a=$('#pw0').value,b=$('#pw1').value,c=$('#pw2').value;
+  if(!a)return pwm('Mevcut şifrenizi girin.');if(b.length<8)return pwm('Yeni şifre en az 8 karakter olmalı.');if(b!==c)return pwm('Yeni şifreler birbiriyle aynı değil.');if(a===b)return pwm('Yeni şifre eskisinden farklı olmalı.');
+  const bt=$('#pwK');bt.disabled=true;pwm('');
+  try{const {data}=await sb.auth.getUser(),em=data&&data.user&&data.user.email;if(!em)throw new Error('Oturum bulunamadı, yeniden giriş yapın.');
+    const r1=await sb.auth.signInWithPassword({email:em,password:a});if(r1.error)throw new Error(/Invalid login/i.test(r1.error.message)?'Mevcut şifre hatalı.':r1.error.message);
+    const {error}=await sb.auth.updateUser({password:b});if(error)throw new Error(/same|different/i.test(error.message)?'Yeni şifre eskisinden farklı olmalı.':/weak|short|characters/i.test(error.message)?'Şifre yeterince güçlü değil.':error.message);
+    $('#pwF').reset();pwm('Şifreniz değiştirildi. Yeni şifre DengeTartı uygulamasında da geçerli.',true);setTimeout(()=>{$('#pwmod').hidden=true},1800)}
+  catch(err){pwm(err.message||String(err))}bt.disabled=false};
 instShow();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('/sw.js').catch(()=>{});
 boot();
