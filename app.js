@@ -566,14 +566,14 @@ async function enter(mode,user){
   try{form=await loadData()}catch(e){toast(trErr(e))}
   if(MODE==='cloud'&&EMAIL){const pk='dt-pav-'+EMAIL.toLowerCase(),pa=store.get(pk,null);if(pa&&okImg(pa)){try{localStorage.removeItem(pk)}catch(e){}if(!META.avatar){META.avatar=pa;saveMeta({avatar:pa},'Profil fotoğrafınız eklendi')}}}
   RUNS=null;if(MODE==='cloud')loadRuns(true);
-  INBOX=[];NOFF=false;SUPN=0;if(MODE==='cloud'){loadInbox(true);inboxLive();supCount()}
+  INBOX=[];NOFF=false;SUPN=0;fabDraw();if(MODE==='cloud'){loadInbox(true);inboxLive();supCount();fabTip()}
   if(MODE==='cloud'&&UID&&store.get('dt-open-'+UID,'')!==TODAY){store.set('dt-open-'+UID,TODAY);logA('acilis','Uygulamayı açtı')}
   drawAvatar();
   CUR=TODAY;
   if(form&&form.boy){PROFILE=form;fillForm(form.ham||null);D=compute(form);renderAll();show(5);tab('ozet');if(ACT0){const a=ACT0;ACT0=null;setTimeout(()=>quick(a),250)}}
   else{fillForm(store.get('dt-form-'+(UID||'guest'),null));D=null;show(0)}
   renderBell()}
-function leave(){inboxStop();INBOX=[];SUPN=0;closeSupport();MODE=null;UID=null;EMAIL='';NAME='';D=null;LOG={};META={};NOTES=[];PROFILE=null;$('#acct').hidden=true;$('#bell').hidden=true;$('#cardBtn').hidden=true;closeN();authView('login');show(6)}
+function leave(){inboxStop();INBOX=[];SUPN=0;closeSupport();clearTimeout(FTIP);$('#sfabTip').hidden=true;$('#sfab').hidden=true;MODE=null;UID=null;EMAIL='';NAME='';D=null;LOG={};META={};NOTES=[];PROFILE=null;$('#acct').hidden=true;$('#bell').hidden=true;$('#cardBtn').hidden=true;closeN();authView('login');show(6)}
 
 /* ---- giriş ekranı ---- */
 function amsg(t,c){$('#aMsg').innerHTML=t?`<div class="amsg ${c||'bad'}">${esc(t)}</div>`:''}
@@ -910,7 +910,12 @@ async function addWallet(){const b=$('#awAdd'),m=$('#awM');b.disabled=true;m.cla
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-kart]'))openCard()});
 /* ---- yetkiliyle görüş (destek sohbeti, 009_destek.sql) ---- */
 let SUP=[],SUPN=0,SCH=null,SPOLL=null,SBUSY=false;
-async function supCount(){if(MODE!=='cloud'||!sb||!UID)return;const {count,error}=await sb.from('support_messages').select('id',{count:'exact',head:true}).eq('user_id',UID).eq('from_admin',true).is('read_at',null);if(!error){SUPN=count||0}}
+async function supCount(){if(MODE!=='cloud'||!sb||!UID)return;const {count,error}=await sb.from('support_messages').select('id',{count:'exact',head:true}).eq('user_id',UID).eq('from_admin',true).is('read_at',null);if(!error){SUPN=count||0;fabDraw()}}
+/* sağ alttaki "Yetkiliyle görüş" baloncuğu: giriş yapmış üyeye her ekranda görünür; ilk açılışlarda kısa bir ipucu çıkar */
+let FTIP=null;
+function fabDraw(){const f=$('#sfab');if(!f)return;f.hidden=!(MODE==='cloud'&&UID);const n=$('#sfabN');n.hidden=!SUPN;n.textContent=SUPN>9?'9+':SUPN}
+function fabTip(){const k='dt-fabtip-'+(UID||''),c=store.get(k,0);if(c>=3||MODE!=='cloud')return;store.set(k,c+1);
+  clearTimeout(FTIP);FTIP=setTimeout(()=>{const t=$('#sfabTip');if(!t||$('#sfab').hidden)return;t.hidden=false;FTIP=setTimeout(()=>{t.hidden=true},7000)},1500)}
 function drawSup(){const b=$('#dBody');if(!b)return;const near=b.scrollHeight-b.scrollTop-b.clientHeight<80;
   if(!SUP.length){b.innerHTML='<p class="cempty">Planınız, sağlık sonuçlarınız, koşu kulübü ya da uygulama hakkında sorunuzu yazın. Ekip buradan yanıt verir; yanıt gelince zilde bildirim görürsünüz.</p>';return}
   let out='',pd='';SUP.forEach(m=>{const t=new Date(m.created_at),dk=iso(t);if(dk!==pd){out+=`<span class="cday">${lbl(dk)}</span>`;pd=dk}
@@ -920,8 +925,8 @@ function drawSup(){const b=$('#dBody');if(!b)return;const near=b.scrollHeight-b.
 async function pullSup(){if(SBUSY||!sb||!UID)return;SBUSY=true;try{const {data,error}=await sb.from('support_messages').select('id,from_admin,body,created_at,read_at').eq('user_id',UID).order('id',{ascending:true}).limit(300);
   if(error){$('#dBody').innerHTML=`<p class="cempty">${/support_messages|relation|schema cache/i.test(error.message||'')?'Bu özellik henüz kurulmadı (veritabanı güncellemesi bekleniyor).':'Mesajlar alınamadı. İnternet bağlantınızı kontrol edin.'}</p>`;return}
   const yeni=(data||[]).some(m=>m.from_admin&&!m.read_at);SUP=data||[];drawSup();
-  if(yeni){await sb.rpc('support_read',{uid:null});SUP.forEach(m=>{if(m.from_admin&&!m.read_at)m.read_at=new Date().toISOString()});SUPN=0}}finally{SBUSY=false}}
-function openSupport(){closeN();
+  if(yeni){await sb.rpc('support_read',{uid:null});SUP.forEach(m=>{if(m.from_admin&&!m.read_at)m.read_at=new Date().toISOString()});SUPN=0;fabDraw()}}finally{SBUSY=false}}
+function openSupport(){closeN();clearTimeout(FTIP);$('#sfabTip').hidden=true;if(UID)store.set('dt-fabtip-'+UID,3);
   if(MODE!=='cloud'||!UID){openG('Yetkiliyle görüş','<p>Ekiple yazışmak için hesabınızla giriş yapmanız gerekiyor. Misafir modunda mesaj gönderilemez.</p>');return}
   const b=$('#dBody');b.dataset.first='1';b.innerHTML='<p class="cempty">Mesajlar yükleniyor…</p>';$('#dsheet').classList.add('on');document.body.style.overflow='hidden';
   pullSup();clearInterval(SPOLL);SPOLL=setInterval(()=>{if(!document.hidden)pullSup()},SCH?15000:6000);
