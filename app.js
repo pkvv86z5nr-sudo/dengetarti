@@ -672,12 +672,14 @@ function renderProfil(){const d=D,AL=Object.fromEntries(AILE),TL=Object.fromEntr
    <a class="pr prb" href="avantajlar" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><span>Üyelik avantajları · indirimler</span><b>›</b></a></div>
   <div class="card"><h3>Hesap</h3>${row('Üyelik',since)}${MODE==='cloud'?row('KVKK onayı',META.kvkk?new Date(META.kvkk).toLocaleDateString('tr-TR'):'–'):''}
    ${META.admin?`<a class="btn sm" href="admin" style="margin-top:12px;text-decoration:none">Admin paneline git</a>`:''}
+   ${MODE==='cloud'?`<button class="pr prb" id="pPw" style="margin-top:8px"><span>Şifreyi değiştir</span><b>›</b></button><div id="pPwBox"></div>`:''}
    <div class="prow"><button class="btn sec sm" id="pOut">Çıkış yap</button><button class="btn sec sm dgb" id="pDel">${MODE==='guest'?'Verileri sil':'Hesabı sil'}</button></div><div id="pDelBox"></div></div>`;
   $('#avIn').onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;try{META.avatar=await shrink(f);drawAvatar();renderProfil();saveMeta({avatar:META.avatar},'Fotoğrafınız güncellendi');logA('foto','Profil fotoğrafını değiştirdi')}catch(err){toast('Bu fotoğraf okunamadı')}};
   $('#nmIn').onchange=e=>{const v=e.target.value.trim().slice(0,40);if(!v){e.target.value=NAME;return}NAME=v;drawAvatar();if(D)renderOzet();saveMeta({ad:v},'Adınız güncellendi');logA('ad','Adını değiştirdi: '+v)};
   $('#pEdit').onclick=()=>show(1);
   $('#pInst').onclick=()=>{if(standalone()){toast('DengeTartı zaten ana ekranınızda');return}doInstall()};
   $('#pCal').onclick=()=>{if(!D||D.stop){toast('Önce anketi tamamlayın');return}tab('plan');setTimeout(()=>{const c=$('#calCard');if(c)c.scrollIntoView({behavior:'smooth',block:'center'})},80)};
+  if($('#pPw'))$('#pPw').onclick=pwOpen;
   $('#pOut').onclick=async()=>{if(MODE==='cloud'&&sb){logA('cikis','Çıkış yaptı');await flushA();await sb.auth.signOut()}store.set('dt-mode',null);leave()};
   $('#pDel').onclick=()=>{$('#pDelBox').innerHTML=`<div class="stop" style="margin:12px 0 0"><p style="margin:0 0 10px;font-size:14px">${MODE==='guest'?'Bu cihazdaki anket ve kalori kayıtları silinecek.':'Hesabınız ve tüm verileriniz kalıcı olarak silinecek. Bu işlem geri alınamaz.'}</p><div class="row2"><button class="btn sec sm" id="dNo">Vazgeç</button><button class="btn sm" id="dYes" style="background:var(--bad)">Sil</button></div></div>`;
     $('#dNo').onclick=()=>{$('#pDelBox').innerHTML=''};$('#dYes').onclick=async()=>{
@@ -685,6 +687,30 @@ function renderProfil(){const d=D,AL=Object.fromEntries(AILE),TL=Object.fromEntr
       const {error}=await sb.rpc('delete_my_account');if(error){toast(trErr(error));return}
       ['dt-form-'+UID,'dt-recent-'+UID,'dt-seen-'+UID].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});await sb.auth.signOut();toast('Hesabınız silindi');store.set('dt-mode',null);leave()}}}
 
+/* şifre değiştirme: önce mevcut şifre doğrulanır, sonra yenisi kaydedilir */
+function pwOpen(){const box=$('#pPwBox');if(!box)return;if(box.innerHTML){box.innerHTML='';return}
+  box.innerHTML=`<form class="pwf" id="pwF" novalidate><input type="email" autocomplete="username" value="${esc(EMAIL)}" hidden>
+   <div class="f"><label class="l" for="pw0">Mevcut şifre</label><input id="pw0" type="password" autocomplete="current-password"></div>
+   <div class="f"><label class="l" for="pw1">Yeni şifre</label><input id="pw1" type="password" autocomplete="new-password"><small>En az 8 karakter</small></div>
+   <div class="f"><label class="l" for="pw2">Yeni şifre (tekrar)</label><input id="pw2" type="password" autocomplete="new-password"></div>
+   <label class="pwshow"><input type="checkbox" id="pwS"> Şifreleri göster</label>
+   <p class="pwm" id="pwM" role="alert"></p>
+   <div class="row2"><button class="btn sec sm" type="button" id="pwX">Vazgeç</button><button class="btn sm" type="submit">Şifreyi kaydet</button></div>
+   <button class="link" type="button" id="pwF2" style="margin-top:6px">Mevcut şifremi hatırlamıyorum</button></form>`;
+  const msg=(t,ok)=>{const m=$('#pwM');m.textContent=t||'';m.className='pwm'+(ok?' ok':'')};
+  $('#pwS').onchange=e=>['pw0','pw1','pw2'].forEach(i=>$('#'+i).type=e.target.checked?'text':'password');
+  $('#pwX').onclick=()=>{box.innerHTML=''};
+  $('#pwF2').onclick=async()=>{const b=$('#pwF2');b.disabled=true;const {error}=await sb.auth.resetPasswordForEmail(EMAIL,{redirectTo:location.origin+location.pathname});b.disabled=false;
+    if(error)return msg(trErr(error));msg(EMAIL+' adresine sıfırlama bağlantısı gönderildi. Bağlantıyı bu cihazda açın.',true)};
+  $('#pw0').focus();
+  $('#pwF').onsubmit=async e=>{e.preventDefault();const f=e.target,a=$('#pw0').value,b=$('#pw1').value,c=$('#pw2').value;
+    if(!a)return msg('Mevcut şifrenizi girin.');if(b.length<8)return msg('Yeni şifre en az 8 karakter olmalı.');if(b!==c)return msg('Yeni şifreler birbiriyle aynı değil.');if(a===b)return msg('Yeni şifre eskisinden farklı olmalı.');
+    busy(f,true);msg('');
+    const r1=await sb.auth.signInWithPassword({email:EMAIL,password:a});
+    if(r1.error){busy(f,false);return msg(/Invalid login/i.test(r1.error.message)?'Mevcut şifre hatalı.':trErr(r1.error))}
+    const {error}=await sb.auth.updateUser({password:b});busy(f,false);
+    if(error)return msg(trErr(error));
+    logA('sifre','Şifresini değiştirdi');box.innerHTML='';toast('Şifreniz değiştirildi')}}
 
 /* ---- etkinlik kaydı (admin paneli için) ---- */
 const LQ=[];let LT=null,LOFF=false;
