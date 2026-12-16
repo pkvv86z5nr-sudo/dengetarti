@@ -113,6 +113,8 @@ input[type=number],input[type=search],input[type=email],input[type=password],inp
 .chip input:focus-visible+span{outline:2px solid var(--acc);outline-offset:2px}
 .q{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
 .q p{margin:0 0 10px;font-size:15px;font-weight:500}
+.qs{display:block;margin:-6px 0 10px;font-size:13px;color:var(--mut)}
+.alw{display:inline-block;margin-top:3px;font-size:12px;font-weight:600;color:var(--bad)}
 .nav{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:10px;margin-top:20px}
 .scalebtn{display:flex;align-items:center;gap:10px;width:100%;min-height:50px;border:1px dashed var(--acc);border-radius:14px;background:var(--accs);color:var(--acc);font-weight:600;font-size:15px;padding:0 14px;cursor:pointer;margin-bottom:16px}
 .err{color:var(--bad);font-size:14px;min-height:20px;margin:6px 0 0}
@@ -169,6 +171,9 @@ input[type=number],input[type=search],input[type=email],input[type=password],inp
   <p class="sub">Bazı durumlarda beslenme planını bir uzmanla hazırlamak daha doğrudur.</p>
   <div class="q"><p>Şunlardan biri sizin için geçerli mi?</p><div class="seg" id="uyg"></div></div>
   <div class="q"><p>Beslenme tercihleriniz</p><div class="seg" id="tercih"></div></div>
+  <div class="q"><p>Alerjiniz ya da intoleransınız var mı?</p><span class="qs">Seçtikleriniz planınızdan tamamen çıkarılır.</span><div class="seg" id="alj"></div></div>
+  <div class="q"><p>Sevmediğiniz yiyecekler</p><span class="qs">Seçtiklerinizi planınıza koymamaya çalışırız.</span><div class="seg" id="sev"></div>
+    <div class="f" style="margin-top:12px"><label class="l" for="sevx">Listede olmayan başka bir şey <span class="qs" style="display:inline">(isteğe bağlı)</span></label><input id="sevx" type="text" maxlength="200" placeholder="ör. kabak, kapya biber" autocomplete="off"><small>Birden fazlaysa virgülle ayırın</small></div></div>
   <div class="nav"><button class="btn sec" data-go="3">Geri</button><button class="btn" id="finish">Sonuçlarımı göster</button></div>
 </section>
 
@@ -489,7 +494,7 @@ input[type=number],input[type=search],input[type=email],input[type=password],inp
 .pname input:focus{outline:none;border-bottom-color:var(--acc)}
 .pr{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--line);font-size:15px}
 .pr:first-of-type{border-top:0}
-.pr span{color:var(--mut)}.pr b{font-weight:600;text-align:right}
+.pr span{color:var(--mut);flex:0 0 auto;max-width:42%}.pr b{font-weight:600;text-align:right}
 .prow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:14px}
 .dgb{color:var(--bad)!important}
 @media(max-width:400px){#hdr{display:none}}
