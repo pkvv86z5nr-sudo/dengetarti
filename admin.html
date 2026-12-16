@@ -86,7 +86,7 @@ input[type=search],input[type=email],input[type=password],select{min-height:44px
 </style>
 <section id="dash" hidden>
   <div class="top"><div><h1 id="vT">Üye takibi</h1><p class="k" id="sub"></p></div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><div class="seg" role="tablist"><button data-v="u" aria-pressed="true">Üyeler</button><button data-v="l" aria-pressed="false">Etkinlik akışı</button><button data-v="k" aria-pressed="false">Koşu kulübü</button><button data-v="b" aria-pressed="false">Bildirimler</button><button data-v="a" aria-pressed="false">Avantajlar</button></div><button class="btn sec" id="csv">CSV indir</button></div></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><div class="seg" role="tablist"><button data-v="u" aria-pressed="true">Üyeler</button><button data-v="l" aria-pressed="false">Etkinlik akışı</button><button data-v="k" aria-pressed="false">Koşu kulübü</button><button data-v="b" aria-pressed="false">Bildirimler</button><button data-v="a" aria-pressed="false">Avantajlar</button><button data-v="s" aria-pressed="false" id="sTab">Destek</button></div><button class="btn sec" id="csv">CSV indir</button></div></div>
   <div id="vU">
   <div class="kpis" id="kpis"></div>
   <div class="charts">
@@ -172,6 +172,12 @@ input[type=search],input[type=email],input[type=password],select{min-height:44px
       <div><div class="kpis lk" id="bk"></div><div id="bH"></div></div>
     </div>
   </div>
+  <div id="vS" hidden>
+    <div class="sgrid">
+      <div class="card sth"><div class="tools" style="margin:0 0 10px"><input type="search" id="sq" placeholder="Üye ara" aria-label="Sohbet ara"></div><div id="sThreads"></div></div>
+      <div class="card scv" id="sConv"><p class="empty">Soldan bir sohbet seçin.</p></div>
+    </div>
+  </div>
   <div id="vA" hidden>
     <div class="kgrid">
       <form class="card kform" id="aF" novalidate>
@@ -197,6 +203,25 @@ input[type=search],input[type=email],input[type=password],select{min-height:44px
 .bpick{display:grid;gap:8px}
 .bph{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
 .lt{font-size:13px;font-weight:600;color:var(--mut)}
+.sgrid{display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr);gap:16px;align-items:start}
+.sth{padding:12px;max-height:72vh;overflow:auto;position:sticky;top:84px}
+.stt{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;padding:10px;border:0;border-radius:12px;background:none;text-align:left;cursor:pointer;color:var(--ink)}
+.stt:hover{background:var(--soft)}.stt[aria-current=true]{background:var(--accs)}
+.stt .av{width:38px;height:38px;font-size:13px}.stt b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stt small{display:block;color:var(--mut);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stt i{font-style:normal;font-size:11px;color:var(--mut);text-align:right}.stt em{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--bad);color:#fff;font-size:12px;font-style:normal;font-weight:700;margin-top:4px}
+.scv{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:72vh;padding:0;overflow:hidden}
+.sch{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line)}.sch .av{width:40px;height:40px}
+.sbody{overflow:auto;padding:14px 16px;display:flex;flex-direction:column;gap:8px;background:var(--soft)}
+.sm{max-width:76%;display:grid;gap:2px}.sm.adm{align-self:flex-end}
+.sm .bb{background:var(--card);border:1px solid var(--line);border-radius:16px 16px 16px 6px;padding:8px 12px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px}
+.sm.adm .bb{background:var(--acc);color:#fff;border-color:var(--acc);border-radius:16px 16px 6px 16px}
+.sm time{font-size:11px;color:var(--mut)}.sm.adm time{text-align:right}
+.sday{align-self:center;font-size:12px;color:var(--mut);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:2px 10px;margin:6px 0}
+.sform{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}
+.sform textarea{flex:1;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;font-size:15px;background:var(--card);color:var(--ink);resize:none;min-height:44px;max-height:140px}
+#sTab em{font-style:normal;display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--bad);color:#fff;font-size:11px;margin-left:6px}
+@media(max-width:900px){.sgrid{grid-template-columns:minmax(0,1fr)}.sth{position:static;max-height:none}.scv{height:70vh}}
 .bchips{display:flex;flex-wrap:wrap;gap:6px}
 .bchips:empty{display:none}
 .bchip{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 6px 0 10px;border-radius:16px;background:var(--accs);color:var(--acc);font-size:13px;font-weight:600;border:0;cursor:pointer}
