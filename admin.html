@@ -97,6 +97,7 @@ input[type=search],input[type=email],input[type=password],select{min-height:44px
 @media(max-width:520px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.top h1{font-size:26px}}
 </style>
 <section id="dash" hidden>
+<div class="pban" id="pBan" hidden><span>📵 <b>Telefon bildirimleri kapalı.</b> Üyelerin telefonuna bildirim gitmiyor.</span><button class="btn sec" type="button" id="pBanG">Ayarlar</button></div>
   <div class="top"><div><h1 id="vT">Üye takibi</h1><p class="k" id="sub"></p></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><div class="seg" role="tablist"><button data-v="u" aria-pressed="true">Üyeler</button><button data-v="l" aria-pressed="false">Etkinlik akışı</button><button data-v="k" aria-pressed="false">Koşu kulübü</button><button data-v="b" aria-pressed="false">Bildirimler</button><button data-v="a" aria-pressed="false">Avantajlar</button><button data-v="s" aria-pressed="false" id="sTab">Destek</button></div><button class="btn sec" id="csv">CSV indir</button></div></div>
   <div id="vU">
@@ -178,13 +179,16 @@ input[type=search],input[type=email],input[type=password],select{min-height:44px
         <div class="tpl"><div class="bph"><span class="lt">Hazır mesajlar</span><button type="button" class="tsv" id="tSave">＋ Yazdığımı kaydet</button></div><div class="tchips" id="tList" role="group" aria-label="Hazır mesajlar"></div></div>
         <label>Başlık<input id="bT" maxlength="80" placeholder="ör. Haftalık tartılma zamanı"></label>
         <label>Mesaj<textarea id="bB" maxlength="600" rows="4" placeholder="Üyenin zil simgesinde göreceği mesaj"></textarea><span class="k" id="bBn">0 / 600</span></label>
-        <label class="pchk"><input type="checkbox" id="bPush" checked> <span>📲 Telefonlarına da bildirim olarak gönder <span class="k">(bildirimleri açmış üyelere)</span></span></label>
+        <label class="pchk" id="bPushL"><input type="checkbox" id="bPush" checked> <span>📲 Telefonlarına da bildirim olarak gönder <span class="k" id="bPushK">(bildirimleri açmış üyelere)</span></span></label>
         <div id="bM"></div>
         <button class="btn" type="submit" id="bS">Gönder</button>
         <p class="k" style="margin:0">Bildirim, üyenin uygulamasındaki zil simgesine düşer; uygulama açıksa anında görünür. Okunup okunmadığını gönderilenler listesinde görürsünüz.</p>
       </form>
       <div><div class="kpis lk" id="bk"></div>
-        <div class="card pset" id="pSet"><h3>Otomatik telefon bildirimleri</h3><p class="k" style="margin:2px 0 10px">Uygulamada "Telefon bildirimlerini aç" diyen üyelerin telefonuna, uygulama kapalıyken de gider.</p>
+        <div class="card pset" id="pSet">
+          <label class="pmain"><span><b>Telefon bildirimleri</b><small id="pMs">Açık · üyelerin telefonuna gidiyor</small></span><input type="checkbox" class="sw" data-ps="genel" role="switch" aria-label="Tüm telefon bildirimleri"></label>
+          <p class="k pdesc">Bir sorun olursa buradan tek dokunuşla hepsini durdurun. Kapalıyken hiçbir üyenin telefonuna bildirim gitmez; uygulamadaki zil bildirimleri çalışmaya devam eder.</p>
+          <h3 style="margin-top:4px">Otomatik telefon bildirimleri</h3><p class="k" style="margin:2px 0 10px">Uygulamada "Telefon bildirimlerini aç" diyen üyelerin telefonuna, uygulama kapalıyken de gider.</p>
           <label class="pchk"><input type="checkbox" data-ps="bildirim"> <span><b>Bildirimler</b> · bu sekmeden gönderilenler telefona da gitsin (varsayılan)</span></label>
           <label class="pchk"><input type="checkbox" data-ps="destek"> <span><b>Destek yanıtları</b> · yanıt verdiğinizde üyeye "Yetkili yanıt verdi"</span></label>
           <label class="pchk"><input type="checkbox" data-ps="kosu"> <span><b>Yeni koşu</b> · koşu yayınlandığında tüm üyelere</span></label>
@@ -239,7 +243,15 @@ input[type=search],input[type=email],input[type=password],select{min-height:44px
 .tsv{border:0;background:none;color:var(--acc);font:inherit;font-size:13px;font-weight:600;cursor:pointer;padding:0}
 .kform .pchk,.pset .pchk{display:flex!important;align-items:flex-start;gap:10px;font-size:14px;font-weight:400;color:var(--ink);cursor:pointer;padding:6px 0}
 .pchk input{width:18px!important;height:18px;min-height:0!important;margin:2px 0 0;accent-color:var(--acc);flex:none}
-.pset{margin-bottom:12px}.pset h3{font-size:16px}.pnote{margin-top:6px}
+.pban{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 14px;margin:0 0 14px;border-radius:14px;background:var(--bads);color:var(--bad);font-size:14px}.pban .btn{min-height:36px;padding:0 14px;font-size:14px}
+.pset{margin-bottom:12px}
+.pmain{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;margin:-4px -4px 8px;border-radius:14px;background:var(--oks);cursor:pointer}
+.pmain>span{display:grid;gap:2px}.pmain b{font-size:16px}.pmain small{font-size:13px;color:var(--ok);font-weight:600}
+.pset.off .pmain{background:var(--bads)}.pset.off .pmain small{color:var(--bad)}
+.pdesc{margin:0 0 12px}.pset.off .pchk{opacity:.45}.pchk.dis{opacity:.45;cursor:not-allowed}
+.sw{appearance:none;-webkit-appearance:none;flex:none;width:52px;height:32px;border-radius:16px;background:var(--line);position:relative;cursor:pointer;transition:background .2s;margin:0}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:13px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s}
+.sw:checked{background:var(--ok)}.sw:checked::after{transform:translateX(20px)}.sw:focus-visible{outline:2px solid var(--acc);outline-offset:2px}.sw:disabled{opacity:.5}.pset h3{font-size:16px}.pnote{margin-top:6px}
 .scv{scroll-margin-top:84px}
 .sgrid{display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr);gap:16px;align-items:start}
 .sth{padding:12px;max-height:72vh;overflow:auto;position:sticky;top:84px}
