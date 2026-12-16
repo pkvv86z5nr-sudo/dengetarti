@@ -51,8 +51,10 @@ function zip(files) {
 // Pro (ya da 30 günlük deneme) planında logo, renk ve hologram şeridi eklenir; plan izin vermezse otomatik olarak düz koyu karta dönülür.
 async function wwPass(m, site) {
   const kod = memberCode(m.u), img = n => site + '/icons/wallet/' + n;
-  // "Beyaz Sedef" tasarımı: açık sedef zemin, pastel hologram şerit, lacivert yazı (yazı rengi zeminden otomatik koyu seçilir)
-  const pro = { color: '#F2F1F7', logoURL: img('sedef/logo.png'), iconURL: img('icon.png'), stripURL: img('sedef/strip.png'), wideLogoURL: img('sedef/wide-logo.png') };
+  // "Obsidyen Folyo" poster tasarımı (iOS 27+): tam ekran hologram arka plan, sağ üstte üye no, altta ad ve üyelik, en altta "Koşu Kulübü".
+  // Eski iOS'ta Apple klasik düzeni çizer.
+  const pro = { color: '#08080B', logoURL: img('logo.png'), iconURL: img('icon.png'), wideLogoURL: img('wide-logo.png'), backgroundURL: img('obsidyen/background.jpg'),
+    headerFields: [{ label: 'ÜYE NO', value: kod }], footerFields: [{ value: 'Koşu Kulübü' }] };
   // Şeritli kartta Apple ana alanı şeridin üstüne dev harflerle basar, poster arka planı da alt alanları gizler.
   // Bu yüzden: şerit + ana alan boş (şerit temiz hologram bandı olarak görünür), ad/kod/tarih ikincil alanlarda.
   // Plan izin vermezse (400/402/403) düz koyu karta döner.
@@ -67,8 +69,8 @@ function wwCall(m, kod, extra) {
     body: JSON.stringify({
       ...extra,
       logoText: 'DengeTartı', organizationName: 'DengeTartı', description: 'DengeTartı üye kartı', colorPreset: 'dark', sharingProhibited: true,
-      ...(extra.stripURL
-        ? { secondaryFields: [{ label: 'ÜYE', value: m.ad }, { label: 'ÜYE KODU', value: kod }, { label: 'ÜYELİK', value: m.since }] }
+      ...(extra.backgroundURL
+        ? { primaryFields: [{ label: 'Üye', value: m.ad }, { label: 'Üyelik', value: m.since }] }
         : { primaryFields: [{ label: 'ÜYE', value: m.ad }], secondaryFields: [{ label: 'ÜYE KODU', value: kod }, { label: 'ÜYELİK', value: m.since }] }),
       backFields: [
         { label: 'Nasıl kullanılır', value: 'Kulüp koşularına ve etkinliklere gelirken bu kartı açıp kodu görevliye gösterin.' },
