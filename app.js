@@ -98,7 +98,7 @@ function planOf(d){const m2=(d.boy/100)**2,floor=d.cins==='e'?1500:1200;
 
 $('#finish').onclick=()=>{saveForm();
   const P={yas:num('yas'),boy:num('boy'),kilo:num('kilo'),hkilo:num('hkilo'),...(()=>{const i=sureInfo();if(!i.d)return{hiz:0.5,sure:null,hedefTarih:null};const t=new Date();t.setDate(t.getDate()+i.w*7);return{hiz:Math.round(i.d/i.w*100)/100,sure:i.w,hedefTarih:iso(t)}})(),bel:num('bel'),akt:+$('#akt').value,cins:val('cins'),hareket:val('hareket'),sebze:val('sebze'),tansiyon:val('tansiyon'),seker:val('seker'),aDiyabet:val('aDiyabet'),aile:vals('aile'),uyg:vals('uyg'),ter:vals('ter'),alj:vals('alj'),sev:vals('sev'),sevx:$('#sevx').value.trim().slice(0,200)};
-  const old=PROFILE||{};logA('anket',(old.boy?'Anketi güncelledi':'Anketi doldurdu')+` · ${P.kilo} kg, hedef ${P.hkilo||'–'} kg`);P.kilo0=old.kilo0||P.kilo;P.kilolar=(old.kilolar||[]).filter(x=>x.d!==TODAY).concat([{d:TODAY,k:P.kilo}]).slice(-120);P.ham=readForm();PROFILE=P;persistProfile(P);D=compute(P);renderAll();show(5);tab('ozet')};
+  const old=PROFILE||{};logA('anket',(old.boy?'Anketi güncelledi':'Anketi doldurdu')+` · ${P.kilo} kg, hedef ${P.hkilo||'–'} kg`);P.kilo0=old.kilo0||P.kilo;P.kilolar=(old.kilolar||[]).filter(x=>x.d!==TODAY).concat([{d:TODAY,k:P.kilo}]).slice(-120);P.ham=readForm();PROFILE=P;persistProfile(P);D=compute(P);renderAll();show(5);tab('ozet');maybeOnboard()};
 
 function tab(t){const ix=['ozet','risk','plan','kal','egz','kulup'].indexOf(t);if(t==='egz')renderEgz();if(t==='kulup')loadRuns();$('#tabbar').style.setProperty('--i',Math.max(ix,0));$('#tabbar').classList.toggle('noind',ix<0);if(t==='profil')renderProfil();$$('.tb').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));$$('.pane').forEach(p=>p.classList.toggle('on',p.id==='p-'+t));$('#hdr').textContent='';window.scrollTo(0,0)}
 $$('.tb').forEach(b=>b.onclick=()=>tab(b.dataset.t));
@@ -571,7 +571,7 @@ async function enter(mode,user){
   if(MODE==='cloud'&&UID&&store.get('dt-open-'+UID,'')!==TODAY){store.set('dt-open-'+UID,TODAY);logA('acilis','Uygulamayı açtı')}
   drawAvatar();
   CUR=TODAY;
-  if(form&&form.boy){PROFILE=form;fillForm(form.ham||null);D=compute(form);renderAll();show(5);tab('ozet');if(ACT0){const a=ACT0;ACT0=null;setTimeout(()=>quick(a),250)}}
+  if(form&&form.boy){PROFILE=form;fillForm(form.ham||null);D=compute(form);renderAll();show(5);tab('ozet');if(ACT0){const a=ACT0;ACT0=null;setTimeout(()=>quick(a),250)}else maybeOnboard()}
   else{fillForm(store.get('dt-form-'+(UID||'guest'),null));D=null;show(0)}
   renderBell()}
 function leave(){inboxStop();INBOX=[];SUPN=0;closeSupport();clearTimeout(FTIP);$('#sfabTip').hidden=true;$('#sfab').hidden=true;MODE=null;UID=null;EMAIL='';NAME='';D=null;LOG={};META={};NOTES=[];PROFILE=null;$('#acct').hidden=true;$('#bell').hidden=true;$('#cardBtn').hidden=true;closeN();authView('login');show(6)}
@@ -923,16 +923,38 @@ async function pushSync(ask){if(!pushOK()||MODE!=='cloud'||!UID)return false;
   if(error||data!=='ok')throw new Error(error&&/push_save|function|schema cache/i.test(error.message||'')?'Bu özellik henüz kurulmadı':'Kaydedilemedi');
   store.set('dt-push-'+UID,true);return true}
 async function enablePush(){const st=pushState();
-  if(st==='install'){closeN();toast('iPhone\'da bildirim için önce uygulamayı ana ekrana ekleyin');doInstall();return}
+  if(st==='install'){closeN();if($('#onb'))return;toast('iPhone\'da bildirim için önce uygulamayı ana ekrana ekleyin');doInstall();return}
   if(st==='unsupported'){toast('Bu tarayıcı telefon bildirimlerini desteklemiyor');return}
   if(st==='denied'){openG('Bildirimler kapalı',`<p>Bildirim izni daha önce reddedilmiş. Açmak için:</p><ol class="ist"><li><span>1</span><p>${isIOS()?'Ayarlar → Bildirimler → DengeTartı':'Tarayıcı adres çubuğundaki kilit simgesi → Site ayarları → Bildirimler'}</p></li><li><span>2</span><p><b>Bildirimlere izin ver</b>'i açın, sonra uygulamaya dönün.</p></li></ol>`);return}
   try{const ok=await pushSync(true);if(!ok){toast('Bildirim izni verilmedi');return}
     toast('Telefon bildirimleri açıldı');logA('push','Telefon bildirimlerini açtı');
     const {data}=await sb.auth.getSession();if(data&&data.session)fetch('/api/push',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+data.session.access_token},body:'{"test":true}'}).catch(()=>{});
-    renderBell();if(D)renderOzet();if($('#p-profil').classList.contains('on'))renderProfil()}catch(e){toast(e.message||'Bildirimler açılamadı')}}
+    renderBell();if(D)renderOzet();if($('#p-profil').classList.contains('on'))renderProfil();if($('#onb'))openOnb()}catch(e){toast(e.message||'Bildirimler açılamadı')}}
 function pushCard(where){const st=pushState();if(st==='on'||st==='guest'||st==='unsupported')return'';if(where==='ozet'&&(st==='install'||store.get('dt-pushx-'+UID,false)))return'';
   const t=st==='install'?'Önce uygulamayı ana ekrana ekleyin, sonra bildirimleri açın':st==='denied'?'Bildirim izni kapalı · nasıl açılır':'Duyurular, yetkili yanıtları ve yeni koşular telefonuna gelsin';
   return `<div class="card pcard${where==='ozet'?' span':''}"><span class="pci">🔔</span><span><b>Telefon bildirimlerini aç</b><small>${t}</small></span><button class="btn mini" data-push>${st==='install'?'Ekle':'Aç'}</button>${where==='ozet'?'<button class="x" data-pushx aria-label="Gizle">✕</button>':''}</div>`}
+/* ---- yeni üyeye kurulum penceresi: ana ekrana ekle + bildirimleri aç ---- */
+const mobile=()=>isIOS()||/Android/i.test(navigator.userAgent);
+function onbNeeded(){if(MODE!=='cloud'||!UID||!mobile())return false;const st=pushState();return !standalone()||(st==='off')}
+function maybeOnboard(){if(!onbNeeded())return;const k='dt-onb-'+UID,c=store.get(k,0);if(c>=3)return;
+  const cr=META.created?new Date(META.created):null;if(cr&&Date.now()-cr>30*864e5&&c>0)return;
+  setTimeout(()=>{if(!$('.sheet.on')&&!$('#npanel').classList.contains('on'))openOnb()},1200)}
+function openOnb(){const ios=isIOS(),inst=standalone(),st=pushState(),pOn=st==='on',sh='<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5v10h14V11h-1"/></svg>';
+  const s1=inst?`<p class="k">DengeTartı ana ekranınızda, uygulama gibi açılıyor.</p>`
+    :ios?`<ol class="ist"><li><span>1</span><p>Safari'de alttaki ${sh} <b>Paylaş</b> düğmesine dokunun.</p></li><li><span>2</span><p>Listeyi kaydırıp <b>Ana Ekrana Ekle</b>'yi seçin, sağ üstte <b>Ekle</b>'ye dokunun.</p></li><li><span>3</span><p>Ana ekrandaki <b>DengeTartı</b> simgesinden açın. Bildirimleri orada açacağız.</p></li></ol>`
+    :BIP?`<button class="btn" id="onbInst" style="width:100%">Ana ekrana ekle</button>`
+    :`<ol class="ist"><li><span>1</span><p>Tarayıcı menüsünü (⋮) açın.</p></li><li><span>2</span><p><b>Ana ekrana ekle</b> ya da <b>Uygulamayı yükle</b>'yi seçin.</p></li></ol>`;
+  const can2=!(ios&&!inst)&&st!=='unsupported';
+  const s2=pOn?`<p class="k">Duyurular, yetkili yanıtları ve yeni koşular telefonunuza gelecek.</p>`
+    :st==='denied'?`<p class="k">İzin daha önce reddedilmiş. ${ios?'Ayarlar → Bildirimler → DengeTartı':'Site ayarları → Bildirimler'} bölümünden açabilirsiniz.</p>`
+    :can2?`<button class="btn" data-push style="width:100%">Bildirimleri aç</button>`:`<p class="k">${ios?'iPhone bildirim iznini yalnızca ana ekrana eklenmiş uygulamaya verir. Önce 1. adımı tamamlayın.':'Bu tarayıcı bildirimleri desteklemiyor.'}</p>`;
+  openG('DengeTartı\'yı telefonunuza kurun',`<div id="onb" class="onb">
+    <p style="margin:0 0 12px">İki kısa adımda koşu duyurularını, yetkili yanıtlarını ve hatırlatmaları kaçırmayın.</p>
+    <div class="onbs${inst?' ok':''}"><div class="onbh"><span class="onbn">${inst?'✓':'1'}</span><b>Ana ekrana ekleyin</b></div>${s1}</div>
+    <div class="onbs${pOn?' ok':''}${!can2&&!pOn?' off':''}"><div class="onbh"><span class="onbn">${pOn?'✓':'2'}</span><b>Bildirimleri açın</b></div>${s2}</div>
+    <button class="btn sec" id="onbLater" style="width:100%;margin-top:4px">${inst&&pOn?'Tamam':'Daha sonra'}</button></div>`);
+  const k='dt-onb-'+UID;$('#onbLater').onclick=()=>{store.set(k,inst&&pOn?3:store.get(k,0)+1);closeG()};
+  const ib=$('#onbInst');if(ib)ib.onclick=()=>{if(!BIP)return;BIP.prompt();BIP.userChoice.then(()=>{BIP=null;openOnb()})}}
 document.addEventListener('click',e=>{if(!e.target.closest)return;if(e.target.closest('[data-push]'))enablePush();else if(e.target.closest('[data-pushx]')){store.set('dt-pushx-'+UID,true);if(D)renderOzet()}});
 
 /* ---- yetkiliyle görüş (destek sohbeti, 009_destek.sql) ---- */
