@@ -31,6 +31,9 @@ module.exports = async (req, res) => {
     if (!ur.ok) return json(res, 401, { hata: 'Oturum doğrulanamadı' });
     const me = await ur.json();
     const b = await body(req);
+    // yönetim panelindeki ana anahtar: kapalıyken hiçbir telefona gönderilmez
+    const st = await fetch(SB_URL + '/rest/v1/app_settings?select=value&key=eq.push', { headers: H }).then(r => r.ok ? r.json() : []).catch(() => []);
+    if (st[0] && st[0].value && st[0].value.genel === false) return json(res, 200, { kapali: true, gonderildi: 0, cihaz: 0, silinen: 0 });
     let q, payload;
     if (b.test) {
       q = 'user_id=eq.' + me.id;

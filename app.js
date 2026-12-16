@@ -567,7 +567,7 @@ async function enter(mode,user){
   try{form=await loadData()}catch(e){toast(trErr(e))}
   if(MODE==='cloud'&&EMAIL){const pk='dt-pav-'+EMAIL.toLowerCase(),pa=store.get(pk,null);if(pa&&okImg(pa)){try{localStorage.removeItem(pk)}catch(e){}if(!META.avatar){META.avatar=pa;saveMeta({avatar:pa},'Profil fotoğrafınız eklendi')}}}
   RUNS=null;if(MODE==='cloud')loadRuns(true);
-  INBOX=[];NOFF=false;SUPN=0;fabDraw();if(MODE==='cloud'){loadInbox(true);inboxLive();supCount();fabTip();pushSync(false).catch(()=>{})}
+  INBOX=[];NOFF=false;SUPN=0;fabDraw();if(MODE==='cloud'){loadInbox(true);inboxLive();supCount();fabTip();if(store.get('dt-push-'+UID,false))pushSync(false).catch(()=>{})}
   if(MODE==='cloud'&&UID&&store.get('dt-open-'+UID,'')!==TODAY){store.set('dt-open-'+UID,TODAY);logA('acilis','Uygulamayı açtı')}
   drawAvatar();
   CUR=TODAY;
@@ -667,7 +667,7 @@ function renderProfil(){const d=D,AL=Object.fromEntries(AILE),TL=Object.fromEntr
    <button class="pr prb" id="pInst"><span>Ana ekrana ekle</span><b>${standalone()?'Eklendi ✓':'›'}</b></button>
    <button class="pr prb" id="pCal"><span>Haftalık planı takvime aktar</span><b>›</b></button>
    <button class="pr prb" data-kart><span>Üye kartı · Apple Wallet</span><b>›</b></button>
-   <button class="pr prb" data-push><span>Telefon bildirimleri</span><b>${pushState()==='on'?'Açık ✓':pushState()==='install'?'Ana ekrana ekleyin ›':'Kapalı ›'}</b></button>
+   <button class="pr prb" data-push><span>Telefon bildirimleri</span><b>${pushState()==='on'?'Açık · kapat ›':pushState()==='install'?'Ana ekrana ekleyin ›':'Kapalı ›'}</b></button>
    <button class="pr prb" data-destek><span>Yetkiliyle görüş${SUPN?`<span class="supb">${SUPN}</span>`:''}</span><b>›</b></button>
    <a class="pr prb" href="avantajlar" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><span>Üyelik avantajları · indirimler</span><b>›</b></a></div>
   <div class="card"><h3>Hesap</h3>${row('Üyelik',since)}${MODE==='cloud'?row('KVKK onayı',META.kvkk?new Date(META.kvkk).toLocaleDateString('tr-TR'):'–'):''}
@@ -981,7 +981,15 @@ function openOnb(){const ios=isIOS(),inst=standalone(),st=pushState(),pOn=st==='
     <button class="btn sec" id="onbLater" style="width:100%;margin-top:4px">${inst&&pOn?'Tamam':'Daha sonra'}</button></div>`);
   const k='dt-onb-'+UID;$('#onbLater').onclick=()=>{store.set(k,inst&&pOn?3:store.get(k,0)+1);closeG()};
   const ib=$('#onbInst');if(ib)ib.onclick=()=>{if(!BIP)return;BIP.prompt();BIP.userChoice.then(()=>{BIP=null;openOnb()})}}
-document.addEventListener('click',e=>{if(!e.target.closest)return;if(e.target.closest('[data-push]'))enablePush();else if(e.target.closest('[data-pushx]')){store.set('dt-pushx-'+UID,true);if(D)renderOzet()}});
+/* telefon bildirimlerini kapatma: abonelik silinir, uygulama içi zil bildirimleri sürer */
+function askPushOff(){openG('Telefon bildirimleri',`<p style="margin:0 0 12px">Telefon bildirimleri şu an <b>açık</b>. Kapatırsanız duyurular, yetkili yanıtları ve koşu haberleri telefonunuza gelmez; uygulamadaki 🔔 zil bildirimleri ise görünmeye devam eder.</p>
+  <div class="row2"><button class="btn sec" id="poNo">Açık kalsın</button><button class="btn" id="poYes" style="background:var(--bad)">Kapat</button></div><p class="k" style="margin:12px 0 0">İstediğiniz zaman Profil → Telefon bildirimleri'nden yeniden açabilirsiniz.</p>`);
+  $('#poNo').onclick=closeG;$('#poYes').onclick=async()=>{const b=$('#poYes');b.disabled=true;try{await disablePush();closeG();toast('Telefon bildirimleri kapatıldı')}catch(e){b.disabled=false;toast(e.message||'Kapatılamadı')}}}
+async function disablePush(){store.set('dt-push-'+UID,false);
+  if(pushOK()){const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();
+    if(sub){try{await sb.rpc('push_remove',{ep:sub.endpoint})}catch(e){}await sub.unsubscribe().catch(()=>{})}}
+  logA('push','Telefon bildirimlerini kapattı');renderBell();if(D)renderOzet();if($('#p-profil').classList.contains('on'))renderProfil()}
+document.addEventListener('click',e=>{if(!e.target.closest)return;if(e.target.closest('[data-push]')){if(pushState()==='on')askPushOff();else enablePush()}else if(e.target.closest('[data-pushx]')){store.set('dt-pushx-'+UID,true);if(D)renderOzet()}});
 
 /* ---- yetkiliyle görüş (destek sohbeti, 009_destek.sql) ---- */
 let SUP=[],SUPN=0,SCH=null,SPOLL=null,SBUSY=false;

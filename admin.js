@@ -70,7 +70,7 @@ function artJoin(eid){artLeave();if(!sb.channel)return;try{ART=sb.channel('dt-ko
 function artLeave(){clearInterval(ATI);ATYP={};if(ART){try{asend('stop');sb.removeChannel(ART)}catch(e){}ART=null}AOK=false}
 function asend(ev){if(ART&&AOK)try{ART.send({type:'broadcast',event:ev,payload:{id:SID,ad:'Kulüp yöneticisi',adm:true}})}catch(e){}}
 function adrawT(){const el=$('#acTyp');if(!el)return;const L=Object.values(ATYP);el.innerHTML=L.length?`<span class="dots"><i></i><i></i><i></i></span> ${L.length>2?L.length+' kişi':L.slice(0,2).map(x=>`<b>${x.adm?'Yönetici':blurN(x.ad)}</b>`).join(' ve ')} yazıyor…`:''}
-let TPLS=[],TSEL=null,PUSHSET={bildirim:true,destek:true,kosu:true},PUSHN=null,PUSHERR='',SUPM=null,SERR='',SSEL=null,SRT=null,SPT=null,PARTNERS=null,PERR='',AEDIT=null,NOTIFS=null,NOTERR='',SEL=new Set(),BOPEN=new Set(),MSGC={},ACH=null,APOLL=null,RUNS=null,PARTS=[],RUNERR='',EDIT=null,USERS=[],LOGS=null,LOGERR='',timer=null,VIEW='u',LMAX=200;
+let TPLS=[],TSEL=null,PUSHSET={genel:true,bildirim:true,destek:true,kosu:true},PUSHN=null,PUSHERR='',SUPM=null,SERR='',SSEL=null,SRT=null,SPT=null,PARTNERS=null,PERR='',AEDIT=null,NOTIFS=null,NOTERR='',SEL=new Set(),BOPEN=new Set(),MSGC={},ACH=null,APOLL=null,RUNS=null,PARTS=[],RUNERR='',EDIT=null,USERS=[],LOGS=null,LOGERR='',timer=null,VIEW='u',LMAX=200;
 const ACTS={kosu_katil:['Koşuya katıldı','kulup'],kosu_ayril:['Koşudan ayrıldı','kulup'],kosu_olustur:['Koşu oluşturdu','kulup'],kosu_duzenle:['Koşu düzenlendi','kulup'],kayit:['Kayıt oldu','oturum'],acilis:['Uygulamayı açtı','oturum'],yetki:['Yetki değişikliği','profil'],sifre:['Şifresini değiştirdi','oturum'],giris:['Giriş yaptı','oturum'],cikis:['Çıkış yaptı','oturum'],hesap_silindi:['Hesabını sildi','oturum'],
   yemek_ekle:['Yemek ekledi','beslenme'],yemek_sil:['Yemek sildi','beslenme'],su:['Su','beslenme'],menu:['Plan menüsü','beslenme'],
   egz_ekle:['Egzersiz ekledi','egzersiz'],egz_sil:['Egzersiz sildi','egzersiz'],adim:['Adım ekledi','egzersiz'],
@@ -252,15 +252,20 @@ async function apull(scroll){const eid=ACH;if(!eid)return;const {data,error}=awa
   if(scroll||near)box.scrollTop=box.scrollHeight;
   $$('#acList [data-md]').forEach(b=>b.onclick=async()=>{if(!confirm('Bu mesaj silinsin mi?'))return;const {error}=await sb.from('run_messages').delete().eq('id',+b.dataset.md);if(error)return alert(error.message);apull()})}
 /* telefon bildirimleri (web push) */
-async function pushSend(o){try{const {data}=await sb.auth.getSession();if(!data.session)return null;
+async function pushSend(o){if(PUSHSET.genel===false)return{kapali:true};try{const {data}=await sb.auth.getSession();if(!data.session)return null;
   const r=await fetch('/api/push',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+data.session.access_token},body:JSON.stringify(o)});
-  const j=await r.json().catch(()=>({}));if(r.status===501)return{kurulum:true,hata:j.hata};if(!r.ok)return{hata:j.hata||('Hata '+r.status)};return j}catch(e){return{hata:e.message||String(e)}}}
-const pushTxt=j=>!j?'':j.kurulum?' Telefon bildirimi kurulmadı (Vercel anahtarları / 010_push.sql).':j.hata?' Telefon bildirimi gönderilemedi: '+j.hata:` ${j.gonderildi} telefona bildirim gitti.`;
-function pset(){const box=$('#pSet');if(!box)return;$$('[data-ps]').forEach(c=>{c.checked=!!PUSHSET[c.dataset.ps];c.disabled=!!PUSHERR});
-  $('#bPush').checked=!!PUSHSET.bildirim;
+  const j=await r.json().catch(()=>({}));if(r.status===501)return{kurulum:true,hata:j.hata};if(j.kapali)return{kapali:true};if(!r.ok)return{hata:j.hata||('Hata '+r.status)};return j}catch(e){return{hata:e.message||String(e)}}}
+const pushTxt=j=>!j?'':j.kapali?' Telefon bildirimleri kapalı olduğu için yalnızca uygulamadaki zile gitti.':j.kurulum?' Telefon bildirimi kurulmadı (Vercel anahtarları / 010_push.sql).':j.hata?' Telefon bildirimi gönderilemedi: '+j.hata:` ${j.gonderildi} telefona bildirim gitti.`;
+function pset(){const box=$('#pSet');if(!box)return;const on=PUSHSET.genel!==false;
+  $$('[data-ps]').forEach(c=>{c.checked=c.dataset.ps==='genel'?on:!!PUSHSET[c.dataset.ps];c.disabled=!!PUSHERR||(c.dataset.ps!=='genel'&&!on)});
+  box.classList.toggle('off',!on);$('#pBan').hidden=on||!!PUSHERR;$('#pMs').textContent=on?'Açık · üyelerin telefonuna gidiyor':'Kapalı · hiçbir üyenin telefonuna gönderilmiyor';
+  $('#bPush').checked=on&&!!PUSHSET.bildirim;$('#bPush').disabled=!on;$('#bPushL').classList.toggle('dis',!on);$('#bPushK').textContent=on?'(bildirimleri açmış üyelere)':'(telefon bildirimleri kapalı)';
   $('#pNote').innerHTML=PUSHERR==='setup'?'Telefon bildirimleri için Supabase\'de <b>supabase/010_push.sql</b> dosyasını çalıştırın.':PUSHERR?esc(PUSHERR):`Şu an <b>${PUSHN?PUSHN.size:0}</b> üye telefon bildirimlerini açmış.`}
-$$('[data-ps]').forEach(c=>c.onchange=async()=>{PUSHSET={...PUSHSET,[c.dataset.ps]:c.checked};
-  const {error}=await sb.from('app_settings').upsert({key:'push',value:PUSHSET,updated_at:new Date().toISOString()});if(error){alert('Kaydedilemedi: '+error.message);c.checked=!c.checked;PUSHSET[c.dataset.ps]=c.checked}else if(c.dataset.ps==='bildirim')$('#bPush').checked=c.checked});
+$$('[data-ps]').forEach(c=>c.onchange=async()=>{
+  if(c.dataset.ps==='genel'&&!c.checked&&!confirm('Tüm telefon bildirimleri durdurulsun mu?\n\nDuyurular, destek yanıtları ve koşu haberleri hiçbir üyenin telefonuna gitmez. Uygulamadaki zil bildirimleri çalışmaya devam eder. İstediğiniz an yeniden açabilirsiniz.')){c.checked=true;return}
+  PUSHSET={...PUSHSET,[c.dataset.ps]:c.checked};
+  const {error}=await sb.from('app_settings').upsert({key:'push',value:PUSHSET,updated_at:new Date().toISOString()});if(error){alert('Kaydedilemedi: '+error.message);c.checked=!c.checked;PUSHSET[c.dataset.ps]=c.checked}pset()});
+$('#pBanG').onclick=()=>{$('.seg button[data-v="b"]').click();setTimeout(()=>{const c=$('#pSet');if(c)c.scrollIntoView({behavior:'smooth',block:'center'})},60)};
 /* kişiye özel bildirimler */
 const NSET='Bildirimler için veritabanı güncellemesi gerekiyor: Supabase SQL Editor\'de <b>supabase/007_ozel_bildirim.sql</b> dosyasını çalıştırın.';
 const nname=id=>{const u=USERS.find(x=>x.id===id);return u?(u.ad||u.email||'İsimsiz'):'Silinmiş üye'};
