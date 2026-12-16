@@ -51,12 +51,11 @@ function zip(files) {
 // Pro (ya da 30 günlük deneme) planında logo, renk ve hologram şeridi eklenir; plan izin vermezse otomatik olarak düz koyu karta dönülür.
 async function wwPass(m, site) {
   const kod = memberCode(m.u), img = n => site + '/icons/wallet/' + n;
-  const pro = { color: '#101741', logoURL: img('logo.png'), iconURL: img('icon.png'), stripURL: img('strip.png'), wideLogoURL: img('wide-logo.png') };
-  let r = await wwCall(m, kod, pro);
-  if (!r.ok && [400, 402, 403].includes(r.status)) {
-    const j = await r.clone().json().catch(() => ({}));
-    if (/pro|plan|upgrade/i.test(String(j.error || j.message || ''))) r = await wwCall(m, kod, {});
-  }
+  const pro = { color: '#101741', logoURL: img('logo.png'), iconURL: img('icon.png'), stripURL: img('strip.png'), thumbnailURL: img('thumbnail.png'), wideLogoURL: img('wide-logo.png') };
+  // Sırayla dener: tam tasarım (poster arka planıyla) → arka plansız → ücretsiz plan. Doğrulama/plan hatasında (400/402/403) bir sonrakine geçer.
+  const tries = [{ ...pro, backgroundURL: img('background.png') }, pro, {}];
+  let r;
+  for (const extra of tries) { r = await wwCall(m, kod, extra); if (r.ok || ![400, 402, 403].includes(r.status)) break; }
   return wwRead(r);
 }
 function wwCall(m, kod, extra) {
