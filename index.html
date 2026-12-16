@@ -118,6 +118,8 @@ input[type=number],input[type=search],input[type=email],input[type=password],inp
 .nav{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:10px;margin-top:20px}
 .scalebtn{display:flex;align-items:center;gap:10px;width:100%;min-height:50px;border:1px dashed var(--acc);border-radius:14px;background:var(--accs);color:var(--acc);font-weight:600;font-size:15px;padding:0 14px;cursor:pointer;margin-bottom:16px}
 .err{color:var(--bad);font-size:14px;min-height:20px;margin:6px 0 0}
+#sureT.bad{color:var(--bad);font-weight:500}#sureT.ok{color:var(--ok)}
+select option:disabled{color:var(--mut)}
 </style>
 
 <section id="s1" class="form">
@@ -131,7 +133,7 @@ input[type=number],input[type=search],input[type=email],input[type=password],inp
     <div class="f"><label class="l" for="boy">Boy (cm)</label><input id="boy" type="number" inputmode="numeric" placeholder="ör. 172"></div>
     <div class="f"><label class="l" for="kilo">Kilo (kg)</label><input id="kilo" type="number" inputmode="decimal" step="0.1" placeholder="ör. 78"></div>
     <div class="f"><label class="l" for="hkilo">Hedef kilo (kg)</label><input id="hkilo" type="number" inputmode="decimal" step="0.1" placeholder="ör. 70"></div>
-    <div class="f"><label class="l" for="hiz">Haftalık hedef</label><select id="hiz"><option value="0.25">Yavaş · 0,25 kg</option><option value="0.5" selected>Önerilen · 0,5 kg</option><option value="0.75">Hızlı · 0,75 kg</option></select></div>
+    <div class="f"><label class="l" for="sure">Hedefe ne kadar sürede ulaşmak istiyorsunuz?</label><select id="sure"><option value="4" data-l="1 ay">1 ay</option><option value="8" data-l="2 ay">2 ay</option><option value="13" data-l="3 ay" selected>3 ay</option><option value="17" data-l="4 ay">4 ay</option><option value="26" data-l="6 ay">6 ay</option><option value="39" data-l="9 ay">9 ay</option><option value="52" data-l="1 yıl">1 yıl</option><option value="78" data-l="1,5 yıl">1,5 yıl</option><option value="104" data-l="2 yıl">2 yıl</option></select><small id="sureT" aria-live="polite">Hedef kilonuzu yazınca hangi sürelerin sağlıklı olduğunu gösteririz.</small></div>
     <div class="f full"><label class="l" for="bel">Bel çevresi (cm)</label><input id="bel" type="number" inputmode="numeric" placeholder="ör. 92"><small>Mezurayla göbek hizasından, nefes verdikten sonra ölçün. Prototipte bu değer fotoğraftan tahmin edilecek.</small></div>
     <div class="f full"><label class="l" for="akt">Günlük hareket düzeyi</label>
       <select id="akt"><option value="1.2">Çoğunlukla oturarak (masa başı)</option><option value="1.375">Hafif hareketli (haftada 1–3 gün spor)</option><option value="1.55">Orta hareketli (haftada 3–5 gün spor)</option><option value="1.725">Çok hareketli (neredeyse her gün spor / bedensel iş)</option></select></div>
