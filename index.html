@@ -45,6 +45,7 @@ main{flex:1;padding:20px 20px 120px}
   <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="6" width="28" height="22" rx="7" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M9 14a7 7 0 0 1 14 0" fill="none" stroke="var(--acc)" stroke-width="2.4" stroke-linecap="round"/><path d="M16 14l3-3" stroke="var(--acc)" stroke-width="2.4" stroke-linecap="round"/><circle cx="11" cy="22" r="1.6" fill="currentColor"/><circle cx="21" cy="22" r="1.6" fill="currentColor"/></svg>
   <b>DengeTartı</b>
   <span id="hdr">Hoş geldiniz</span>
+  <button class="theme" id="cardBtn" data-kart aria-label="Üye kartım" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 10h4M7 14h6"/><rect x="14.5" y="9" width="4" height="4" rx=".8"/></svg></button>
   <button class="theme" id="bell" aria-label="Bildirimler" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg><span class="dot" id="bellDot" hidden></span></button>
   <button class="theme acct" id="acct" aria-label="Hesabım" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button>
   <button class="theme" id="theme" aria-label="Gece / gündüz modu"></button>
@@ -482,6 +483,7 @@ select option:disabled{color:var(--mut)}
 .mi:hover{background:var(--soft)}
 .mi.dg{color:var(--bad)}
 .theme{position:relative}
+@media(max-width:400px){header>b{font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-right:4px}header .theme{width:40px;height:40px}}
 .dot{position:absolute;top:4px;right:4px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--bad);color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;border:2px solid var(--bg);animation:pop .4s cubic-bezier(.3,1.6,.5,1)}
 @keyframes pop{from{transform:scale(0)}}
 .acct{overflow:hidden;padding:0}
@@ -734,6 +736,17 @@ button.fc:active{transform:scale(.92)}
 .mcn{display:block;font-size:23px;line-height:1.2;overflow-wrap:anywhere;padding-right:66px;text-shadow:0 1px 10px rgba(0,0,0,.6)}
 .mcr{display:flex;gap:28px}.mcr b{font-size:15px;letter-spacing:.02em;text-shadow:0 1px 8px rgba(0,0,0,.6)}
 .mtip{font-size:12px;color:var(--mut);text-align:center;margin:8px 0 0}
+.mkart{position:relative;isolation:isolate;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;padding:16px 18px;border:0;border-radius:20px;background:#09090c;color:#fff;text-align:left;cursor:pointer;font:inherit;box-shadow:0 10px 26px rgba(0,0,0,.22),inset 0 0 0 1px rgba(255,255,255,.12)}
+.mkart::before{content:"";position:absolute;inset:-60%;z-index:-1;opacity:.6;background:linear-gradient(110deg,#ff7ad9,#7fe9ff,#ffe76a,#b49bff,#6effc8,#ff7ad9,#7fe9ff);background-size:200% 200%;
+  -webkit-mask:repeating-linear-gradient(48deg,#000 0 1.2px,transparent 1.2px 6px);mask:repeating-linear-gradient(48deg,#000 0 1.2px,transparent 1.2px 6px);animation:mk 7s ease-in-out infinite alternate}
+.mkart::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(9,9,12,.82) 0%,rgba(9,9,12,.55) 60%,rgba(9,9,12,.25) 100%)}
+@keyframes mk{to{background-position:100% 100%}}
+@media (prefers-reduced-motion:reduce){.mkart::before{animation:none}}
+.mkart small{display:block;font-size:11px;font-weight:700;letter-spacing:.14em;opacity:.75}
+.mkart b{display:block;font-size:19px;margin:2px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mkart code{font:600 13px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.08em;opacity:.85}
+.mkart .go{display:grid;justify-items:center;gap:6px;font-size:12px;font-weight:700}
+.mkart .qr{width:54px;height:54px;border-radius:10px;background:#fff;display:grid;place-items:center}.mkart .qr svg{width:44px;height:44px;display:block}
 .nsup{display:flex;align-items:center;gap:12px;width:100%;margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);font:inherit;text-align:left;cursor:pointer}.nsup>span:first-child{font-size:20px}.nsup>span:nth-child(2){flex:1;display:grid}.nsup small{color:var(--mut);font-size:13px}.nsup>span:last-child{color:var(--mut)}
 .cseen{align-self:flex-end;font-size:11px;color:var(--mut);margin:-2px 4px 0}
 .supb{display:inline-flex;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--bad);color:#fff;font-size:12px;font-weight:700;align-items:center;justify-content:center;margin-left:6px}
