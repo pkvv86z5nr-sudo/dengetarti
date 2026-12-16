@@ -152,11 +152,11 @@ input[type=search],input[type=email],input[type=password],select{min-height:44px
         <label>Başlık<input id="kTitle" maxlength="80" placeholder="ör. Pazar sabahı sahil koşusu"></label>
         <div class="two"><label>Tarih<input type="date" id="kDate"></label><label>Saat<input type="time" id="kTime" value="08:00"></label></div>
         <label>Buluşma yeri<input id="kLoc" maxlength="120" placeholder="ör. Caddebostan sahil, iskele önü"></label>
-        <label>Harita bağlantısı <span class="k">(isteğe bağlı)</span><input id="kMap" type="url" placeholder="https://maps.google.com/…"></label>
+        <label><span>Harita bağlantısı <span class="k">(isteğe bağlı)</span></span><input id="kMap" type="url" placeholder="https://maps.google.com/…"></label>
         <div class="three"><label>Mesafe (km)<input id="kKm" type="number" step="0.5" min="0.5" max="100" placeholder="5"></label>
           <label>Seviye<select id="kLvl"><option>Herkes</option><option>Başlangıç</option><option>Orta</option><option>İleri</option></select></label>
           <label>Kontenjan<input id="kCap" type="number" min="1" max="1000" placeholder="Sınırsız"></label></div>
-        <label>Açıklama <span class="k">(isteğe bağlı)</span><textarea id="kDesc" maxlength="600" rows="3" placeholder="Tempo, ne getirilmeli, koşu sonrası plan…"></textarea></label>
+        <label><span>Açıklama <span class="k">(isteğe bağlı)</span></span><textarea id="kDesc" maxlength="600" rows="3" placeholder="Tempo, ne getirilmeli, koşu sonrası plan…"></textarea></label>
         <div id="kM"></div>
         <div class="two"><button class="btn" type="submit" id="kSave">Koşuyu yayınla</button><button class="btn sec" type="button" id="kCancel" hidden>Vazgeç</button></div>
       </form>
@@ -170,7 +170,7 @@ input[type=search],input[type=email],input[type=password],select{min-height:44px
         <div class="bpick">
           <div class="bph"><span class="lt">Alıcılar</span><span class="k" id="bCnt">Seçilen yok</span></div>
           <div class="bchips" id="bChips"></div>
-          <div class="two"><input type="search" id="bQ" placeholder="Ad veya e-posta ara" aria-label="Alıcı ara">
+          <div class="two"><input type="search" id="bQ" placeholder="Üye ara" aria-label="Alıcı ara (ad veya e-posta)">
             <select id="bR" aria-label="Üye grubu"><option value="">Tüm üyeler</option><option value="yuksek">Diyabet riski yüksek</option><option value="anketyok">Anketi doldurmamış</option><option value="bugunyok">Bugün kayıt girmemiş</option><option value="pasif7">7 gündür kayıt yok</option></select></div>
           <div class="bul" id="bList" role="group" aria-label="Üye listesi"></div>
           <div class="two"><button type="button" class="btn sec" id="bAll">Tümünü seç</button><button type="button" class="btn sec" id="bNone">Seçimi temizle</button></div>
@@ -205,10 +205,10 @@ input[type=search],input[type=email],input[type=password],select{min-height:44px
         <label>İşletme adı<input id="aName" maxlength="80" placeholder="ör. Moda Spor Salonu"></label>
         <div class="two"><label>İndirim<input id="aDisc" maxlength="60" placeholder="ör. %15 indirim"></label>
           <label>Kategori<select id="aCat"><option>Spor</option><option>Sağlıklı yemek</option><option>Kafe</option><option>Sağlık</option><option>Mağaza</option><option>Diğer</option></select></label></div>
-        <label>Adres <span class="k">(isteğe bağlı)</span><input id="aAddr" maxlength="160" placeholder="ör. Moda Cd. No: 12, Kadıköy"></label>
-        <label>Harita bağlantısı <span class="k">(isteğe bağlı)</span><input id="aMap" type="url" placeholder="https://maps.google.com/…"></label>
-        <label>Koşullar / not <span class="k">(isteğe bağlı)</span><textarea id="aNote" maxlength="300" rows="3" placeholder="ör. Hafta içi geçerli, kampanyalarla birleşmez"></textarea></label>
-        <div class="two"><label>Sıra <span class="k">(küçük önce)</span><input id="aSort" type="number" min="0" max="999" value="0"></label>
+        <label><span>Adres <span class="k">(isteğe bağlı)</span></span><input id="aAddr" maxlength="160" placeholder="ör. Moda Cd. No: 12, Kadıköy"></label>
+        <label><span>Harita bağlantısı <span class="k">(isteğe bağlı)</span></span><input id="aMap" type="url" placeholder="https://maps.google.com/…"></label>
+        <label><span>Koşullar / not <span class="k">(isteğe bağlı)</span></span><textarea id="aNote" maxlength="300" rows="3" placeholder="ör. Hafta içi geçerli, kampanyalarla birleşmez"></textarea></label>
+        <div class="two"><label><span>Sıra <span class="k">(küçük önce)</span></span><input id="aSort" type="number" min="0" max="999" value="0"></label>
           <label style="align-content:end"><span style="display:flex;align-items:center;gap:8px;min-height:44px;color:var(--ink);font-weight:500"><input id="aAct" type="checkbox" checked style="width:20px;min-height:0;height:20px;accent-color:var(--acc)"> Yayında</span></label></div>
         <div id="aM"></div>
         <div class="two"><button class="btn" type="submit" id="aSave">Ekle</button><button class="btn sec" type="button" id="aCancel" hidden>Vazgeç</button></div>
@@ -220,6 +220,7 @@ input[type=search],input[type=email],input[type=password],select{min-height:44px
 </section>
 <style>
 .seg{max-width:100%;overflow-x:auto;grid-auto-columns:max-content;scrollbar-width:none;-webkit-overflow-scrolling:touch}.seg::-webkit-scrollbar{display:none}.seg button{white-space:nowrap}
+@media(max-width:700px){.kform>button.btn[type=submit],.kform>.row>button.btn[type=submit]{width:100%}.seg{-webkit-mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 14px),transparent);mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 14px),transparent)}}
 @media(max-width:700px){.top{flex-direction:column;align-items:stretch!important}.top>div:last-child{width:100%}.top .seg{width:100%}}
 .bpick{display:grid;gap:8px}
 .bph{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
@@ -239,6 +240,7 @@ input[type=search],input[type=email],input[type=password],select{min-height:44px
 .kform .pchk,.pset .pchk{display:flex!important;align-items:flex-start;gap:10px;font-size:14px;font-weight:400;color:var(--ink);cursor:pointer;padding:6px 0}
 .pchk input{width:18px!important;height:18px;min-height:0!important;margin:2px 0 0;accent-color:var(--acc);flex:none}
 .pset{margin-bottom:12px}.pset h3{font-size:16px}.pnote{margin-top:6px}
+.scv{scroll-margin-top:84px}
 .sgrid{display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr);gap:16px;align-items:start}
 .sth{padding:12px;max-height:72vh;overflow:auto;position:sticky;top:84px}
 .stt{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;padding:10px;border:0;border-radius:12px;background:none;text-align:left;cursor:pointer;color:var(--ink)}
@@ -257,7 +259,7 @@ input[type=search],input[type=email],input[type=password],select{min-height:44px
 .sform{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}
 .sform textarea{flex:1;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;font-size:15px;background:var(--card);color:var(--ink);resize:none;min-height:44px;max-height:140px}
 #sTab em{font-style:normal;display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--bad);color:#fff;font-size:11px;margin-left:6px}
-@media(max-width:900px){.sgrid{grid-template-columns:minmax(0,1fr)}.sth{position:static;max-height:none}.scv{height:70vh}}
+@media(max-width:900px){.scv:has(>.empty){display:none}.sgrid{grid-template-columns:minmax(0,1fr)}.sth{position:static;max-height:none}.scv{height:70vh}}
 .bchips{display:flex;flex-wrap:wrap;gap:6px}
 .bchips:empty{display:none}
 .bchip{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 6px 0 10px;border-radius:16px;background:var(--accs);color:var(--acc);font-size:13px;font-weight:600;border:0;cursor:pointer}
@@ -346,6 +348,8 @@ input[type=search],input[type=email],input[type=password],select{min-height:44px
 .kform h3{font-size:17px}
 .kform label{display:grid;gap:5px;font-size:13px;font-weight:600;color:var(--mut)}
 .kform label .k{font-weight:400}
+.kform .two:has(>button[hidden]){grid-template-columns:minmax(0,1fr)}
+.kform .three{grid-template-columns:minmax(0,.9fr) minmax(0,1.25fr) minmax(0,1fr)}.kform .three select,.kform .three input{padding-left:10px;padding-right:6px}
 .kform input,.kform select,.kform textarea{min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:8px 12px;font-size:16px;font-weight:400;color:var(--ink);width:100%;font-family:inherit}
 .kform textarea{resize:vertical}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}

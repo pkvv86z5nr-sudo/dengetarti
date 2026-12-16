@@ -23,7 +23,7 @@ const chk=(n,a)=>a.map(([v,t])=>`<label class="chip"><input type="checkbox" name
 $('#aile').innerHTML=chk('aile',AILE);$('#uyg').innerHTML=chk('uyg',UYG);$('#tercih').innerHTML=chk('ter',TER);$('#alj').innerHTML=chk('alj',ALJ);$('#sev').innerHTML=chk('sev',SEV);
 
 const HDR=['Hoş geldiniz','Adım 1 / 4','Adım 2 / 4','Adım 3 / 4','Adım 4 / 4','',''];
-function show(i){$$('main>section').forEach((s,j)=>s.style.display=j===i?'block':'none');$('#hdr').textContent=HDR[i];$('#tabbar').style.display=i===5?'block':'none';window.scrollTo(0,0)}
+function show(i){$$('main>section').forEach((s,j)=>s.style.display=j===i?'block':'none');$('#hdr').textContent=HDR[i];$('#tabbar').style.display=i===5?'block':'none';document.body.classList.toggle('inapp',i===5);window.scrollTo(0,0)}
 $('#start').onclick=()=>show(1);
 $$('[data-go]').forEach(b=>b.onclick=()=>show(+b.dataset.go));
 const val=n=>{const e=document.querySelector(`input[name=${n}]:checked`);return e?e.value:null};
@@ -958,7 +958,7 @@ async function enablePush(){const st=pushState();
     renderBell();if(D)renderOzet();if($('#p-profil').classList.contains('on'))renderProfil();if($('#onb'))openOnb()}catch(e){toast(e.message||'Bildirimler açılamadı')}}
 function pushCard(where){const st=pushState();if(st==='on'||st==='guest'||st==='unsupported')return'';if(where==='ozet'&&(st==='install'||store.get('dt-pushx-'+UID,false)))return'';
   const t=st==='install'?'Önce uygulamayı ana ekrana ekleyin, sonra bildirimleri açın':st==='denied'?'Bildirim izni kapalı · nasıl açılır':'Duyurular, yetkili yanıtları ve yeni koşular telefonuna gelsin';
-  return `<div class="card pcard${where==='ozet'?' span':''}"><span class="pci">🔔</span><span><b>Telefon bildirimlerini aç</b><small>${t}</small></span><button class="btn mini" data-push>${st==='install'?'Ekle':'Aç'}</button>${where==='ozet'?'<button class="x" data-pushx aria-label="Gizle">✕</button>':''}</div>`}
+  return `<div class="card pcard${where==='ozet'?' span':''}"><span class="pci">🔔</span><span><b>${where==='bell'?'Bildirimleri aç':'Telefon bildirimlerini aç'}</b><small>${t}</small></span><button class="btn mini" data-push>${st==='install'?'Ekle':'Aç'}</button>${where==='ozet'?'<button class="x" data-pushx aria-label="Gizle">✕</button>':''}</div>`}
 /* ---- yeni üyeye kurulum penceresi: ana ekrana ekle + bildirimleri aç ---- */
 const mobile=()=>isIOS()||/Android/i.test(navigator.userAgent);
 function onbNeeded(){if(MODE!=='cloud'||!UID||!mobile())return false;const st=pushState();return !standalone()||(st==='off')}
