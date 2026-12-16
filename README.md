@@ -107,6 +107,31 @@ Supabase SQL Editor'de `supabase/004_kosu_kulubu.sql` dosyasını çalıştırı
 
 Üye bildirimi uygulamadaki zil simgesinde görür; uygulama açıksa bildirim anında düşer ve ekranın altında kısa bir uyarı çıkar, kapalıysa bir sonraki açılışta zil ve ana ekran simgesinde sayı olarak görünür. Zili açınca bildirim "okundu" olur. Üyeler yalnızca kendi bildirimlerini görür; göndermeyi ve geri çekmeyi yalnızca yöneticiler yapabilir (veritabanında kontrol edilir).
 
+## Üye kartı ve Apple Wallet
+
+Her üyenin `DT-XXXXXXXX` biçiminde bir üye kodu vardır (hesap kimliğinden türetilir, değişmez). Uygulamada **Profil → Üye kartı** ya da **Kulüp → Üye kartım** ekranında ad, üye kodu, üyelik tarihi ve QR kod gösterilir; üye koşuya gelirken bunu görevliye gösterir. Admin panelinde üye listesinde kodla arama yapılabilir, üye ayrıntısında kod görünür. Kartta sağlık verisi yoktur.
+
+**Apple Wallet'a Ekle** düğmesi kartı `.pkpass` olarak üretir (`api/pass.js`). Apple kartların imzalanmasını şart koştuğu için bir kerelik kurulum gerekir; kurulum yapılmadan düğme "çok yakında" der, ekrandaki kart yine kullanılır.
+
+1. [Apple Developer Program](https://developer.apple.com/programs/) üyeliği gerekir (yıllık ücretli).
+2. developer.apple.com → **Certificates, IDs & Profiles → Identifiers → +** → **Pass Type IDs** → ör. `pass.com.dengetarti.uye`.
+3. Bilgisayarınızda anahtar ve istek dosyası oluşturun:
+   ```bash
+   openssl req -new -newkey rsa:2048 -nodes -keyout pass.key -out pass.csr -subj "/CN=DengeTarti Pass"
+   ```
+   Pass Type ID'nin **Create Certificate** adımında `pass.csr`'ı yükleyin, `pass.cer`'i indirin ve dönüştürün:
+   ```bash
+   openssl x509 -inform DER -in pass.cer -out pass.pem
+   ```
+4. [Apple WWDR G4 sertifikasını](https://www.apple.com/certificateauthority/) (`AppleWWDRCAG4.cer`) indirin: `openssl x509 -inform DER -in AppleWWDRCAG4.cer -out wwdr.pem`
+5. Vercel → proje → **Settings → Environment Variables**:
+   - `PASS_TYPE_ID` = `pass.com.dengetarti.uye`
+   - `APPLE_TEAM_ID` = Apple Developer hesabınızdaki Team ID (Membership sayfasında)
+   - `PASS_CERT_PEM` = `pass.pem` dosyasının tamamı
+   - `PASS_KEY_PEM` = `pass.key` dosyasının tamamı (gizli tutun, depoya koymayın)
+   - `WWDR_CERT_PEM` = `wwdr.pem` dosyasının tamamı
+6. **Deployments → Redeploy**. Artık iPhone'da düğmeye dokununca Cüzdan'ın "Ekle" ekranı açılır.
+
 ## Koşu sohbeti
 
 `supabase/006_kosu_sohbet.sql` dosyasını çalıştırın (005'ten sonra). Admin panelinde her koşunun kartında sohbet modu seçilir: **Kapalı**, **Sadece yönetici yazar**, **Herkes yazar**. Sohbeti yalnızca o koşuya katılanlar ve yöneticiler görür; üyeler birbirinin adını kısaltılmış görür, yönetici mesajları "Kulüp yöneticisi" olarak çıkar. Admin tam adları görür, mesaj gönderebilir ve uygunsuz mesajı silebilir. Yazma kuralları (mod, katılım, art arda mesaj sınırı) veritabanında kontrol edilir.

@@ -707,6 +707,15 @@ button.fc:active{transform:scale(.92)}
 .lbl2{font-size:12px;font-weight:600;color:var(--mut);letter-spacing:.06em;text-transform:uppercase;margin:6px 0 10px}
 .pane.on>.lbl2{grid-column:1/-1}
 @media(min-width:960px){.pane.on>.rev.next{grid-column:1/-1}}
+.mcard{background:linear-gradient(140deg,#4d7bff,#2f5ae0);color:#fff;border-radius:20px;padding:18px;display:grid;gap:14px;box-shadow:0 14px 34px rgba(47,90,224,.35);max-width:340px;margin:4px auto 0}
+.mch{display:flex;align-items:center;gap:8px}.mcl svg{width:30px;height:25px;display:block}.mch b{font-size:17px}.mch em{margin-left:auto;font-style:normal;font-size:11px;font-weight:600;letter-spacing:.1em;opacity:.8}
+.mcard small{display:block;font-size:10px;font-weight:600;letter-spacing:.1em;color:#d6e2ff}
+.mcn{display:block;font-size:22px;line-height:1.2;overflow-wrap:anywhere}
+.mcr{display:flex;gap:28px}.mcr b{font-size:15px}
+.mcq{background:#fff;border-radius:14px;padding:12px 12px 10px;display:grid;justify-items:center;gap:4px;color:#111}.mcq svg{width:180px;height:180px;display:block}.mcq span{font:600 14px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.12em}
+.awb{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;max-width:340px;margin:14px auto 0;min-height:50px;border-radius:12px;background:#000;color:#fff;border:1px solid #3a3a3c;font-weight:600;font-size:16px;cursor:pointer}
+.awb:disabled{opacity:.6}
+.mkl{display:flex;align-items:center;gap:12px;text-align:left}.mkl>span:nth-child(2){flex:1;display:grid}.mkl small{color:var(--mut);font-size:13px}.mki{width:40px;height:40px;border-radius:12px;background:var(--accs);color:var(--acc);display:grid;place-items:center;flex:none}
 .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:70;background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);border:1px solid var(--glassb);box-shadow:0 8px 24px rgba(15,20,35,.15);color:var(--ink);border-radius:12px;padding:10px 16px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:calc(100% - 32px)}
 .toast.on{opacity:1}
 </style>
@@ -717,6 +726,7 @@ button.fc:active{transform:scale(.92)}
 <div class="toast" id="toast" role="status"></div>
 <script src="config.js"></script>
 <script src="lib/supabase.js"></script>
+<script src="lib/qrcode.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
