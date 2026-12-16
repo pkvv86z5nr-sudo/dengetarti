@@ -664,7 +664,8 @@ function renderProfil(){const d=D,AL=Object.fromEntries(AILE),TL=Object.fromEntr
   <div class="card"><h3>Sağlık öyküsü</h3>${row('Ailede',aile.length?esc(aile.join(', ')):'Belirtilmedi')}${d?row('Tansiyon ilacı',d.tansiyon==='1'?'Evet':'Hayır')+row('Beslenme tercihi',d.ter.length?d.ter.map(x=>TL[x]).join(', '):'Yok')+row('Alerji / intolerans',d.alj.length?d.alj.map(x=>Object.fromEntries(ALJ)[x].replace(/ \(.*\)/,'')).join(', '):'Yok')+row('Sevmedikleri',esc([...d.sev.map(x=>Object.fromEntries(SEV)[x]),...(d.sevx?[d.sevx]:[])].join(', ')||'Belirtilmedi')):''}</div>
   <div class="card"><h3>Uygulama</h3>
    <button class="pr prb" id="pInst"><span>Ana ekrana ekle</span><b>${standalone()?'Eklendi ✓':'›'}</b></button>
-   <button class="pr prb" id="pCal"><span>Haftalık planı takvime aktar</span><b>›</b></button></div>
+   <button class="pr prb" id="pCal"><span>Haftalık planı takvime aktar</span><b>›</b></button>
+   <button class="pr prb" data-kart><span>Üye kartı · Apple Wallet</span><b>›</b></button></div>
   <div class="card"><h3>Hesap</h3>${row('Üyelik',since)}${MODE==='cloud'?row('KVKK onayı',META.kvkk?new Date(META.kvkk).toLocaleDateString('tr-TR'):'–'):''}
    ${META.admin?`<a class="btn sm" href="admin" style="margin-top:12px;text-decoration:none">Admin paneline git</a>`:''}
    <div class="prow"><button class="btn sec sm" id="pOut">Çıkış yap</button><button class="btn sec sm dgb" id="pDel">${MODE==='guest'?'Verileri sil':'Hesabı sil'}</button></div><div id="pDelBox"></div></div>`;
@@ -742,7 +743,7 @@ function showP(r,i){const k=(r.kisiler||[])[i];if(!k)return;const ben=k.ben,ad=b
   $('#pvImg').onclick=()=>{if(src)$('#pvImg').classList.toggle('zoom')};const a=$('#pvAll');if(a)a.onclick=()=>showPpl(r)}
 function wirePf(){$$('[data-pf]').forEach(b=>b.onclick=e=>{e.stopPropagation();const [id,i]=b.dataset.pf.split(':'),r=RUNS.find(x=>x.id==id);if(r)showP(r,+i)})}
 function renderKulup(){const box=$('#p-kulup');if(!box)return;
-  const head=`<p class="hi span">Koşu kulübü</p><p class="sub span">Birlikte koşalım. Kulübün planladığı koşulara buradan katılın.</p>`;
+  const head=`<p class="hi span">Koşu kulübü</p><p class="sub span">Birlikte koşalım. Kulübün planladığı koşulara buradan katılın.</p>${MODE==='cloud'?`<button class="card nlink span mkl" data-kart><span class="mki">${KARTI}</span><span><b>Üye kartım</b><small>Koşuya gelirken kodunuzu gösterin · Apple Wallet</small></span><span class="k">›</span></button>`:''}`;
   if(RUNERR==='guest'){box.innerHTML=head+`<div class="card span"><h3>Hesabınızla giriş yapın</h3><p class="k" style="margin:6px 0 12px">Koşu kulübüne katılmak için üye olmanız gerekiyor. Misafir modunda koşular gösterilmez.</p><button class="btn" id="kOut">Giriş yap / Kayıt ol</button></div>`;$('#kOut').onclick=()=>{store.set('dt-mode',null);leave()};return}
   if(RUNS===null){box.innerHTML=head+'<div class="card span"><p class="k">Koşular yükleniyor…</p></div>';return}
   if(RUNERR){box.innerHTML=head+`<div class="card span"><p class="k">${RUNERR==='setup'?'Koşu kulübü henüz kurulmadı (veritabanı güncellemesi bekleniyor).':'Koşular alınamadı: '+esc(RUNERR)}</p></div>`;return}
@@ -859,6 +860,33 @@ function doInstall(){if(BIP){BIP.prompt();BIP.userChoice.then(()=>{BIP=null;if(D
   const ios=isIOS(),sh='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5v10h14V11h-1"/></svg>';
   openG('Ana ekrana ekleyin',ios?`<ol class="ist"><li><span>1</span><p>Safari'de alttaki ${sh} <b>Paylaş</b> düğmesine dokunun.</p></li><li><span>2</span><p>Listeyi kaydırıp <b>Ana Ekrana Ekle</b>'yi seçin.</p></li><li><span>3</span><p>Sağ üstteki <b>Ekle</b>'ye dokunun.</p></li></ol><p class="k">DengeTartı kendi simgesiyle, tam ekran açılır. Bildirim rozeti de simgede görünür.</p>`
    :`<ol class="ist"><li><span>1</span><p>Tarayıcı menüsünü (⋮) açın.</p></li><li><span>2</span><p><b>Ana ekrana ekle</b> ya da <b>Uygulamayı yükle</b>'yi seçin.</p></li></ol><p class="k">Android'de simgeye basılı tutunca Yemek, Egzersiz, Su ve Kilo kısayolları çıkar.</p>`)}
+/* ---- üye kartı ve Apple Wallet ---- */
+const memberCode=id=>'DT-'+String(id).replace(/-/g,'').slice(0,8).toUpperCase();
+const KARTI='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18M7 15h4"/></svg>';
+const LOGOW='<svg viewBox="88 120 336 280" aria-hidden="true"><g fill="none" stroke="#fff" stroke-linecap="round" stroke-width="28"><rect x="104" y="136" width="304" height="248" rx="72"/><path d="M180 236a76 76 0 0 1 152 0M256 236l34-34"/></g><circle cx="196" cy="320" r="18" fill="#fff"/><circle cx="316" cy="320" r="18" fill="#fff"/></svg>';
+const WALI='<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="4" fill="#fff"/><rect x="2" y="4" width="20" height="6" rx="3" fill="#34c759"/><rect x="2" y="7" width="20" height="6" rx="3" fill="#ffcc00"/><rect x="2" y="10" width="20" height="6" rx="3" fill="#ff3b30"/><rect x="2" y="13" width="20" height="7" rx="3" fill="#e5e5ea"/></svg>';
+function qrSVG(t){if(typeof qrcode!=='function')return'';const q=qrcode(0,'M');q.addData(t);q.make();const n=q.getModuleCount();let d='';
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))d+=`M${c} ${r}h1v1h-1z`;
+  return `<svg viewBox="-3 -3 ${n+6} ${n+6}" shape-rendering="crispEdges" role="img" aria-label="Üye kodu QR: ${t}"><rect x="-3" y="-3" width="${n+6}" height="${n+6}" fill="#fff"/><path d="${d}" fill="#111"/></svg>`}
+function openCard(){
+  if(MODE!=='cloud'||!UID){openG('Üye kartı',`<p>Üye kartı hesabınıza bağlıdır. Misafir modunda kart oluşturulamaz.</p><button class="btn" id="mcOut" style="width:100%;margin-top:12px">Giriş yap / Kayıt ol</button>`);$('#mcOut').onclick=()=>{closeG();store.set('dt-mode',null);leave()};return}
+  const k=memberCode(UID),since=META.created?new Date(META.created).toLocaleDateString('tr-TR',{month:'long',year:'numeric'}):'–',apple=isIOS()||/Macintosh/.test(navigator.userAgent);
+  openG('Üye kartı',`<div class="mcard"><div class="mch"><span class="mcl">${LOGOW}</span><b>DengeTartı</b><em>ÜYE KARTI</em></div>
+    <div><small>ÜYE</small><b class="mcn">${esc(NAME||EMAIL||'Üye')}</b></div>
+    <div class="mcr"><span><small>ÜYE KODU</small><b>${k}</b></span><span><small>ÜYELİK</small><b>${esc(since)}</b></span></div>
+    <div class="mcq">${qrSVG(k)}<span>${k}</span></div></div>
+   <p class="k" style="text-align:center;margin:12px 0 0">Kulüp koşularına ve etkinliklere gelirken bu kodu görevliye gösterin.</p>
+   <button class="awb" id="awAdd">${WALI}<span>Apple Wallet'a Ekle</span></button>
+   <p class="k" id="awM" style="text-align:center;margin:8px 0 0">${apple?'Kart iPhone\'unuzun Cüzdan uygulamasına eklenir; kilit ekranından tek dokunuşla açılır.':'Apple Wallet iPhone ve Mac\'te çalışır. Android\'de kartı buradan gösterebilir ya da ekran görüntüsünü alabilirsiniz.'}</p>`);
+  $('#awAdd').onclick=addWallet}
+async function addWallet(){const b=$('#awAdd'),m=$('#awM');b.disabled=true;m.className='k';m.textContent='Kart hazırlanıyor…';
+  try{const {data}=await sb.auth.getSession(),tok=data&&data.session&&data.session.access_token;if(!tok)throw new Error('Oturumunuz kapanmış; yeniden giriş yapın.');
+    const r=await fetch('/api/pass',{method:'POST',headers:{Authorization:'Bearer '+tok}});
+    if(r.status===501){m.textContent='Apple Wallet kartı çok yakında. Şimdilik bu ekrandaki kodu gösterebilirsiniz.';b.disabled=false;return}
+    const j=await r.json().catch(()=>({}));if(!r.ok||!j.url)throw new Error(j.hata||'Kart oluşturulamadı.');
+    logA('wallet','Üye kartını Apple Wallet\'a ekledi');m.textContent='Açılan ekranda sağ üstteki “Ekle”ye dokunun.';location.href=j.url}
+  catch(e){m.className='k alw';m.textContent=e.message||String(e)}b.disabled=false}
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-kart]'))openCard()});
 function openG(t,h){$('#gTitle').textContent=t;$('#gBody').innerHTML=h;$('#gsheet').classList.add('on')}
 function closeG(){const g=$('#gsheet');if(g)g.classList.remove('on')}
 $$('#gsheet [data-close]').forEach(b=>b.onclick=closeG);

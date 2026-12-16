@@ -44,6 +44,7 @@ const okImg=u=>typeof u==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z
 const ini=u=>(u.ad||u.email||'?').trim().split(/\s+/).map(w=>w[0]).slice(0,2).join('').toLocaleUpperCase('tr-TR');
 const avatar=u=>okImg(u.avatar)?`<img src="${u.avatar}" alt="">`:esc(ini(u));
 function ago(t){if(!t)return'–';const s=(Date.now()-new Date(t))/1000;if(s<60)return'az önce';if(s<3600)return Math.floor(s/60)+' dk önce';if(s<86400)return Math.floor(s/3600)+' saat önce';const d=Math.floor(s/86400);return d===1?'dün':d+' gün önce'}
+const memberCode=id=>'DT-'+String(id).replace(/-/g,'').slice(0,8).toUpperCase();
 const dt=t=>t?new Date(t).toLocaleDateString('tr-TR',{day:'numeric',month:'short',year:'numeric'}):'–';
 
 /* bağlantı */
@@ -73,7 +74,7 @@ let NOTIFS=null,NOTERR='',SEL=new Set(),BOPEN=new Set(),MSGC={},ACH=null,APOLL=n
 const ACTS={kosu_katil:['Koşuya katıldı','kulup'],kosu_ayril:['Koşudan ayrıldı','kulup'],kosu_olustur:['Koşu oluşturdu','kulup'],kosu_duzenle:['Koşu düzenlendi','kulup'],kayit:['Kayıt oldu','oturum'],acilis:['Uygulamayı açtı','oturum'],yetki:['Yetki değişikliği','profil'],giris:['Giriş yaptı','oturum'],cikis:['Çıkış yaptı','oturum'],hesap_silindi:['Hesabını sildi','oturum'],
   yemek_ekle:['Yemek ekledi','beslenme'],yemek_sil:['Yemek sildi','beslenme'],su:['Su','beslenme'],menu:['Plan menüsü','beslenme'],
   egz_ekle:['Egzersiz ekledi','egzersiz'],egz_sil:['Egzersiz sildi','egzersiz'],adim:['Adım ekledi','egzersiz'],
-  anket:['Anket','vucut'],kilo:['Kilo kaydı','vucut'],foto:['Profil fotoğrafı','profil'],ad:['Ad değişikliği','profil'],takvim:['Takvime aktardı','profil'],bildirim:['Bildirimi okudu','profil'],pwa:['Ana ekrana ekledi','profil']};
+  anket:['Anket','vucut'],kilo:['Kilo kaydı','vucut'],foto:['Profil fotoğrafı','profil'],ad:['Ad değişikliği','profil'],takvim:['Takvime aktardı','profil'],bildirim:['Bildirimi okudu','profil'],wallet:['Wallet kartı ekledi','profil'],pwa:['Ana ekrana ekledi','profil']};
 const GCOL={kulup:'#fa2d5a',oturum:'var(--acc)',beslenme:'var(--f)',egzersiz:'#fa2d5a',vucut:'var(--ok)',profil:'var(--mut)'};
 async function load(){
   const since=dayAgo(30);
@@ -187,7 +188,7 @@ function llist(){if(VIEW!=='l')return;
 ['#lq','#lg','#ld'].forEach(x=>$(x).addEventListener('input',()=>{LMAX=200;llist()}));
 function list(){
   const q=$('#q').value.trim().toLocaleLowerCase('tr-TR'),fr=$('#fRisk').value,so=$('#sort').value;
-  let L=USERS.filter(u=>(!q||(u.ad||'').toLocaleLowerCase('tr-TR').includes(q)||(u.email||'').toLowerCase().includes(q))&&(!fr||u.risk===fr));
+  let L=USERS.filter(u=>(!q||(u.ad||'').toLocaleLowerCase('tr-TR').includes(q)||(u.email||'').toLowerCase().includes(q)||memberCode(u.id).toLowerCase().includes(q.replace(/\s/g,'')))&&(!fr||u.risk===fr));
   const S={act:(a,b)=>String(b.last).localeCompare(String(a.last)),new:(a,b)=>String(b.created_at).localeCompare(String(a.created_at)),risk:(a,b)=>(b.d?b.d.fr:-1)-(a.d?a.d.fr:-1),vki:(a,b)=>(b.d?b.d.vki:0)-(a.d?a.d.vki:0)};L.sort(S[so]);
   $('#list').innerHTML=`<div class="uh"><span>Üye</span><span class="hm">Kayıt</span><span>Son aktivite</span><span>VKİ</span><span>Diyabet riski</span><span>Bugün</span><span class="hm">7 gün ort.</span></div>`+
    (L.length?L.map(u=>{const r=u.d?riskLvl(u.d.fr):null,v=u.d?vkiCat(u.d.vki):null,tg=u.d&&!u.d.stop?u.d.hedef:0;
@@ -204,7 +205,7 @@ function detail(id){const u=USERS.find(x=>x.id===id);if(!u)return;const d=u.d,ro
   const t=u.L[TODAY],items=t?(t.items||[]):[],sum=k=>items.reduce((a,x)=>a+(x[k]||0),0);
   const aile=d?[...(+d.aDiyabet>0?['Diyabet ('+(d.aDiyabet==='5'?'1. derece':'2. derece')+')']:[]),...d.aile.map(a=>AILE[a])]:[];
   const myRuns=(RUNS||[]).filter(r=>PARTS.some(p=>p.event_id===r.id&&p.user_id===u.id));
-  $('#dpanel').innerHTML=`<div class="dh"><button class="av big" id="dAv" aria-label="Fotoğrafı büyüt">${avatar(u)}</button><div><h2>${esc(u.ad||'İsimsiz')}</h2><span class="k">${esc(u.email||'')}</span></div><button class="x" id="dx" aria-label="Kapat">✕</button></div>
+  $('#dpanel').innerHTML=`<div class="dh"><button class="av big" id="dAv" aria-label="Fotoğrafı büyüt">${avatar(u)}</button><div><h2>${esc(u.ad||'İsimsiz')}</h2><span class="k">${esc(u.email||'')}</span><span class="badge b-n" style="margin-top:6px;font-family:ui-monospace,monospace;letter-spacing:.06em">${memberCode(u.id)}</span></div><button class="x" id="dx" aria-label="Kapat">✕</button></div>
   <div class="card" id="dN">${dnotes(u)}</div>
   <div class="card"><h3>Vücut ve risk</h3>${d?row('Yaş / cinsiyet',`${d.yas} · ${d.cins==='e'?'Erkek':'Kadın'}`)+row('Boy / kilo',`${fmt(d.boy)} cm · ${fmt(d.kilo,1)} kg`)+row('VKİ',`${fmt(d.vki,1)} · ${vkiCat(d.vki)[0]}`)+row('Bel / boy oranı',d.whtr?fmt(d.whtr,2):'–')+row('FINDRISC',`${d.fr} · ${riskLvl(d.fr)[0]}`)+row('Günlük hedef',d.stop?'Uzmana yönlendirildi':fmt(d.hedef)+' kcal')+row('Kilo hedefi',`${fmt(d.kilo,1)} → ${fmt(d.hk,1)} kg · ${d.amac}`)+row('Egzersiz hedefi',fmt(d.exGoal)+' kcal/gün')+(d.hafta?row('Tahmini süre',d.hafta+' hafta ('+d.bitis+')'):''):'<p class="k">Anket doldurulmamış.</p>'}</div>
   <div class="card"><h3>Öykü ve tercihler</h3>${row('Ailede',aile.length?esc(aile.join(', ')):'Belirtilmedi')}${d?row('Tansiyon ilacı',d.tansiyon==='1'?'Evet':'Hayır')+row('Daha önce yüksek şeker',d.seker==='1'?'Evet':'Hayır')+row('Tercih',d.ter.length?d.ter.map(x=>TER[x]).join(', '):'Yok')+row('Alerji / intolerans',(d.alj||[]).length?d.alj.map(x=>ALJ[x]||x).join(', '):'Yok')+row('Sevmedikleri',esc([...(d.sev||[]).map(x=>SEV[x]||x),...(d.sevx?[d.sevx]:[])].join(', ')||'Belirtilmedi'))+row('Uygunluk',d.uyg.length?'Uzmana yönlendirilecek durum var':'Uygun'):''}</div>
