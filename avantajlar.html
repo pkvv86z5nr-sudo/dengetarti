@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Üyelik avantajları · DengeTartı</title>
+<meta name="description" content="DengeTartı üyelerine anlaşmalı yerlerde indirimler.">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#f6f7f9;--ink:#16181d;--mut:#6b7280;--line:#e8eaee;--card:#fff;--soft:#eff1f4;--acc:#3b6cf6;--accs:#edf2ff;--ok:#1f9d6a;--oks:#e9f8f1}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0c0e13;--ink:#eef0f5;--mut:#9aa3b2;--line:#232733;--card:#141720;--soft:#171a22;--acc:#7c9dff;--accs:#1b2444;--ok:#4cc790;--oks:#132a20}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:720px;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) 18px 48px}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:22px}
+.top svg{width:30px;height:30px}.top b{font-size:18px}.top a{margin-left:auto;font-size:14px;color:var(--acc);text-decoration:none;font-weight:600}
+.hero{border-radius:22px;padding:22px;color:#fff;background:#09090c;position:relative;overflow:hidden;isolation:isolate;margin-bottom:18px}
+.hero::before{content:"";position:absolute;inset:-30%;z-index:-1;opacity:.55;background:linear-gradient(110deg,#ff7ad9,#7fe9ff,#ffe76a,#b49bff,#6effc8,#ff7ad9);
+  -webkit-mask:repeating-linear-gradient(48deg,#000 0 1.2px,transparent 1.2px 6px);mask:repeating-linear-gradient(48deg,#000 0 1.2px,transparent 1.2px 6px);animation:sh 9s linear infinite alternate;background-size:200% 200%}
+.hero::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(9,9,12,.55),rgba(9,9,12,.85))}
+@keyframes sh{to{background-position:100% 100%}}
+@media (prefers-reduced-motion:reduce){.hero::before{animation:none}}
+.hero small{font-size:11px;font-weight:700;letter-spacing:.14em;opacity:.8}
+.hero h1{margin:6px 0 8px;font-size:28px;line-height:1.15}
+.hero p{margin:0;opacity:.85;font-size:15px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 14px;scrollbar-width:none}
+.chips button{flex:none;min-height:38px;padding:0 14px;border-radius:19px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.list{display:grid;gap:12px}
+.p{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;display:grid;gap:8px}
+.ph{display:flex;align-items:flex-start;gap:12px}
+.ph h2{margin:0;font-size:17px;line-height:1.25}.ph span{font-size:13px;color:var(--mut)}
+.d{margin-left:auto;flex:none;font-weight:800;font-size:15px;color:var(--ok);background:var(--oks);border-radius:12px;padding:6px 10px;text-align:center;max-width:46%}
+.p p{margin:0;font-size:14px;color:var(--mut)}
+.p a{font-size:14px;font-weight:600;color:var(--acc);text-decoration:none}
+.empty{background:var(--card);border:1px dashed var(--line);border-radius:18px;padding:28px 20px;text-align:center;color:var(--mut)}
+.how{margin-top:20px;font-size:14px;color:var(--mut);text-align:center}
+</style>
+</head>
+<body>
+<main>
+  <div class="top"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="6" width="28" height="22" rx="7" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M9 14a7 7 0 0 1 14 0" fill="none" stroke="var(--acc)" stroke-width="2.4" stroke-linecap="round"/><path d="M16 14l3-3" stroke="var(--acc)" stroke-width="2.4" stroke-linecap="round"/><circle cx="11" cy="22" r="1.6" fill="currentColor"/><circle cx="21" cy="22" r="1.6" fill="currentColor"/></svg><b>DengeTartı</b><a href="./">Uygulamaya git ›</a></div>
+  <section class="hero"><small>ÜYELİK AVANTAJLARI</small><h1>Anlaşmalı yerlerde indirim</h1><p>Üye kartınızı (Cüzdan'daki ya da uygulamadaki) kasada gösterin, indirimi alın.</p></section>
+  <div class="chips" id="chips" role="group" aria-label="Kategori"></div>
+  <div class="list" id="list"><div class="empty">Yükleniyor…</div></div>
+  <p class="how">İndirim için üye kodunuz (DT-…) ve QR kodunuz yeterli. Koşullar her işletmede farklı olabilir; kampanya işletmenin onayıyla geçerlidir.</p>
+</main>
+<script src="config.js"></script>
+<script src="lib/supabase.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+try{const t=JSON.parse(localStorage.getItem('dt-theme')||'null');if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.setAttribute('data-theme','dark')}catch(e){}
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CATS=['Tümü','Spor','Sağlıklı yemek','Kafe','Sağlık','Mağaza','Diğer'];let ALL=[],CAT='Tümü';
+function draw(){const L=CAT==='Tümü'?ALL:ALL.filter(p=>p.category===CAT);
+  $('#chips').innerHTML=ALL.length?CATS.filter(c=>c==='Tümü'||ALL.some(p=>p.category===c)).map(c=>`<button aria-pressed="${c===CAT}" data-c="${esc(c)}">${esc(c)}</button>`).join(''):'';
+  document.querySelectorAll('#chips button').forEach(b=>b.onclick=()=>{CAT=b.dataset.c;draw()});
+  $('#list').innerHTML=L.length?L.map(p=>`<article class="p"><div class="ph"><div><h2>${esc(p.name)}</h2><span>${esc(p.category)}</span></div><div class="d">${esc(p.discount)}</div></div>
+    ${p.note?`<p>${esc(p.note)}</p>`:''}${p.address?`<p>📍 ${esc(p.address)}</p>`:''}${p.map_url&&/^https:\/\//.test(p.map_url)?`<a href="${esc(p.map_url)}" target="_blank" rel="noopener">Haritada aç ›</a>`:''}</article>`).join('')
+    :`<div class="empty"><b style="color:var(--ink)">Anlaşmalı yerler çok yakında burada</b><br>Yeni bir indirim eklendiğinde bu sayfada göreceksiniz.</div>`}
+(async()=>{const C=window.DT_CONFIG||{};
+  if(!C.SUPABASE_URL||!window.supabase){draw();return}
+  const sb=window.supabase.createClient(C.SUPABASE_URL,C.SUPABASE_ANON_KEY,{auth:{persistSession:false}});
+  const {data,error}=await sb.from('partners').select('name,discount,category,address,map_url,note,sort').eq('active',true).order('sort').order('name');
+  ALL=error?[]:(data||[]);draw()})();
+}
+</script>
+</body>
+</html>

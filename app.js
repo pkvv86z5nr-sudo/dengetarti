@@ -665,7 +665,8 @@ function renderProfil(){const d=D,AL=Object.fromEntries(AILE),TL=Object.fromEntr
   <div class="card"><h3>Uygulama</h3>
    <button class="pr prb" id="pInst"><span>Ana ekrana ekle</span><b>${standalone()?'Eklendi ✓':'›'}</b></button>
    <button class="pr prb" id="pCal"><span>Haftalık planı takvime aktar</span><b>›</b></button>
-   <button class="pr prb" data-kart><span>Üye kartı · Apple Wallet</span><b>›</b></button></div>
+   <button class="pr prb" data-kart><span>Üye kartı · Apple Wallet</span><b>›</b></button>
+   <a class="pr prb" href="avantajlar" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><span>Üyelik avantajları · indirimler</span><b>›</b></a></div>
   <div class="card"><h3>Hesap</h3>${row('Üyelik',since)}${MODE==='cloud'?row('KVKK onayı',META.kvkk?new Date(META.kvkk).toLocaleDateString('tr-TR'):'–'):''}
    ${META.admin?`<a class="btn sm" href="admin" style="margin-top:12px;text-decoration:none">Admin paneline git</a>`:''}
    <div class="prow"><button class="btn sec sm" id="pOut">Çıkış yap</button><button class="btn sec sm dgb" id="pDel">${MODE==='guest'?'Verileri sil':'Hesabı sil'}</button></div><div id="pDelBox"></div></div>`;
@@ -875,6 +876,7 @@ function openCard(){
     <div><small>ÜYE</small><b class="mcn">${esc(NAME||EMAIL||'Üye')}</b></div>
     <div class="mcr"><span><small>ÜYE KODU</small><b>${k}</b></span><span><small>ÜYELİK</small><b>${esc(since)}</b></span></div>
     <div class="mcq">${qrSVG(k)}<span>${k}</span></div></div>
+   <a class="mav" href="avantajlar" target="_blank" rel="noopener"><span>🎁</span><span><b>Üyelik avantajları</b><small>Anlaşmalı yerlerde indirim · kartınızı gösterin</small></span><span>›</span></a>
    <p class="mtip" id="mTip">Hologramı görmek için telefonu hafifçe eğin ya da kartın üzerinde parmağınızı gezdirin</p>
    <p class="k" style="text-align:center;margin:10px 0 0">Kulüp koşularına ve etkinliklere gelirken bu kodu görevliye gösterin.</p>
    <button class="awb" id="awAdd">${WALI}<span>Apple Wallet'a Ekle</span></button>
