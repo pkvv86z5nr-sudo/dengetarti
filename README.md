@@ -143,6 +143,10 @@ Her üyenin `DT-XXXXXXXX` biçiminde bir üye kodu vardır (hesap kimliğinden t
 
 `supabase/008_avantajlar.sql` dosyasını çalıştırın. Admin panelindeki **Avantajlar** sekmesinden anlaşmalı işletmeler (ad, indirim, kategori, adres, harita, koşullar) eklenir, düzenlenir, yayından kaldırılır. Liste herkese açık `/avantajlar` sayfasında görünür; uygulamada Üye kartı ekranından ve Profil'den, Wallet kartında "Üyelik avantajları" kutucuğundan (iOS 27+) ve kartın arka yüzünden açılır.
 
+## Yetkiliyle görüş (destek)
+
+`supabase/009_destek.sql` dosyasını çalıştırın (007'den sonra). Üyeler uygulamada Profil'den ya da bildirim panelindeki **Yetkiliyle görüş**'ten ekibe yazar. Admin panelindeki **Destek** sekmesinde tüm sohbetler son mesaja göre sıralı listelenir, okunmamışlar sayıyla işaretlenir; sohbeti açıp yanıt verilir. Yönetici yanıt verince üyenin ziline "Yetkili yanıt verdi" bildirimi düşer; uygulama açıksa mesaj anında görünür. Üye yalnızca kendi sohbetini görür. Üye ayrıntısındaki **Mesajlaş** düğmesi de o üyenin sohbetini açar.
+
 ## Koşu sohbeti
 
 `supabase/006_kosu_sohbet.sql` dosyasını çalıştırın (005'ten sonra). Admin panelinde her koşunun kartında sohbet modu seçilir: **Kapalı**, **Sadece yönetici yazar**, **Herkes yazar**. Sohbeti yalnızca o koşuya katılanlar ve yöneticiler görür; üyeler birbirinin adını kısaltılmış görür, yönetici mesajları "Kulüp yöneticisi" olarak çıkar. Admin tam adları görür, mesaj gönderebilir ve uygunsuz mesajı silebilir. Yazma kuralları (mod, katılım, art arda mesaj sınırı) veritabanında kontrol edilir.

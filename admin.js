@@ -70,15 +70,15 @@ function artJoin(eid){artLeave();if(!sb.channel)return;try{ART=sb.channel('dt-ko
 function artLeave(){clearInterval(ATI);ATYP={};if(ART){try{asend('stop');sb.removeChannel(ART)}catch(e){}ART=null}AOK=false}
 function asend(ev){if(ART&&AOK)try{ART.send({type:'broadcast',event:ev,payload:{id:SID,ad:'Kulüp yöneticisi',adm:true}})}catch(e){}}
 function adrawT(){const el=$('#acTyp');if(!el)return;const L=Object.values(ATYP);el.innerHTML=L.length?`<span class="dots"><i></i><i></i><i></i></span> ${L.length>2?L.length+' kişi':L.slice(0,2).map(x=>`<b>${x.adm?'Yönetici':blurN(x.ad)}</b>`).join(' ve ')} yazıyor…`:''}
-let PARTNERS=null,PERR='',AEDIT=null,NOTIFS=null,NOTERR='',SEL=new Set(),BOPEN=new Set(),MSGC={},ACH=null,APOLL=null,RUNS=null,PARTS=[],RUNERR='',EDIT=null,USERS=[],LOGS=null,LOGERR='',timer=null,VIEW='u',LMAX=200;
+let SUPM=null,SERR='',SSEL=null,SRT=null,SPT=null,PARTNERS=null,PERR='',AEDIT=null,NOTIFS=null,NOTERR='',SEL=new Set(),BOPEN=new Set(),MSGC={},ACH=null,APOLL=null,RUNS=null,PARTS=[],RUNERR='',EDIT=null,USERS=[],LOGS=null,LOGERR='',timer=null,VIEW='u',LMAX=200;
 const ACTS={kosu_katil:['Koşuya katıldı','kulup'],kosu_ayril:['Koşudan ayrıldı','kulup'],kosu_olustur:['Koşu oluşturdu','kulup'],kosu_duzenle:['Koşu düzenlendi','kulup'],kayit:['Kayıt oldu','oturum'],acilis:['Uygulamayı açtı','oturum'],yetki:['Yetki değişikliği','profil'],giris:['Giriş yaptı','oturum'],cikis:['Çıkış yaptı','oturum'],hesap_silindi:['Hesabını sildi','oturum'],
   yemek_ekle:['Yemek ekledi','beslenme'],yemek_sil:['Yemek sildi','beslenme'],su:['Su','beslenme'],menu:['Plan menüsü','beslenme'],
   egz_ekle:['Egzersiz ekledi','egzersiz'],egz_sil:['Egzersiz sildi','egzersiz'],adim:['Adım ekledi','egzersiz'],
-  anket:['Anket','vucut'],kilo:['Kilo kaydı','vucut'],foto:['Profil fotoğrafı','profil'],ad:['Ad değişikliği','profil'],takvim:['Takvime aktardı','profil'],bildirim:['Bildirimi okudu','profil'],wallet:['Wallet kartı ekledi','profil'],pwa:['Ana ekrana ekledi','profil']};
+  anket:['Anket','vucut'],kilo:['Kilo kaydı','vucut'],foto:['Profil fotoğrafı','profil'],ad:['Ad değişikliği','profil'],takvim:['Takvime aktardı','profil'],bildirim:['Bildirimi okudu','profil'],destek:['Destek ekranı','profil'],wallet:['Wallet kartı ekledi','profil'],pwa:['Ana ekrana ekledi','profil']};
 const GCOL={kulup:'#fa2d5a',oturum:'var(--acc)',beslenme:'var(--f)',egzersiz:'#fa2d5a',vucut:'var(--ok)',profil:'var(--mut)'};
 async function load(){
   const since=dayAgo(30);
-  const [pr,lg,al,re,rp,rm,nt,pt]=await Promise.all([
+  const [pr,lg,al,re,rp,rm,nt,pt,sm]=await Promise.all([
     sb.from('profiles').select('id,ad,email,avatar,form,kvkk_onay,kvkk_onay_tarihi,created_at,updated_at,is_admin'),
     sb.from('day_logs').select('user_id,day,items,water,act,updated_at').gte('day',since),
     sb.from('activity_log').select('id,user_id,email,ad,action,detail,created_at').gte('created_at',new Date(Date.now()-30*864e5).toISOString()).order('created_at',{ascending:false}).order('id',{ascending:false}).limit(3000),
@@ -86,7 +86,9 @@ async function load(){
     sb.from('run_participants').select('event_id,user_id,joined_at'),
     sb.from('run_messages').select('event_id'),
     sb.from('notifications').select('id,user_id,title,body,created_at,read_at').order('id',{ascending:false}).limit(2000),
-    sb.from('partners').select('*').order('sort').order('name')]);
+    sb.from('partners').select('*').order('sort').order('name'),
+    sb.from('support_messages').select('id,user_id,from_admin,body,created_at,read_at').order('id',{ascending:false}).limit(3000)]);
+  ssetData(sm);
   if(pt.error){PARTNERS=null;PERR=/partners|relation|schema cache|does not exist/i.test(pt.error.message||'')?'setup':pt.error.message}else{PARTNERS=pt.data||[];PERR=''}
   if(nt.error){NOTIFS=null;NOTERR=/notifications|relation|schema cache|does not exist/i.test(nt.error.message||'')?'setup':nt.error.message}else{NOTIFS=nt.data||[];NOTERR=''}
   MSGC={};if(!rm.error)(rm.data||[]).forEach(m=>MSGC[m.event_id]=(MSGC[m.event_id]||0)+1);
@@ -127,8 +129,8 @@ function render(){
     $(el).innerHTML=labels.map((l,i)=>`<div class="dr"><span>${l}</span><i><u style="width:${c[i]/t*100}%;background:${cols[i]}"></u></i><b>${c[i]}</b></div>`).join('')+(done.length?'':'<p class="k">Henüz anket dolduran yok.</p>')};
   dist('#cRisk',['Düşük','Hafif yüksek','Orta','Yüksek','Çok yüksek'],u=>u.risk,['var(--ok)','#8bc34a','var(--warn)','var(--bad)','#a83232']);
   dist('#cVki',['Zayıf','Normal','Fazla kilolu','Obez'],u=>vkiCat(u.d.vki)[0],['var(--warn)','var(--ok)','var(--f)','var(--bad)']);
-  list();llist();klist();blist();alist()}
-$$('.seg button').forEach(b=>b.onclick=()=>{VIEW=b.dataset.v;$$('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#vU').hidden=VIEW!=='u';$('#vL').hidden=VIEW!=='l';$('#vK').hidden=VIEW!=='k';$('#vB').hidden=VIEW!=='b';$('#vA').hidden=VIEW!=='a';$('#csv').hidden=['k','b','a'].includes(VIEW);$('#vT').textContent={u:'Üye takibi',l:'Etkinlik akışı',k:'Koşu kulübü',b:'Bildirimler',a:'Üyelik avantajları'}[VIEW];LMAX=200;llist();klist();blist();alist()});
+  list();llist();klist();blist();alist();slist()}
+$$('.seg button').forEach(b=>b.onclick=()=>{VIEW=b.dataset.v;$$('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#vU').hidden=VIEW!=='u';$('#vL').hidden=VIEW!=='l';$('#vK').hidden=VIEW!=='k';$('#vB').hidden=VIEW!=='b';$('#vA').hidden=VIEW!=='a';$('#vS').hidden=VIEW!=='s';$('#csv').hidden=['k','b','a','s'].includes(VIEW);$('#vT').textContent={u:'Üye takibi',l:'Etkinlik akışı',k:'Koşu kulübü',b:'Bildirimler',a:'Üyelik avantajları',s:'Destek'}[VIEW];LMAX=200;llist();klist();blist();alist();slist();spoll()});
 const MON=['Oca','Şub','Mar','Nis','May','Haz','Tem','Ağu','Eyl','Eki','Kas','Ara'];
 const OPEN=new Set();
 function kmsg(t,c){$('#kM').innerHTML=t?`<div class="gmsg ${c||''}">${esc(t)}</div>`:''}
@@ -292,10 +294,10 @@ $('#bF').onsubmit=async e=>{e.preventDefault();const t=$('#bT').value.trim(),m=$
   catch(err){bmsg('Gönderilemedi: '+(err.message||err))}b.disabled=false};
 function dnotes(u){if(NOTERR)return `<h3>Bildirimler</h3><p class="k">${NOTERR==='setup'?NSET:esc(NOTERR)}</p>`;
   const M=(NOTIFS||[]).filter(x=>x.user_id===u.id);
-  return `<div class="bnh" style="align-items:center"><h3 style="margin:0">Bildirimler</h3><button class="btn sec" style="${SBTN}" id="dnT">Bildirim yaz</button></div>
+  return `<div class="bnh" style="align-items:center"><h3 style="margin:0">Bildirimler</h3><span style="display:flex;gap:6px"><button class="btn sec" style="${SBTN}" id="dnC">Mesajlaş</button><button class="btn sec" style="${SBTN}" id="dnT">Bildirim yaz</button></span></div>
    <form class="dnf" id="dnF" hidden novalidate><input id="dnTi" maxlength="80" placeholder="Başlık" aria-label="Bildirim başlığı"><textarea id="dnB" rows="3" maxlength="600" placeholder="${esc((u.ad||'Üye').split(' ')[0])} için mesajınız" aria-label="Bildirim mesajı"></textarea><div id="dnM"></div><button class="btn" type="submit">Gönder</button></form>
    ${M.length?M.slice(0,8).map(x=>`<div class="it dni"><span><b style="font-weight:600">${esc(x.title)}</b> <span class="k">${esc(x.body.length>90?x.body.slice(0,90)+'…':x.body)}</span></span><span class="k">${ago(x.created_at)} · ${x.read_at?'<span style="color:var(--ok)">okundu</span>':'okunmadı'}</span></div>`).join(''):'<p class="k" style="margin-top:6px">Bu üyeye henüz bildirim gönderilmedi.</p>'}`}
-function dnBind(u){const t=$('#dnT');if(!t)return;
+function dnBind(u){const c=$('#dnC');if(c)c.onclick=()=>{closeD();sopen(u.id)};const t=$('#dnT');if(!t)return;
   t.onclick=()=>{const f=$('#dnF');f.hidden=!f.hidden;t.textContent=f.hidden?'Bildirim yaz':'Vazgeç';if(!f.hidden)$('#dnTi').focus()};
   $('#dnF').onsubmit=async e=>{e.preventDefault();const ti=$('#dnTi').value.trim(),m=$('#dnB').value.trim(),msg=x=>{$('#dnM').innerHTML=x?`<div class="gmsg">${esc(x)}</div>`:''};
     if(!ti)return msg('Bir başlık yazın.');if(!m)return msg('Mesajı yazın.');const b=e.target.querySelector('.btn');b.disabled=true;
@@ -323,6 +325,41 @@ $('#aF').onsubmit=async e=>{e.preventDefault();const name=$('#aName').value.trim
   const row={name,discount,category:$('#aCat').value,address:$('#aAddr').value.trim()||null,map_url:map||null,note:$('#aNote').value.trim()||null,sort:Math.max(0,Math.min(999,+$('#aSort').value||0)),active:$('#aAct').checked};
   const b=$('#aSave');b.disabled=true;const {error}=AEDIT?await sb.from('partners').update(row).eq('id',AEDIT):await sb.from('partners').insert(row);b.disabled=false;
   if(error)return amsg('Kaydedilemedi: '+error.message);const was=AEDIT;aedit(null);amsg(was?'Güncellendi.':'Eklendi. /avantajlar sayfasında görünür.','info');load()};
+/* destek sohbetleri (yetkiliyle görüş) */
+function ssetData(r){if(r.error){SUPM=null;SERR=/support_messages|relation|schema cache|does not exist/i.test(r.error.message||'')?'setup':r.error.message}else{SUPM=(r.data||[]).slice().sort((a,b)=>a.id-b.id);SERR='';slive()}stab()}
+function sthreads(){const T=new Map();(SUPM||[]).forEach(m=>{let t=T.get(m.user_id);if(!t){t={uid:m.user_id,msgs:[],un:0};T.set(m.user_id,t)}t.msgs.push(m);if(!m.from_admin&&!m.read_at)t.un++});
+  return[...T.values()].map(t=>({...t,last:t.msgs[t.msgs.length-1]})).sort((a,b)=>b.last.id-a.last.id)}
+function stab(){const n=(SUPM||[]).filter(m=>!m.from_admin&&!m.read_at).length,b=$('#sTab');if(b)b.innerHTML='Destek'+(n?`<em>${n>99?'99+':n}</em>`:'')}
+async function sload(){const r=await sb.from('support_messages').select('id,user_id,from_admin,body,created_at,read_at').order('id',{ascending:false}).limit(3000);ssetData(r);slist()}
+function spoll(){clearInterval(SPT);if(VIEW==='s')SPT=setInterval(()=>{if(!document.hidden&&VIEW==='s')sload()},SRT?20000:5000)}
+function slive(){if(SRT||!sb.channel)return;try{SRT=sb.channel('dt-destek-admin').on('postgres_changes',{event:'INSERT',schema:'public',table:'support_messages'},()=>sload()).subscribe()}catch(e){SRT=null}}
+function slist(){if(VIEW!=='s')return;
+  if(SERR){$('#sThreads').innerHTML='';$('#sConv').innerHTML=`<p class="empty">${SERR==='setup'?'Destek için veritabanı güncellemesi gerekiyor: Supabase SQL Editor\'de <b>supabase/009_destek.sql</b> dosyasını çalıştırın.':esc(SERR)}</p>`;return}
+  slive();const q=($('#sq').value||'').trim().toLocaleLowerCase('tr-TR');
+  const T=sthreads().filter(t=>{const u=USERS.find(x=>x.id===t.uid)||{};return !q||(u.ad||'').toLocaleLowerCase('tr-TR').includes(q)||(u.email||'').toLowerCase().includes(q)});
+  $('#sThreads').innerHTML=T.length?T.map(t=>{const u=USERS.find(x=>x.id===t.uid)||{ad:'Silinmiş üye'};
+    return `<button class="stt" data-st="${esc(t.uid)}" aria-current="${t.uid===SSEL}"><span class="av">${avatar(u)}</span><span><b>${esc(u.ad||u.email||'İsimsiz')}</b><small>${t.last.from_admin?'Siz: ':''}${esc(t.last.body)}</small></span><span><i>${ago(t.last.created_at)}</i>${t.un?`<br><em>${t.un}</em>`:''}</span></button>`}).join('')
+    :'<p class="empty">Henüz mesaj yok. Üyeler uygulamada "Yetkiliyle görüş"ten yazınca burada görünür.</p>';
+  $$('[data-st]').forEach(b=>b.onclick=()=>sopen(b.dataset.st));
+  if(SSEL)sconv()}
+$('#sq').addEventListener('input',slist);
+async function sopen(uid){SSEL=uid;if(VIEW!=='s'){$$('.seg button').forEach(x=>{if(x.dataset.v==='s')x.click()})}slist();
+  const un=(SUPM||[]).some(m=>m.user_id===uid&&!m.from_admin&&!m.read_at);
+  if(un){await sb.rpc('support_read',{uid});(SUPM||[]).forEach(m=>{if(m.user_id===uid&&!m.from_admin&&!m.read_at)m.read_at=new Date().toISOString()});stab();slist()}
+  const t=$('#sIn');if(t)t.focus()}
+function sconv(){const box=$('#sConv'),uid=SSEL,u=USERS.find(x=>x.id===uid)||{ad:'Silinmiş üye'},M=(SUPM||[]).filter(m=>m.user_id===uid);
+  const old=$('#sBody'),near=!old||old.scrollHeight-old.scrollTop-old.clientHeight<80,draft=$('#sIn')?$('#sIn').value:'';
+  let out='',pd='';M.forEach(m=>{const t=new Date(m.created_at),dk=iso(t);if(dk!==pd){out+=`<span class="sday">${esc(dayH(m.created_at))}</span>`;pd=dk}
+    out+=`<div class="sm${m.from_admin?' adm':''}"><div class="bb">${esc(m.body)}</div><time>${tm(m.created_at)}${m.from_admin?(m.read_at?' · görüldü':''):''}</time></div>`});
+  box.innerHTML=`<div class="sch"><button class="av" data-uid="${esc(uid)}" style="border:0;cursor:pointer">${avatar(u)}</button><div style="min-width:0"><b>${esc(u.ad||'İsimsiz')}</b><div class="k">${esc(u.email||'')}${u.id?' · '+memberCode(u.id):''}</div></div></div>
+    <div class="sbody" id="sBody">${out||'<p class="empty">Mesaj yok.</p>'}</div>
+    <form class="sform" id="sForm"><textarea id="sIn" rows="1" maxlength="1000" placeholder="${esc((u.ad||'Üye').split(' ')[0])} için yanıt yazın (Enter gönderir)"></textarea><button class="btn" type="submit">Gönder</button></form>`;
+  $('#sIn').value=draft;const b=$('#sBody');if(near)b.scrollTop=b.scrollHeight;
+  const hb=box.querySelector('[data-uid]');if(hb&&USERS.find(x=>x.id===uid))hb.onclick=()=>detail(uid);
+  $('#sIn').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('#sForm').requestSubmit()}});
+  $('#sForm').onsubmit=async e=>{e.preventDefault();const v=$('#sIn').value.trim();if(!v)return;$('#sIn').value='';
+    const {data,error}=await sb.rpc('support_reply',{uid,mesaj:v});if(error||data!=='ok'){$('#sIn').value=v;return alert(error?error.message:'Gönderilemedi: '+data)}
+    await sload();const bb=$('#sBody');if(bb)bb.scrollTop=bb.scrollHeight}}
 $('#dscrim').onclick=closeD;document.addEventListener('keydown',e=>{if(e.key==='Escape')closeD()});
 
 $('#csv').onclick=()=>{if(VIEW==='l')return logCsv();const h=['Ad','E-posta','Kayıt','Son aktivite','Yaş','Cinsiyet','Boy','Kilo','Bel','VKİ','FINDRISC','Risk','Hedef kcal','Bugün kcal','7 gün ort. kcal','Aktif gün (7)','KVKK onayı'];

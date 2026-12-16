@@ -459,6 +459,14 @@ select option:disabled{color:var(--mut)}
     <p class="cnote" id="cNote" hidden></p>
   </div>
 </div>
+<div class="sheet" id="dsheet" role="dialog" aria-modal="true" aria-labelledby="dTitle">
+  <div class="scrim" data-close></div>
+  <div class="panel chatp">
+    <div class="ph"><div class="mh"><span class="cav"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a8 8 0 0 0-8 8v4a2 2 0 0 0 2 2h1v-6H5M12 3a8 8 0 0 1 8 8v4a2 2 0 0 1-2 2h-1v-6h2M17 17c0 2-2 3-5 3"/></svg></span><div style="flex:1;min-width:0"><h3 id="dTitle">Yetkiliyle görüş</h3><span class="k">Mesajınız DengeTartı ekibine iletilir</span></div><button class="x" data-close aria-label="Kapat">✕</button></div></div>
+    <div class="cbody" id="dBody"></div>
+    <form class="cin" id="dForm" novalidate><textarea id="dIn" rows="1" maxlength="1000" placeholder="Sorunuzu ya da mesajınızı yazın…" aria-label="Mesaj"></textarea><button class="csend" type="submit" aria-label="Gönder"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l16-8-6 16-2.5-6.5z"/></svg></button></form>
+  </div>
+</div>
 <div class="sheet" id="gsheet" role="dialog" aria-modal="true" aria-labelledby="gTitle">
   <div class="scrim" data-close></div>
   <div class="panel"><div class="ph"><div class="mh"><h3 id="gTitle"></h3><button class="x" data-close aria-label="Kapat">✕</button></div></div><div class="pb" id="gBody"></div></div>
@@ -726,6 +734,9 @@ button.fc:active{transform:scale(.92)}
 .mcn{display:block;font-size:23px;line-height:1.2;overflow-wrap:anywhere;padding-right:66px;text-shadow:0 1px 10px rgba(0,0,0,.6)}
 .mcr{display:flex;gap:28px}.mcr b{font-size:15px;letter-spacing:.02em;text-shadow:0 1px 8px rgba(0,0,0,.6)}
 .mtip{font-size:12px;color:var(--mut);text-align:center;margin:8px 0 0}
+.nsup{display:flex;align-items:center;gap:12px;width:100%;margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);font:inherit;text-align:left;cursor:pointer}.nsup>span:first-child{font-size:20px}.nsup>span:nth-child(2){flex:1;display:grid}.nsup small{color:var(--mut);font-size:13px}.nsup>span:last-child{color:var(--mut)}
+.cseen{align-self:flex-end;font-size:11px;color:var(--mut);margin:-2px 4px 0}
+.supb{display:inline-flex;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--bad);color:#fff;font-size:12px;font-weight:700;align-items:center;justify-content:center;margin-left:6px}
 .mav{display:flex;align-items:center;gap:12px;max-width:340px;margin:12px auto 0;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);text-decoration:none}.mav>span:first-child{font-size:22px}.mav>span:nth-child(2){flex:1;display:grid}.mav small{color:var(--mut);font-size:13px}.mav>span:last-child{color:var(--mut)}
 @media (prefers-reduced-motion:reduce){.mcard{transform:none;transition:none}}
 .mcq{background:#fff;border-radius:14px;padding:12px 12px 10px;display:grid;justify-items:center;gap:4px;color:#111}.mcq svg{width:180px;height:180px;display:block}.mcq span{font:600 14px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.12em}
@@ -738,6 +749,7 @@ button.fc:active{transform:scale(.92)}
 <div class="menu" id="npanel" role="dialog" aria-label="Bildirimler"><div class="card np">
   <div class="mh"><h3>Bildirimler</h3><button class="x" id="nClose" aria-label="Kapat">✕</button></div>
   <div id="nList"></div>
+  <button class="nsup" data-destek><span>💬</span><span><b>Yetkiliyle görüş</b><small>Sorunuzu DengeTartı ekibine yazın</small></span><span>›</span></button>
 </div></div>
 <div class="toast" id="toast" role="status"></div>
 <script src="config.js"></script>

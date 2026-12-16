@@ -566,14 +566,14 @@ async function enter(mode,user){
   try{form=await loadData()}catch(e){toast(trErr(e))}
   if(MODE==='cloud'&&EMAIL){const pk='dt-pav-'+EMAIL.toLowerCase(),pa=store.get(pk,null);if(pa&&okImg(pa)){try{localStorage.removeItem(pk)}catch(e){}if(!META.avatar){META.avatar=pa;saveMeta({avatar:pa},'Profil fotoğrafınız eklendi')}}}
   RUNS=null;if(MODE==='cloud')loadRuns(true);
-  INBOX=[];NOFF=false;if(MODE==='cloud'){loadInbox(true);inboxLive()}
+  INBOX=[];NOFF=false;SUPN=0;if(MODE==='cloud'){loadInbox(true);inboxLive();supCount()}
   if(MODE==='cloud'&&UID&&store.get('dt-open-'+UID,'')!==TODAY){store.set('dt-open-'+UID,TODAY);logA('acilis','Uygulamayı açtı')}
   drawAvatar();
   CUR=TODAY;
   if(form&&form.boy){PROFILE=form;fillForm(form.ham||null);D=compute(form);renderAll();show(5);tab('ozet');if(ACT0){const a=ACT0;ACT0=null;setTimeout(()=>quick(a),250)}}
   else{fillForm(store.get('dt-form-'+(UID||'guest'),null));D=null;show(0)}
   renderBell()}
-function leave(){inboxStop();INBOX=[];MODE=null;UID=null;EMAIL='';NAME='';D=null;LOG={};META={};NOTES=[];PROFILE=null;$('#acct').hidden=true;$('#bell').hidden=true;closeN();authView('login');show(6)}
+function leave(){inboxStop();INBOX=[];SUPN=0;closeSupport();MODE=null;UID=null;EMAIL='';NAME='';D=null;LOG={};META={};NOTES=[];PROFILE=null;$('#acct').hidden=true;$('#bell').hidden=true;closeN();authView('login');show(6)}
 
 /* ---- giriş ekranı ---- */
 function amsg(t,c){$('#aMsg').innerHTML=t?`<div class="amsg ${c||'bad'}">${esc(t)}</div>`:''}
@@ -624,7 +624,7 @@ async function loadInbox(first){if(MODE!=='cloud'||!sb||!UID||NOFF)return;const 
   if(uid!==UID)return;if(error){if(/notifications|relation|schema cache|does not exist/i.test(error.message||''))NOFF=true;return}
   const old=new Set(INBOX.map(x=>x.id)),yeni=(data||[]).filter(x=>!x.read_at&&!old.has(x.id));INBOX=data||[];renderBell();
   if(!first&&yeni.length)gotNew(yeni)}
-function gotNew(L){toast(L.length>1?`${L.length} yeni bildiriminiz var`:'Yeni bildirim: '+L[0].title);if($('#npanel').classList.contains('on'))inboxRead()}
+function gotNew(L){supCount();toast(L.length>1?`${L.length} yeni bildiriminiz var`:'Yeni bildirim: '+L[0].title);if($('#npanel').classList.contains('on'))inboxRead()}
 function inboxLive(){inboxStop();if(MODE!=='cloud'||!sb||!UID)return;const uid=UID;
   try{NCH=sb.channel('dt-bildirim-'+uid).on('postgres_changes',{event:'INSERT',schema:'public',table:'notifications',filter:'user_id=eq.'+uid},p=>{const n=p&&p.new;if(!n||uid!==UID||INBOX.some(x=>x.id===n.id))return;INBOX.unshift(n);renderBell();gotNew([n])}).subscribe()}catch(e){NCH=null}
   NPOLL=setInterval(()=>{if(!document.hidden)loadInbox()},60000)}
@@ -666,6 +666,7 @@ function renderProfil(){const d=D,AL=Object.fromEntries(AILE),TL=Object.fromEntr
    <button class="pr prb" id="pInst"><span>Ana ekrana ekle</span><b>${standalone()?'Eklendi ✓':'›'}</b></button>
    <button class="pr prb" id="pCal"><span>Haftalık planı takvime aktar</span><b>›</b></button>
    <button class="pr prb" data-kart><span>Üye kartı · Apple Wallet</span><b>›</b></button>
+   <button class="pr prb" data-destek><span>Yetkiliyle görüş${SUPN?`<span class="supb">${SUPN}</span>`:''}</span><b>›</b></button>
    <a class="pr prb" href="avantajlar" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><span>Üyelik avantajları · indirimler</span><b>›</b></a></div>
   <div class="card"><h3>Hesap</h3>${row('Üyelik',since)}${MODE==='cloud'?row('KVKK onayı',META.kvkk?new Date(META.kvkk).toLocaleDateString('tr-TR'):'–'):''}
    ${META.admin?`<a class="btn sm" href="admin" style="margin-top:12px;text-decoration:none">Admin paneline git</a>`:''}
@@ -906,6 +907,36 @@ async function addWallet(){const b=$('#awAdd'),m=$('#awM');b.disabled=true;m.cla
     logA('wallet','Üye kartını Apple Wallet\'a ekledi');m.textContent='Açılan ekranda sağ üstteki “Ekle”ye dokunun.';location.href=j.url}
   catch(e){m.className='k alw';m.textContent=e.message||String(e)}b.disabled=false}
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-kart]'))openCard()});
+/* ---- yetkiliyle görüş (destek sohbeti, 009_destek.sql) ---- */
+let SUP=[],SUPN=0,SCH=null,SPOLL=null,SBUSY=false;
+async function supCount(){if(MODE!=='cloud'||!sb||!UID)return;const {count,error}=await sb.from('support_messages').select('id',{count:'exact',head:true}).eq('user_id',UID).eq('from_admin',true).is('read_at',null);if(!error){SUPN=count||0}}
+function drawSup(){const b=$('#dBody');if(!b)return;const near=b.scrollHeight-b.scrollTop-b.clientHeight<80;
+  if(!SUP.length){b.innerHTML='<p class="cempty">Planınız, sağlık sonuçlarınız, koşu kulübü ya da uygulama hakkında sorunuzu yazın. Ekip buradan yanıt verir; yanıt gelince zilde bildirim görürsünüz.</p>';return}
+  let out='',pd='';SUP.forEach(m=>{const t=new Date(m.created_at),dk=iso(t);if(dk!==pd){out+=`<span class="cday">${lbl(dk)}</span>`;pd=dk}
+    out+=`<div class="cm${m.from_admin?' adm':' me'}">${m.from_admin?`<span class="fc" style="background:var(--acc);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:700">DT</span>`:''}<div class="bub">${m.from_admin?'<span class="who">DengeTartı ekibi</span>':''}${esc(m.body)}<time>${t.toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'})}</time></div></div>`});
+  const lastMe=[...SUP].reverse().find(m=>!m.from_admin);if(lastMe&&lastMe===SUP[SUP.length-1]&&lastMe.read_at)out+='<span class="cseen">Görüldü</span>';
+  b.innerHTML=out;if(near||b.dataset.first!=='0'){b.scrollTop=b.scrollHeight;b.dataset.first='0'}}
+async function pullSup(){if(SBUSY||!sb||!UID)return;SBUSY=true;try{const {data,error}=await sb.from('support_messages').select('id,from_admin,body,created_at,read_at').eq('user_id',UID).order('id',{ascending:true}).limit(300);
+  if(error){$('#dBody').innerHTML=`<p class="cempty">${/support_messages|relation|schema cache/i.test(error.message||'')?'Bu özellik henüz kurulmadı (veritabanı güncellemesi bekleniyor).':'Mesajlar alınamadı. İnternet bağlantınızı kontrol edin.'}</p>`;return}
+  const yeni=(data||[]).some(m=>m.from_admin&&!m.read_at);SUP=data||[];drawSup();
+  if(yeni){await sb.rpc('support_read',{uid:null});SUP.forEach(m=>{if(m.from_admin&&!m.read_at)m.read_at=new Date().toISOString()});SUPN=0}}finally{SBUSY=false}}
+function openSupport(){closeN();
+  if(MODE!=='cloud'||!UID){openG('Yetkiliyle görüş','<p>Ekiple yazışmak için hesabınızla giriş yapmanız gerekiyor. Misafir modunda mesaj gönderilemez.</p>');return}
+  const b=$('#dBody');b.dataset.first='1';b.innerHTML='<p class="cempty">Mesajlar yükleniyor…</p>';$('#dsheet').classList.add('on');document.body.style.overflow='hidden';
+  pullSup();clearInterval(SPOLL);SPOLL=setInterval(()=>{if(!document.hidden)pullSup()},SCH?15000:6000);
+  try{if(SCH)sb.removeChannel(SCH);SCH=sb.channel('dt-destek-'+UID).on('postgres_changes',{event:'*',schema:'public',table:'support_messages',filter:'user_id=eq.'+UID},()=>pullSup()).subscribe()}catch(e){SCH=null}
+  setTimeout(()=>$('#dIn').focus(),300);logA('destek','Yetkiliyle görüş ekranını açtı')}
+function closeSupport(){const d=$('#dsheet');if(!d.classList.contains('on'))return;d.classList.remove('on');document.body.style.overflow='';clearInterval(SPOLL);if(SCH){try{sb.removeChannel(SCH)}catch(e){}SCH=null}if($('#p-profil').classList.contains('on'))renderProfil()}
+$$('#dsheet [data-close]').forEach(b=>b.onclick=closeSupport);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSupport()});
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-destek]'))openSupport()});
+$('#dIn').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('#dForm').requestSubmit()}});
+$('#dIn').addEventListener('input',e=>{e.target.style.height='auto';e.target.style.height=Math.min(140,e.target.scrollHeight)+'px'});
+$('#dForm').onsubmit=async e=>{e.preventDefault();const t=$('#dIn'),v=t.value.trim();if(!v)return;t.value='';t.style.height='auto';
+  SUP.push({id:0,from_admin:false,body:v,created_at:new Date().toISOString(),read_at:null});drawSup();
+  const {data,error}=await sb.rpc('support_send',{mesaj:v});
+  if(error||data!=='ok'){SUP=SUP.filter(m=>m.id!==0);drawSup();t.value=v;toast(data==='hizli'?'Biraz yavaş: art arda mesaj gönderilemez':error&&/support_send|function|schema cache/i.test(error.message||'')?'Bu özellik henüz kurulmadı':'Gönderilemedi, tekrar deneyin');return}
+  pullSup()};
 function openG(t,h){$('#gTitle').textContent=t;$('#gBody').innerHTML=h;$('#gsheet').classList.add('on')}
 function closeG(){const g=$('#gsheet');if(g)g.classList.remove('on')}
 $$('#gsheet [data-close]').forEach(b=>b.onclick=closeG);
