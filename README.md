@@ -147,6 +147,14 @@ Her üyenin `DT-XXXXXXXX` biçiminde bir üye kodu vardır (hesap kimliğinden t
 
 `supabase/009_destek.sql` dosyasını çalıştırın (007'den sonra). Üyeler uygulamada Profil'den ya da bildirim panelindeki **Yetkiliyle görüş**'ten ekibe yazar. Admin panelindeki **Destek** sekmesinde tüm sohbetler son mesaja göre sıralı listelenir, okunmamışlar sayıyla işaretlenir; sohbeti açıp yanıt verilir. Yönetici yanıt verince üyenin ziline "Yetkili yanıt verdi" bildirimi düşer; uygulama açıksa mesaj anında görünür. Üye yalnızca kendi sohbetini görür. Üye ayrıntısındaki **Mesajlaş** düğmesi de o üyenin sohbetini açar.
 
+## Telefon bildirimleri (web push)
+
+1. Supabase SQL Editor'de `supabase/010_push.sql` dosyasını çalıştırın.
+2. Vercel → Settings → Environment Variables: `VAPID_PUBLIC_KEY` ve `VAPID_PRIVATE_KEY` (bir kez üretilir: `npx web-push generate-vapid-keys`). Genel anahtar `app.js` içinde de yazılıdır (`config.js`'te `VAPID_PUBLIC_KEY` ile değiştirilebilir); ikisi aynı olmalıdır. Özel anahtarı kimseyle paylaşmayın.
+3. Redeploy.
+
+Üye uygulamada **Telefon bildirimlerini aç** der (Özet, zil paneli ya da Profil). iPhone'da bu yalnızca uygulama ana ekrana eklendiyse (iOS 16.4+) çalışır; uygulama kapalıyken de bildirim gelir. Admin panelinde Bildirimler sekmesindeki **Otomatik telefon bildirimleri** kutusundan hangi olayların telefona gideceği seçilir: Bildirimler sekmesinden gönderilenler, Destek yanıtları, yeni koşu. Gönderim `api/push.js` üzerinden yapılır; çalışmayan abonelikler kendiliğinden silinir.
+
 ## Koşu sohbeti
 
 `supabase/006_kosu_sohbet.sql` dosyasını çalıştırın (005'ten sonra). Admin panelinde her koşunun kartında sohbet modu seçilir: **Kapalı**, **Sadece yönetici yazar**, **Herkes yazar**. Sohbeti yalnızca o koşuya katılanlar ve yöneticiler görür; üyeler birbirinin adını kısaltılmış görür, yönetici mesajları "Kulüp yöneticisi" olarak çıkar. Admin tam adları görür, mesaj gönderebilir ve uygunsuz mesajı silebilir. Yazma kuralları (mod, katılım, art arda mesaj sınırı) veritabanında kontrol edilir.

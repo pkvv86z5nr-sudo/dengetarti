@@ -1,8 +1,9 @@
 {
   "name": "dengetarti",
   "private": true,
-  "description": "DengeTartı web uygulaması. Bağımlılık yalnızca Apple Wallet kartını imzalayan api/pass.js içindir; site derleme gerektirmez.",
+  "description": "DengeTartı web uygulaması. Bağımlılıklar yalnızca api/ fonksiyonları içindir (Wallet kartı imzası, telefon bildirimleri); site derleme gerektirmez.",
   "dependencies": {
-    "node-forge": "^1.3.1"
+    "node-forge": "^1.3.1",
+    "web-push": "^3.6.7"
   }
 }

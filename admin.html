@@ -165,11 +165,18 @@ input[type=search],input[type=email],input[type=password],select{min-height:44px
         </div>
         <label>Başlık<input id="bT" maxlength="80" placeholder="ör. Haftalık tartılma zamanı"></label>
         <label>Mesaj<textarea id="bB" maxlength="600" rows="4" placeholder="Üyenin zil simgesinde göreceği mesaj"></textarea><span class="k" id="bBn">0 / 600</span></label>
+        <label class="pchk"><input type="checkbox" id="bPush" checked> <span>📲 Telefonlarına da bildirim olarak gönder <span class="k">(bildirimleri açmış üyelere)</span></span></label>
         <div id="bM"></div>
         <button class="btn" type="submit" id="bS">Gönder</button>
         <p class="k" style="margin:0">Bildirim, üyenin uygulamasındaki zil simgesine düşer; uygulama açıksa anında görünür. Okunup okunmadığını gönderilenler listesinde görürsünüz.</p>
       </form>
-      <div><div class="kpis lk" id="bk"></div><div id="bH"></div></div>
+      <div><div class="kpis lk" id="bk"></div>
+        <div class="card pset" id="pSet"><h3>Otomatik telefon bildirimleri</h3><p class="k" style="margin:2px 0 10px">Uygulamada "Telefon bildirimlerini aç" diyen üyelerin telefonuna, uygulama kapalıyken de gider.</p>
+          <label class="pchk"><input type="checkbox" data-ps="bildirim"> <span><b>Bildirimler</b> · bu sekmeden gönderilenler telefona da gitsin (varsayılan)</span></label>
+          <label class="pchk"><input type="checkbox" data-ps="destek"> <span><b>Destek yanıtları</b> · yanıt verdiğinizde üyeye "Yetkili yanıt verdi"</span></label>
+          <label class="pchk"><input type="checkbox" data-ps="kosu"> <span><b>Yeni koşu</b> · koşu yayınlandığında tüm üyelere</span></label>
+          <div class="pnote k" id="pNote"></div></div>
+        <div id="bH"></div></div>
     </div>
   </div>
   <div id="vS" hidden>
@@ -203,6 +210,9 @@ input[type=search],input[type=email],input[type=password],select{min-height:44px
 .bpick{display:grid;gap:8px}
 .bph{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
 .lt{font-size:13px;font-weight:600;color:var(--mut)}
+.kform .pchk,.pset .pchk{display:flex!important;align-items:flex-start;gap:10px;font-size:14px;font-weight:400;color:var(--ink);cursor:pointer;padding:6px 0}
+.pchk input{width:18px!important;height:18px;min-height:0!important;margin:2px 0 0;accent-color:var(--acc);flex:none}
+.pset{margin-bottom:12px}.pset h3{font-size:16px}.pnote{margin-top:6px}
 .sgrid{display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr);gap:16px;align-items:start}
 .sth{padding:12px;max-height:72vh;overflow:auto;position:sticky;top:84px}
 .stt{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;padding:10px;border:0;border-radius:12px;background:none;text-align:left;cursor:pointer;color:var(--ink)}

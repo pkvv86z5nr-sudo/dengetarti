@@ -70,15 +70,15 @@ function artJoin(eid){artLeave();if(!sb.channel)return;try{ART=sb.channel('dt-ko
 function artLeave(){clearInterval(ATI);ATYP={};if(ART){try{asend('stop');sb.removeChannel(ART)}catch(e){}ART=null}AOK=false}
 function asend(ev){if(ART&&AOK)try{ART.send({type:'broadcast',event:ev,payload:{id:SID,ad:'Kulüp yöneticisi',adm:true}})}catch(e){}}
 function adrawT(){const el=$('#acTyp');if(!el)return;const L=Object.values(ATYP);el.innerHTML=L.length?`<span class="dots"><i></i><i></i><i></i></span> ${L.length>2?L.length+' kişi':L.slice(0,2).map(x=>`<b>${x.adm?'Yönetici':blurN(x.ad)}</b>`).join(' ve ')} yazıyor…`:''}
-let SUPM=null,SERR='',SSEL=null,SRT=null,SPT=null,PARTNERS=null,PERR='',AEDIT=null,NOTIFS=null,NOTERR='',SEL=new Set(),BOPEN=new Set(),MSGC={},ACH=null,APOLL=null,RUNS=null,PARTS=[],RUNERR='',EDIT=null,USERS=[],LOGS=null,LOGERR='',timer=null,VIEW='u',LMAX=200;
+let PUSHSET={bildirim:true,destek:true,kosu:true},PUSHN=null,PUSHERR='',SUPM=null,SERR='',SSEL=null,SRT=null,SPT=null,PARTNERS=null,PERR='',AEDIT=null,NOTIFS=null,NOTERR='',SEL=new Set(),BOPEN=new Set(),MSGC={},ACH=null,APOLL=null,RUNS=null,PARTS=[],RUNERR='',EDIT=null,USERS=[],LOGS=null,LOGERR='',timer=null,VIEW='u',LMAX=200;
 const ACTS={kosu_katil:['Koşuya katıldı','kulup'],kosu_ayril:['Koşudan ayrıldı','kulup'],kosu_olustur:['Koşu oluşturdu','kulup'],kosu_duzenle:['Koşu düzenlendi','kulup'],kayit:['Kayıt oldu','oturum'],acilis:['Uygulamayı açtı','oturum'],yetki:['Yetki değişikliği','profil'],giris:['Giriş yaptı','oturum'],cikis:['Çıkış yaptı','oturum'],hesap_silindi:['Hesabını sildi','oturum'],
   yemek_ekle:['Yemek ekledi','beslenme'],yemek_sil:['Yemek sildi','beslenme'],su:['Su','beslenme'],menu:['Plan menüsü','beslenme'],
   egz_ekle:['Egzersiz ekledi','egzersiz'],egz_sil:['Egzersiz sildi','egzersiz'],adim:['Adım ekledi','egzersiz'],
-  anket:['Anket','vucut'],kilo:['Kilo kaydı','vucut'],foto:['Profil fotoğrafı','profil'],ad:['Ad değişikliği','profil'],takvim:['Takvime aktardı','profil'],bildirim:['Bildirimi okudu','profil'],destek:['Destek ekranı','profil'],wallet:['Wallet kartı ekledi','profil'],pwa:['Ana ekrana ekledi','profil']};
+  anket:['Anket','vucut'],kilo:['Kilo kaydı','vucut'],foto:['Profil fotoğrafı','profil'],ad:['Ad değişikliği','profil'],takvim:['Takvime aktardı','profil'],bildirim:['Bildirimi okudu','profil'],push:['Telefon bildirimlerini açtı','profil'],destek:['Destek ekranı','profil'],wallet:['Wallet kartı ekledi','profil'],pwa:['Ana ekrana ekledi','profil']};
 const GCOL={kulup:'#fa2d5a',oturum:'var(--acc)',beslenme:'var(--f)',egzersiz:'#fa2d5a',vucut:'var(--ok)',profil:'var(--mut)'};
 async function load(){
   const since=dayAgo(30);
-  const [pr,lg,al,re,rp,rm,nt,pt,sm]=await Promise.all([
+  const [pr,lg,al,re,rp,rm,nt,pt,sm,ps,pu]=await Promise.all([
     sb.from('profiles').select('id,ad,email,avatar,form,kvkk_onay,kvkk_onay_tarihi,created_at,updated_at,is_admin'),
     sb.from('day_logs').select('user_id,day,items,water,act,updated_at').gte('day',since),
     sb.from('activity_log').select('id,user_id,email,ad,action,detail,created_at').gte('created_at',new Date(Date.now()-30*864e5).toISOString()).order('created_at',{ascending:false}).order('id',{ascending:false}).limit(3000),
@@ -87,7 +87,11 @@ async function load(){
     sb.from('run_messages').select('event_id'),
     sb.from('notifications').select('id,user_id,title,body,created_at,read_at').order('id',{ascending:false}).limit(2000),
     sb.from('partners').select('*').order('sort').order('name'),
-    sb.from('support_messages').select('id,user_id,from_admin,body,created_at,read_at').order('id',{ascending:false}).limit(3000)]);
+    sb.from('support_messages').select('id,user_id,from_admin,body,created_at,read_at').order('id',{ascending:false}).limit(3000),
+    sb.from('app_settings').select('value').eq('key','push').maybeSingle(),
+    sb.from('push_subs').select('user_id')]);
+  if(!ps.error&&ps.data&&ps.data.value)PUSHSET={...PUSHSET,...ps.data.value};
+  if(pu.error){PUSHN=null;PUSHERR=/push_subs|relation|schema cache|does not exist/i.test(pu.error.message||'')?'setup':pu.error.message}else{PUSHN=new Set((pu.data||[]).map(x=>x.user_id));PUSHERR=''}
   ssetData(sm);
   if(pt.error){PARTNERS=null;PERR=/partners|relation|schema cache|does not exist/i.test(pt.error.message||'')?'setup':pt.error.message}else{PARTNERS=pt.data||[];PERR=''}
   if(nt.error){NOTIFS=null;NOTERR=/notifications|relation|schema cache|does not exist/i.test(nt.error.message||'')?'setup':nt.error.message}else{NOTIFS=nt.data||[];NOTERR=''}
@@ -173,7 +177,9 @@ $('#kF').onsubmit=async e=>{e.preventDefault();const title=$('#kTitle').value.tr
   if(km&&!(+km>=0.5&&+km<=100))return kmsg('Mesafe 0,5–100 km arasında olmalı.');if(cap&&!(+cap>=1&&+cap<=1000))return kmsg('Kontenjan 1–1000 arasında olmalı.');
   const row={title,starts_at:at.toISOString(),location:loc,map_url:map||null,distance_km:km?+km:null,level:$('#kLvl').value,capacity:cap?Math.round(+cap):null,description:desc||null};
   const b=$('#kSave');b.disabled=true;const {error}=EDIT?await sb.from('run_events').update(row).eq('id',EDIT):await sb.from('run_events').insert(row);b.disabled=false;
-  if(error)return kmsg('Kaydedilemedi: '+error.message);const was=EDIT;kedit(null);kmsg(was?'Koşu güncellendi.':'Koşu yayınlandı. Üyeler Kulüp sekmesinde görebilir.','info');load()};
+  if(error)return kmsg('Kaydedilemedi: '+error.message);const was=EDIT;kedit(null);
+  let pj=null;if(!was&&PUSHSET.kosu)pj=await pushSend({all:true,title:'Yeni koşu: '+title,body:at.toLocaleString('tr-TR',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})+' · '+loc,url:'/?a=kulup',tag:'kosu'});
+  kmsg(was?'Koşu güncellendi.':'Koşu yayınlandı. Üyeler Kulüp sekmesinde görebilir.'+pushTxt(pj),'info');load()};
 const tm=t=>new Date(t).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'});
 const dayH=t=>{const k=iso(new Date(t));return k===TODAY?'Bugün':k===dayAgo(1)?'Dün':new Date(t).toLocaleDateString('tr-TR',{day:'numeric',month:'long',weekday:'long'})};
 function lfilter(){if(!LOGS)return[];const q=$('#lq').value.trim().toLocaleLowerCase('tr-TR'),g=$('#lg').value,dd=+$('#ld').value,from=dd?Date.now()-dd*864e5:new Date(TODAY+'T00:00:00').getTime();
@@ -242,6 +248,16 @@ async function apull(scroll){const eid=ACH;if(!eid)return;const {data,error}=awa
   box.innerHTML=M.length?M.map(m=>{const u=USERS.find(x=>x.id===m.user_id)||{ad:'Silinmiş üye'};return `<div class="am${m.yonetici?' adm':''}"><span class="av">${avatar(u)}</span><div><div class="amh"><b>${esc(u.ad||'İsimsiz')}</b>${m.yonetici?'<span class="badge b-n">yönetici</span>':''}<span class="k">${new Date(m.created_at).toLocaleString('tr-TR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</span><button class="amd" data-md="${m.id}" aria-label="Mesajı sil">🗑</button></div><p>${esc(m.body)}</p></div></div>`}).join(''):'<p class="k">Henüz mesaj yok.</p>';
   if(scroll||near)box.scrollTop=box.scrollHeight;
   $$('#acList [data-md]').forEach(b=>b.onclick=async()=>{if(!confirm('Bu mesaj silinsin mi?'))return;const {error}=await sb.from('run_messages').delete().eq('id',+b.dataset.md);if(error)return alert(error.message);apull()})}
+/* telefon bildirimleri (web push) */
+async function pushSend(o){try{const {data}=await sb.auth.getSession();if(!data.session)return null;
+  const r=await fetch('/api/push',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+data.session.access_token},body:JSON.stringify(o)});
+  const j=await r.json().catch(()=>({}));if(r.status===501)return{kurulum:true,hata:j.hata};if(!r.ok)return{hata:j.hata||('Hata '+r.status)};return j}catch(e){return{hata:e.message||String(e)}}}
+const pushTxt=j=>!j?'':j.kurulum?' Telefon bildirimi kurulmadı (Vercel anahtarları / 010_push.sql).':j.hata?' Telefon bildirimi gönderilemedi: '+j.hata:` ${j.gonderildi} telefona bildirim gitti.`;
+function pset(){const box=$('#pSet');if(!box)return;$$('[data-ps]').forEach(c=>{c.checked=!!PUSHSET[c.dataset.ps];c.disabled=!!PUSHERR});
+  $('#bPush').checked=!!PUSHSET.bildirim;
+  $('#pNote').innerHTML=PUSHERR==='setup'?'Telefon bildirimleri için Supabase\'de <b>supabase/010_push.sql</b> dosyasını çalıştırın.':PUSHERR?esc(PUSHERR):`Şu an <b>${PUSHN?PUSHN.size:0}</b> üye telefon bildirimlerini açmış.`}
+$$('[data-ps]').forEach(c=>c.onchange=async()=>{PUSHSET={...PUSHSET,[c.dataset.ps]:c.checked};
+  const {error}=await sb.from('app_settings').upsert({key:'push',value:PUSHSET,updated_at:new Date().toISOString()});if(error){alert('Kaydedilemedi: '+error.message);c.checked=!c.checked;PUSHSET[c.dataset.ps]=c.checked}else if(c.dataset.ps==='bildirim')$('#bPush').checked=c.checked});
 /* kişiye özel bildirimler */
 const NSET='Bildirimler için veritabanı güncellemesi gerekiyor: Supabase SQL Editor\'de <b>supabase/007_ozel_bildirim.sql</b> dosyasını çalıştırın.';
 const nname=id=>{const u=USERS.find(x=>x.id===id);return u?(u.ad||u.email||'İsimsiz'):'Silinmiş üye'};
@@ -263,7 +279,7 @@ function bchips(){const ids=[...SEL],n=ids.length;$('#bCnt').textContent=n?`${n}
   $$('[data-bc]').forEach(b=>b.onclick=()=>{SEL.delete(b.dataset.bc);bpick()});
   $('#bS').textContent=n>1?`${n} üyeye gönder`:'Gönder'}
 function bgroups(N){const G=new Map();N.forEach(x=>{const k=x.created_at+'|'+x.title;let g=G.get(k);if(!g){g={k,title:x.title,body:x.body,at:x.created_at,rows:[]};G.set(k,g)}g.rows.push(x)});return[...G.values()]}
-function blist(){if(VIEW!=='b')return;
+function blist(){if(VIEW!=='b')return;pset();
   if(NOTERR){$('#bk').innerHTML='';$('#bList').innerHTML='';$('#bH').innerHTML=`<div class="card"><p class="empty">${NOTERR==='setup'?NSET:esc('Bildirimler alınamadı: '+NOTERR)}</p></div>`;$('#bS').disabled=true;return}
   $('#bS').disabled=false;bpick();
   const N=NOTIFS||[],m30=Date.now()-30*864e5,R=N.filter(x=>new Date(x.created_at).getTime()>=m30),rd=R.filter(x=>x.read_at).length;
@@ -290,7 +306,7 @@ $('#bF').onsubmit=async e=>{e.preventDefault();const t=$('#bT').value.trim(),m=$
   if(ids.length>500)return bmsg('Tek seferde en fazla 500 üyeye gönderilebilir.');
   if(ids.length>1&&!confirm(`Bu bildirim ${ids.length} üyeye gönderilsin mi?`))return;
   const b=$('#bS');b.disabled=true;
-  try{const n=await nsend(ids,t,m);$('#bT').value='';$('#bB').value='';$('#bBn').textContent='0 / 600';SEL.clear();bmsg(`Bildirim ${n} üyeye gönderildi.`,'info');await load()}
+  try{const n=await nsend(ids,t,m),pj=$('#bPush').checked?await pushSend({uids:ids,title:t,body:m,url:'/?a=bildirim'}):null;$('#bT').value='';$('#bB').value='';$('#bBn').textContent='0 / 600';SEL.clear();bmsg(`Bildirim ${n} üyeye gönderildi.`+pushTxt(pj),'info');await load()}
   catch(err){bmsg('Gönderilemedi: '+(err.message||err))}b.disabled=false};
 function dnotes(u){if(NOTERR)return `<h3>Bildirimler</h3><p class="k">${NOTERR==='setup'?NSET:esc(NOTERR)}</p>`;
   const M=(NOTIFS||[]).filter(x=>x.user_id===u.id);
@@ -301,7 +317,7 @@ function dnBind(u){const c=$('#dnC');if(c)c.onclick=()=>{closeD();sopen(u.id)};c
   t.onclick=()=>{const f=$('#dnF');f.hidden=!f.hidden;t.textContent=f.hidden?'Bildirim yaz':'Vazgeç';if(!f.hidden)$('#dnTi').focus()};
   $('#dnF').onsubmit=async e=>{e.preventDefault();const ti=$('#dnTi').value.trim(),m=$('#dnB').value.trim(),msg=x=>{$('#dnM').innerHTML=x?`<div class="gmsg">${esc(x)}</div>`:''};
     if(!ti)return msg('Bir başlık yazın.');if(!m)return msg('Mesajı yazın.');const b=e.target.querySelector('.btn');b.disabled=true;
-    try{await nsend([u.id],ti,m);await load();const box=$('#dN');if(box){box.innerHTML=dnotes(u);dnBind(u);box.querySelector('.bnh').insertAdjacentHTML('afterend','<div class="gmsg info" style="margin:8px 0 0">Bildirim gönderildi.</div>')}}
+    try{await nsend([u.id],ti,m);if(PUSHSET.bildirim)pushSend({uids:[u.id],title:ti,body:m,url:'/?a=bildirim'});await load();const box=$('#dN');if(box){box.innerHTML=dnotes(u);dnBind(u);box.querySelector('.bnh').insertAdjacentHTML('afterend','<div class="gmsg info" style="margin:8px 0 0">Bildirim gönderildi.</div>')}}
     catch(err){b.disabled=false;msg('Gönderilemedi: '+(err.message||err))}}}
 /* üyelik avantajları (anlaşmalı yerler) */
 function amsg(t,c){$('#aM').innerHTML=t?`<div class="gmsg ${c||''}">${esc(t)}</div>`:''}
@@ -359,6 +375,7 @@ function sconv(){const box=$('#sConv'),uid=SSEL,u=USERS.find(x=>x.id===uid)||{ad
   $('#sIn').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('#sForm').requestSubmit()}});
   $('#sForm').onsubmit=async e=>{e.preventDefault();const v=$('#sIn').value.trim();if(!v)return;$('#sIn').value='';
     const {data,error}=await sb.rpc('support_reply',{uid,mesaj:v});if(error||data!=='ok'){$('#sIn').value=v;return alert(error?error.message:'Gönderilemedi: '+data)}
+    if(PUSHSET.destek)pushSend({uids:[uid],title:'Yetkili yanıt verdi',body:v,url:'/?a=destek',tag:'destek'});
     await sload();const bb=$('#sBody');if(bb)bb.scrollTop=bb.scrollHeight}}
 $('#dscrim').onclick=closeD;document.addEventListener('keydown',e=>{if(e.key==='Escape')closeD()});
 
