@@ -53,7 +53,7 @@ async function wwPass(m, site) {
   const kod = memberCode(m.u), img = n => site + '/icons/wallet/' + n;
   // "Obsidyen Folyo" poster tasarımı (iOS 27+): tam ekran hologram arka plan, sağ üstte üye no, altta ad ve üyelik, en altta "Koşu Kulübü".
   // Eski iOS'ta Apple klasik düzeni çizer.
-  const pro = { color: '#08080B', logoURL: img('logo.png'), iconURL: img('icon.png'), wideLogoURL: img('wide-logo.png'), backgroundURL: img('obsidyen/background.jpg'),
+  const pro = { color: '#08080B', logoURL: img('logo.png'), iconURL: img('icon.png'), wideLogoURL: img('wide-logo.png'), backgroundURL: img('obsidyen/background.png'),
     headerFields: [{ label: 'ÜYE NO', value: kod }], footerFields: [{ value: 'Koşu Kulübü' }] };
   // Şeritli kartta Apple ana alanı şeridin üstüne dev harflerle basar, poster arka planı da alt alanları gizler.
   // Bu yüzden: şerit + ana alan boş (şerit temiz hologram bandı olarak görünür), ad/kod/tarih ikincil alanlarda.
