@@ -52,8 +52,10 @@ function zip(files) {
 async function wwPass(m, site) {
   const kod = memberCode(m.u), img = n => site + '/icons/wallet/' + n;
   const pro = { color: '#0E1334', logoURL: img('logo.png'), iconURL: img('icon.png'), stripURL: img('strip.png'), thumbnailURL: img('thumbnail.png'), wideLogoURL: img('wide-logo.png') };
-  // Sırayla dener: tam tasarım (poster arka planıyla) → arka plansız → ücretsiz plan. Doğrulama/plan hatasında (400/402/403) bir sonrakine geçer.
-  const tries = [{ ...pro, backgroundURL: img('background.png') }, pro, {}];
+  // Şeritli kartta Apple ana alanı şeridin üstüne dev harflerle basar, poster arka planı da alt alanları gizler.
+  // Bu yüzden: şerit + ana alan boş (şerit temiz hologram bandı olarak görünür), ad/kod/tarih ikincil alanlarda.
+  // Plan izin vermezse (400/402/403) düz koyu karta döner.
+  const tries = [pro, {}];
   let r;
   for (const extra of tries) { r = await wwCall(m, kod, extra); if (r.ok || ![400, 402, 403].includes(r.status)) break; }
   return wwRead(r);
@@ -63,10 +65,10 @@ function wwCall(m, kod, extra) {
     method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + WW_KEY() },
     body: JSON.stringify({
       ...extra,
-      // Logo görseli varken yanındaki yazı kesiliyor ("DengeT..."); o durumda marka adı isim etiketine taşınır
-      ...(extra.logoURL ? {} : { logoText: 'DengeTartı' }), organizationName: 'DengeTartı', description: 'DengeTartı üye kartı', colorPreset: 'dark', sharingProhibited: true,
-      primaryFields: [{ label: extra.logoURL ? 'DENGETARTI ÜYESİ' : 'ÜYE', value: m.ad }],
-      secondaryFields: [{ label: 'ÜYE KODU', value: kod }, { label: 'ÜYELİK', value: m.since }],
+      logoText: 'DengeTartı', organizationName: 'DengeTartı', description: 'DengeTartı üye kartı', colorPreset: 'dark', sharingProhibited: true,
+      ...(extra.stripURL
+        ? { secondaryFields: [{ label: 'ÜYE', value: m.ad }, { label: 'ÜYE KODU', value: kod }, { label: 'ÜYELİK', value: m.since }] }
+        : { primaryFields: [{ label: 'ÜYE', value: m.ad }], secondaryFields: [{ label: 'ÜYE KODU', value: kod }, { label: 'ÜYELİK', value: m.since }] }),
       backFields: [
         { label: 'Nasıl kullanılır', value: 'Kulüp koşularına ve etkinliklere gelirken bu kartı açıp kodu görevliye gösterin.' },
         { label: 'Uygulama', value: 'https://dengetarti.vercel.app' },
