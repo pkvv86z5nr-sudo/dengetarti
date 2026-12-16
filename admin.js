@@ -117,7 +117,9 @@ async function boot(){
   if(!me.data||!me.data.is_admin){$('#out').hidden=false;return gate('Yetkiniz yok',data.session.user.email+' hesabı yönetici olarak tanımlı değil.','Yönetici yapmak için Supabase SQL Editor\'de profiles tablosunda bu hesabın is_admin alanını true yapın.','info',false)}
   $('#gate').hidden=true;$('#dash').hidden=false;$('#out').hidden=false;$('#ref').hidden=false;
   try{await load()}catch(e){gate('Veriler alınamadı',e.message||String(e),'','',false)}
-  clearInterval(timer);timer=setInterval(()=>{if(!document.hidden)load().catch(()=>{})},60000)}
+  clearInterval(timer);timer=setInterval(()=>{if(!document.hidden)load().catch(()=>{})},60000);
+  const v0=new URLSearchParams(location.search).get('v');if(v0&&/^[ulkbas]$/.test(v0)){const bt=$(`.seg button[data-v="${v0}"]`);if(bt)bt.click()}
+  if(location.search)try{history.replaceState(null,'',location.pathname)}catch(e){}}
 $('#ref').onclick=()=>load().catch(e=>alert(e.message));
 
 /* çizim */
@@ -134,7 +136,7 @@ function render(){
   dist('#cRisk',['Düşük','Hafif yüksek','Orta','Yüksek','Çok yüksek'],u=>u.risk,['var(--ok)','#8bc34a','var(--warn)','var(--bad)','#a83232']);
   dist('#cVki',['Zayıf','Normal','Fazla kilolu','Obez'],u=>vkiCat(u.d.vki)[0],['var(--warn)','var(--ok)','var(--f)','var(--bad)']);
   list();llist();klist();blist();alist();slist()}
-$$('.seg button').forEach(b=>b.onclick=()=>{VIEW=b.dataset.v;$$('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#vU').hidden=VIEW!=='u';$('#vL').hidden=VIEW!=='l';$('#vK').hidden=VIEW!=='k';$('#vB').hidden=VIEW!=='b';$('#vA').hidden=VIEW!=='a';$('#vS').hidden=VIEW!=='s';$('#csv').hidden=['k','b','a','s'].includes(VIEW);$('#vT').textContent={u:'Üye takibi',l:'Etkinlik akışı',k:'Koşu kulübü',b:'Bildirimler',a:'Üyelik avantajları',s:'Destek'}[VIEW];LMAX=200;llist();klist();blist();alist();slist();spoll()});
+$$('.seg button').forEach(b=>b.onclick=()=>{VIEW=b.dataset.v;try{const g=b.parentElement;g.scrollTo({left:b.offsetLeft-g.clientWidth/2+b.clientWidth/2,behavior:'smooth'})}catch(e){}$$('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#vU').hidden=VIEW!=='u';$('#vL').hidden=VIEW!=='l';$('#vK').hidden=VIEW!=='k';$('#vB').hidden=VIEW!=='b';$('#vA').hidden=VIEW!=='a';$('#vS').hidden=VIEW!=='s';$('#csv').hidden=['k','b','a','s'].includes(VIEW);$('#vT').textContent={u:'Üye takibi',l:'Etkinlik akışı',k:'Koşu kulübü',b:'Bildirimler',a:'Üyelik avantajları',s:'Destek'}[VIEW];LMAX=200;llist();klist();blist();alist();slist();spoll()});
 const MON=['Oca','Şub','Mar','Nis','May','Haz','Tem','Ağu','Eyl','Eki','Kas','Ara'];
 const OPEN=new Set();
 function kmsg(t,c){$('#kM').innerHTML=t?`<div class="gmsg ${c||''}">${esc(t)}</div>`:''}
@@ -388,5 +390,19 @@ $('#csv').onclick=()=>{if(VIEW==='l')return logCsv();const h=['Ad','E-posta','Ka
 function logCsv(){const L=lfilter(),cell=v=>{let s=String(v??'');if(/^[=+\-@]/.test(s))s="'"+s;return /[";\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
   const rows=[['Zaman','Ad','E-posta','Etkinlik','Ayrıntı'],...L.map(l=>[new Date(l.created_at).toLocaleString('tr-TR'),l.ad,l.email,(ACTS[l.action]||[l.action])[0],l.detail])];
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(cell).join(';')).join('\n')],{type:'text/csv;charset=utf-8'}));a.download=`dengetarti-etkinlik-${TODAY}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+/* ana ekrana ekleme (yönetim paneli ayrı bir uygulama olarak kurulur) */
+let BIP=null;const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const isIOS=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+function instShow(){$('#inst').hidden=standalone()||(!BIP&&!isIOS()&&!/Android/i.test(navigator.userAgent))}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();BIP=e;instShow()});
+addEventListener('appinstalled',()=>{BIP=null;instShow();$('#imod').hidden=true});
+$('#inst').onclick=()=>{if(BIP){BIP.prompt();BIP.userChoice.then(()=>{BIP=null;instShow()});return}
+  const sh='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5v10h14V11h-1"/></svg>';
+  $('#imB').innerHTML=isIOS()?`<ol><li><span>1</span><p style="margin:0">Safari'de ${sh} <b>Paylaş</b>'a dokunun.</p></li><li><span>2</span><p style="margin:0"><b>Ana Ekrana Ekle</b>'yi seçin.</p></li><li><span>3</span><p style="margin:0">Sağ üstte <b>Ekle</b>. Simgenin adı <b>DT Yönetim</b> olur; üyelerin DengeTartı uygulamasından ayrıdır.</p></li></ol>`
+    :`<ol><li><span>1</span><p style="margin:0">Tarayıcı menüsünü (⋮) açın.</p></li><li><span>2</span><p style="margin:0"><b>Ana ekrana ekle</b> ya da <b>Uygulamayı yükle</b>'yi seçin.</p></li></ol><p class="k" style="margin:10px 0 0">Simgeye basılı tutunca Destek, Bildirim ve Koşu kısayolları çıkar.</p>`;
+  $('#imod').hidden=false};
+$$('[data-ic]').forEach(b=>b.onclick=()=>{$('#imod').hidden=true});
+instShow();
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('/sw.js').catch(()=>{});
 boot();
 }
