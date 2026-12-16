@@ -86,7 +86,7 @@ input[type=search],input[type=email],input[type=password],select{min-height:44px
 </style>
 <section id="dash" hidden>
   <div class="top"><div><h1 id="vT">Üye takibi</h1><p class="k" id="sub"></p></div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><div class="seg" role="tablist"><button data-v="u" aria-pressed="true">Üyeler</button><button data-v="l" aria-pressed="false">Etkinlik akışı</button><button data-v="k" aria-pressed="false">Koşu kulübü</button></div><button class="btn sec" id="csv">CSV indir</button></div></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><div class="seg" role="tablist"><button data-v="u" aria-pressed="true">Üyeler</button><button data-v="l" aria-pressed="false">Etkinlik akışı</button><button data-v="k" aria-pressed="false">Koşu kulübü</button><button data-v="b" aria-pressed="false">Bildirimler</button></div><button class="btn sec" id="csv">CSV indir</button></div></div>
   <div id="vU">
   <div class="kpis" id="kpis"></div>
   <div class="charts">
@@ -151,7 +151,59 @@ input[type=search],input[type=email],input[type=password],select{min-height:44px
       <div><div class="kpis lk" id="kk"></div><div id="klist"></div></div>
     </div>
   </div>
+  <div id="vB" hidden>
+    <div class="kgrid">
+      <form class="card kform" id="bF" novalidate>
+        <h3>Kişiye özel bildirim</h3>
+        <div class="bpick">
+          <div class="bph"><span class="lt">Alıcılar</span><span class="k" id="bCnt">Seçilen yok</span></div>
+          <div class="bchips" id="bChips"></div>
+          <div class="two"><input type="search" id="bQ" placeholder="Ad veya e-posta ara" aria-label="Alıcı ara">
+            <select id="bR" aria-label="Üye grubu"><option value="">Tüm üyeler</option><option value="yuksek">Diyabet riski yüksek</option><option value="anketyok">Anketi doldurmamış</option><option value="bugunyok">Bugün kayıt girmemiş</option><option value="pasif7">7 gündür kayıt yok</option></select></div>
+          <div class="bul" id="bList" role="group" aria-label="Üye listesi"></div>
+          <div class="two"><button type="button" class="btn sec" id="bAll">Tümünü seç</button><button type="button" class="btn sec" id="bNone">Seçimi temizle</button></div>
+        </div>
+        <label>Başlık<input id="bT" maxlength="80" placeholder="ör. Haftalık tartılma zamanı"></label>
+        <label>Mesaj<textarea id="bB" maxlength="600" rows="4" placeholder="Üyenin zil simgesinde göreceği mesaj"></textarea><span class="k" id="bBn">0 / 600</span></label>
+        <div id="bM"></div>
+        <button class="btn" type="submit" id="bS">Gönder</button>
+        <p class="k" style="margin:0">Bildirim, üyenin uygulamasındaki zil simgesine düşer; uygulama açıksa anında görünür. Okunup okunmadığını gönderilenler listesinde görürsünüz.</p>
+      </form>
+      <div><div class="kpis lk" id="bk"></div><div id="bH"></div></div>
+    </div>
+  </div>
 </section>
+<style>
+.seg{max-width:100%;overflow-x:auto}
+.bpick{display:grid;gap:8px}
+.bph{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.lt{font-size:13px;font-weight:600;color:var(--mut)}
+.bchips{display:flex;flex-wrap:wrap;gap:6px}
+.bchips:empty{display:none}
+.bchip{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 6px 0 10px;border-radius:16px;background:var(--accs);color:var(--acc);font-size:13px;font-weight:600;border:0;cursor:pointer}
+.bchip i{font-style:normal;opacity:.7}
+.bul{max-height:280px;overflow:auto;border:1px solid var(--line);border-radius:12px}
+.kform .bu{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 12px;border-top:1px solid var(--line);cursor:pointer;font-size:14px;font-weight:400;color:var(--ink)}
+.kform .bu:first-child{border-top:0}
+.kform .bu:hover{background:var(--soft)}
+.kform .bu input{width:18px;height:18px;min-height:0;padding:0;margin:0;accent-color:var(--acc)}
+.bu .av{width:30px;height:30px;font-size:11px}
+.bu b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bu small{display:block;color:var(--mut);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bul .empty{padding:18px}
+.bn{margin-bottom:12px;display:grid;gap:8px}
+.bnh{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.bnh h3{font-size:16px}
+.bnb{margin:0;font-size:14px;white-space:pre-line}
+.bnm{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mut);align-items:center}
+.bnr{border-top:1px solid var(--line);padding-top:6px}
+.bnr .it{align-items:center}
+.bnr .who .av{width:28px;height:28px;font-size:11px}
+.btnx{min-height:34px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-size:13px;font-weight:600;cursor:pointer;color:var(--bad)}
+.it.dni{display:grid;gap:2px;justify-content:stretch}
+.dnf{display:grid;gap:8px;margin-top:10px}
+.dnf input,.dnf textarea{min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:8px 12px;font:inherit;font-size:16px;color:var(--ink);width:100%;resize:vertical}
+</style>
 <style>
 .seg{display:inline-grid;grid-auto-flow:column;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:3px;gap:3px}
 .seg button{min-height:38px;padding:0 14px;border:0;border-radius:9px;background:none;font-weight:600;color:var(--mut);cursor:pointer}

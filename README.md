@@ -98,6 +98,15 @@ Supabase SQL Editor'de `supabase/003_etkinlik_kaydi.sql` dosyasını bir kez ça
 
 Supabase SQL Editor'de `supabase/004_kosu_kulubu.sql` dosyasını çalıştırın (003'ten sonra). Admin panelinde **Koşu kulübü** sekmesinden koşu oluşturulur, düzenlenir, iptal edilir; katılımcı listesi görülür ve CSV indirilir. Üyeler uygulamadaki **Kulüp** sekmesinden katılır ya da vazgeçer, koşuyu takvime ekler; koşudan sonra mesafeye göre kaloriyi egzersizlerine ekleyebilir. Kontenjan veritabanında kontrol edilir; üyeler birbirinin adını görmez, yalnızca katılımcı sayısını görür.
 
+## Kişiye özel bildirimler
+
+`supabase/007_ozel_bildirim.sql` dosyasını çalıştırın (006'dan sonra). Admin panelinde **Bildirimler** sekmesi açılır:
+- Alıcıları tek tek seçin ya da arama ve hazır gruplarla (diyabet riski yüksek, anketi doldurmamış, bugün kayıt girmemiş, 7 gündür kayıt yok) toplu seçin; başlık ve mesaj yazıp gönderin.
+- Gönderilen her bildirimde kaç kişinin okuduğu, alıcı bazında okundu / okunmadı bilgisi görünür; bildirim **Geri çek** ile üyelerin listesinden kaldırılabilir.
+- Üye ayrıntısı penceresinde de o üyeye doğrudan bildirim yazılabilir ve geçmiş bildirimleri görülür.
+
+Üye bildirimi uygulamadaki zil simgesinde görür; uygulama açıksa bildirim anında düşer ve ekranın altında kısa bir uyarı çıkar, kapalıysa bir sonraki açılışta zil ve ana ekran simgesinde sayı olarak görünür. Zili açınca bildirim "okundu" olur. Üyeler yalnızca kendi bildirimlerini görür; göndermeyi ve geri çekmeyi yalnızca yöneticiler yapabilir (veritabanında kontrol edilir).
+
 ## Koşu sohbeti
 
 `supabase/006_kosu_sohbet.sql` dosyasını çalıştırın (005'ten sonra). Admin panelinde her koşunun kartında sohbet modu seçilir: **Kapalı**, **Sadece yönetici yazar**, **Herkes yazar**. Sohbeti yalnızca o koşuya katılanlar ve yöneticiler görür; üyeler birbirinin adını kısaltılmış görür, yönetici mesajları "Kulüp yöneticisi" olarak çıkar. Admin tam adları görür, mesaj gönderebilir ve uygunsuz mesajı silebilir. Yazma kuralları (mod, katılım, art arda mesaj sınırı) veritabanında kontrol edilir.

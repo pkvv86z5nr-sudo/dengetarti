@@ -193,6 +193,8 @@ input[type=number],input[type=search],input[type=email],input[type=password],inp
 .tip{display:flex;gap:12px;padding:12px 0;border-top:1px solid var(--line);font-size:15px}
 .tip:first-of-type{border-top:0;padding-top:4px}
 .tip svg{flex:none;margin-top:2px}
+.tip.im>span{display:grid;gap:2px}.tip.im .ib{white-space:pre-line}.tip.im small{color:var(--mut);font-size:12px}
+.tip.im.new b::after{content:"";display:inline-block;width:8px;height:8px;border-radius:4px;background:var(--acc);margin-left:6px;vertical-align:middle}
 .good{background:var(--oks);border-color:transparent}
 .good h3{color:var(--ok)}
 .macro{display:flex;height:10px;border-radius:5px;overflow:hidden;margin:12px 0 8px;gap:3px}
