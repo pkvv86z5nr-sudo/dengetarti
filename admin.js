@@ -70,7 +70,7 @@ function artJoin(eid){artLeave();if(!sb.channel)return;try{ART=sb.channel('dt-ko
 function artLeave(){clearInterval(ATI);ATYP={};if(ART){try{asend('stop');sb.removeChannel(ART)}catch(e){}ART=null}AOK=false}
 function asend(ev){if(ART&&AOK)try{ART.send({type:'broadcast',event:ev,payload:{id:SID,ad:'Kulüp yöneticisi',adm:true}})}catch(e){}}
 function adrawT(){const el=$('#acTyp');if(!el)return;const L=Object.values(ATYP);el.innerHTML=L.length?`<span class="dots"><i></i><i></i><i></i></span> ${L.length>2?L.length+' kişi':L.slice(0,2).map(x=>`<b>${x.adm?'Yönetici':blurN(x.ad)}</b>`).join(' ve ')} yazıyor…`:''}
-let PUSHSET={bildirim:true,destek:true,kosu:true},PUSHN=null,PUSHERR='',SUPM=null,SERR='',SSEL=null,SRT=null,SPT=null,PARTNERS=null,PERR='',AEDIT=null,NOTIFS=null,NOTERR='',SEL=new Set(),BOPEN=new Set(),MSGC={},ACH=null,APOLL=null,RUNS=null,PARTS=[],RUNERR='',EDIT=null,USERS=[],LOGS=null,LOGERR='',timer=null,VIEW='u',LMAX=200;
+let TPLS=[],TSEL=null,PUSHSET={bildirim:true,destek:true,kosu:true},PUSHN=null,PUSHERR='',SUPM=null,SERR='',SSEL=null,SRT=null,SPT=null,PARTNERS=null,PERR='',AEDIT=null,NOTIFS=null,NOTERR='',SEL=new Set(),BOPEN=new Set(),MSGC={},ACH=null,APOLL=null,RUNS=null,PARTS=[],RUNERR='',EDIT=null,USERS=[],LOGS=null,LOGERR='',timer=null,VIEW='u',LMAX=200;
 const ACTS={kosu_katil:['Koşuya katıldı','kulup'],kosu_ayril:['Koşudan ayrıldı','kulup'],kosu_olustur:['Koşu oluşturdu','kulup'],kosu_duzenle:['Koşu düzenlendi','kulup'],kayit:['Kayıt oldu','oturum'],acilis:['Uygulamayı açtı','oturum'],yetki:['Yetki değişikliği','profil'],giris:['Giriş yaptı','oturum'],cikis:['Çıkış yaptı','oturum'],hesap_silindi:['Hesabını sildi','oturum'],
   yemek_ekle:['Yemek ekledi','beslenme'],yemek_sil:['Yemek sildi','beslenme'],su:['Su','beslenme'],menu:['Plan menüsü','beslenme'],
   egz_ekle:['Egzersiz ekledi','egzersiz'],egz_sil:['Egzersiz sildi','egzersiz'],adim:['Adım ekledi','egzersiz'],
@@ -88,9 +88,10 @@ async function load(){
     sb.from('notifications').select('id,user_id,title,body,created_at,read_at').order('id',{ascending:false}).limit(2000),
     sb.from('partners').select('*').order('sort').order('name'),
     sb.from('support_messages').select('id,user_id,from_admin,body,created_at,read_at').order('id',{ascending:false}).limit(3000),
-    sb.from('app_settings').select('value').eq('key','push').maybeSingle(),
+    sb.from('app_settings').select('key,value').in('key',['push','sablonlar']),
     sb.from('push_subs').select('user_id')]);
-  if(!ps.error&&ps.data&&ps.data.value)PUSHSET={...PUSHSET,...ps.data.value};
+  if(!ps.error&&ps.data){const g=k=>(ps.data.find(r=>r.key===k)||{}).value;if(g('push'))PUSHSET={...PUSHSET,...g('push')};TPLS=Array.isArray(g('sablonlar'))?g('sablonlar'):[]}
+  tdraw();
   if(pu.error){PUSHN=null;PUSHERR=/push_subs|relation|schema cache|does not exist/i.test(pu.error.message||'')?'setup':pu.error.message}else{PUSHN=new Set((pu.data||[]).map(x=>x.user_id));PUSHERR=''}
   ssetData(sm);
   if(pt.error){PARTNERS=null;PERR=/partners|relation|schema cache|does not exist/i.test(pt.error.message||'')?'setup':pt.error.message}else{PARTNERS=pt.data||[];PERR=''}
@@ -299,16 +300,44 @@ function blist(){if(VIEW!=='b')return;pset();
   $$('[data-bx]').forEach(b=>b.onclick=async()=>{const g=G[+b.dataset.bx];if(!g)return;
     if(!confirm(`"${g.title}" bildirimi${g.rows.length>1?' '+g.rows.length+' üyeden':''} geri çekilsin mi? Üyenin bildirim listesinden kaldırılır.`))return;
     const {error}=await sb.from('notifications').delete().in('id',g.rows.map(x=>x.id));if(error)return alert(error.message);load()})}
+/* hazır mesajlar */
+const TPL0=[
+  {i:'💧',n:'Su içme',t:'Su içmeyi unutma 💧',b:'Bir bardak su içme zamanı. Gün boyunca 8–10 bardak hedefle; suyunu uygulamaya eklemeyi unutma.',g:''},
+  {i:'⚖️',n:'Tartılma',t:'Tartılma zamanı ⚖️',b:'Sabah, aç karnına ve tuvaletten sonra tartıl; kilonu uygulamaya gir. Her gün aynı saatte tartılmak en doğru sonucu verir.',g:''},
+  {i:'📝',n:'Kayıt girmedin',t:'Bugün henüz kayıt girmedin 📝',b:'Öğünlerini ve suyunu birkaç saniyede ekleyebilirsin. Düzenli kayıt hedefine daha hızlı ulaştırır.',g:'bugunyok'},
+  {i:'🔙',n:'Seni özledik',t:'Seni özledik 👋',b:'Birkaç gündür kayıt girmedin. Kaldığın yerden devam etmek için bugün tek bir öğün eklemen yeterli.',g:'pasif7'},
+  {i:'📋',n:'Anketi doldur',t:'Anketini tamamla 📋',b:'Kısa anketi doldurursan kalori hedefin ve yemek önerilerin sana göre ayarlanır. 2 dakika sürer.',g:'anketyok'},
+  {i:'🥗',n:'Öğün',t:'Öğün vakti 🥗',b:'Tabağının yarısını sebzeyle doldur, proteini atlama. Yediklerini uygulamaya eklemeyi unutma.',g:''},
+  {i:'🚶',n:'Hareket',t:'Biraz hareket 🚶',b:'Uzun süre oturduysan 10 dakikalık kısa bir yürüyüş yap. Adımların ve egzersizin hedefine sayılır.',g:''},
+  {i:'🏃',n:'Koşu yarın',t:'Koşu yarın 🏃',b:'Yarınki kulüp koşusunu unutma. Rahat ayakkabını ve suyunu al, üye kartını göstermeyi unutma.',g:''},
+  {i:'😴',n:'Uyku',t:'İyi uykular 😴',b:'Düzenli 7–8 saat uyku iştahı ve kilo kontrolünü destekler. Ekranları yatmadan önce bırakmayı dene.',g:''},
+  {i:'🎉',n:'Tebrik',t:'Harika gidiyorsun 🎉',b:'Bu haftaki düzenin için tebrikler! Küçük adımlar büyük sonuçlar getirir, böyle devam.',g:''}];
+const GRPN={bugunyok:'Bugün kayıt girmemiş',pasif7:'7 gündür kayıt yok',anketyok:'Anketi doldurmamış'};
+function tdraw(){const box=$('#tList');if(!box)return;const all=[...TPL0.map((x,i)=>({...x,k:'h'+i})),...TPLS.map((x,i)=>({...x,i:'⭐',k:'o'+i,own:i}))];
+  box.innerHTML=all.map(x=>`<button type="button" class="tch${TSEL===x.k?' on':''}" data-tk="${x.k}" title="${esc(x.t)}">${x.i} ${esc(x.n)}${x.own!=null?`<span class="tx" data-td="${x.own}" role="button" aria-label="${esc(x.n)} şablonunu sil">×</span>`:''}</button>`).join('');
+  $$('#tList [data-tk]').forEach(b=>b.onclick=e=>{if(e.target.closest('[data-td]'))return;const x=all.find(y=>y.k===b.dataset.tk);
+    const T=$('#bT'),B=$('#bB');if((T.value.trim()||B.value.trim())&&(T.value!==x.t||B.value!==x.b)&&!confirm('Yazdığınız başlık ve mesaj, seçtiğiniz hazır mesajla değiştirilsin mi?'))return;
+    T.value=x.t;B.value=x.b;$('#bBn').textContent=x.b.length+' / 600';TSEL=x.k;tdraw();
+    if(x.g&&$('#bR').value!==x.g){$('#bR').value=x.g;bpick();bmsg(`Liste "${GRPN[x.g]}" üyelerine göre süzüldü. "Tümünü seç" ile hepsini ekleyebilirsiniz.`,'info')}else bmsg('')});
+  const on=box.querySelector('.on');if(on)try{box.scrollTo({left:on.offsetLeft-box.clientWidth/2+on.clientWidth/2,behavior:'smooth'})}catch(e){}
+  $$('#tList [data-td]').forEach(b=>b.onclick=async e=>{e.stopPropagation();const i=+b.dataset.td,x=TPLS[i];if(!x||!confirm(`"${x.n}" hazır mesajı silinsin mi?`))return;
+    const nx=TPLS.filter((_,j)=>j!==i);if(await tsave(nx)){TPLS=nx;TSEL=null;tdraw()}})}
+async function tsave(v){const {error}=await sb.from('app_settings').upsert({key:'sablonlar',value:v,updated_at:new Date().toISOString()});if(error){alert('Kaydedilemedi: '+error.message);return false}return true}
+$('#tSave').onclick=async()=>{const t=$('#bT').value.trim(),b=$('#bB').value.trim();if(!t||!b)return bmsg('Kaydetmek için önce başlık ve mesajı yazın.');
+  if(TPLS.length>=30)return bmsg('En fazla 30 hazır mesaj kaydedilebilir; birini silin.');
+  let n=prompt('Hazır mesaja kısa bir ad verin (ör. Pazar tartısı):',t.replace(/[^\p{L}\p{N} ]/gu,'').trim().slice(0,20));if(n==null)return;n=n.trim().slice(0,24);if(!n)return;
+  const nx=[...TPLS,{n,t,b}];if(await tsave(nx)){TPLS=nx;TSEL='o'+(nx.length-1);tdraw();bmsg(`"${n}" hazır mesajlara eklendi.`,'info')}};
+$('#bT').addEventListener('input',()=>{if(TSEL){TSEL=null;tdraw()}});
 $('#bQ').addEventListener('input',bpick);$('#bR').addEventListener('input',bpick);
 $('#bAll').onclick=()=>{bfilter().forEach(u=>SEL.add(u.id));bpick()};
 $('#bNone').onclick=()=>{SEL.clear();bpick()};
-$('#bB').addEventListener('input',()=>{$('#bBn').textContent=$('#bB').value.length+' / 600'});
+$('#bB').addEventListener('input',()=>{if(TSEL){TSEL=null;tdraw()}$('#bBn').textContent=$('#bB').value.length+' / 600'});
 $('#bF').onsubmit=async e=>{e.preventDefault();const t=$('#bT').value.trim(),m=$('#bB').value.trim(),ids=[...SEL];
   if(!ids.length)return bmsg('En az bir alıcı seçin.');if(!t)return bmsg('Bir başlık yazın.');if(!m)return bmsg('Mesajı yazın.');
   if(ids.length>500)return bmsg('Tek seferde en fazla 500 üyeye gönderilebilir.');
   if(ids.length>1&&!confirm(`Bu bildirim ${ids.length} üyeye gönderilsin mi?`))return;
   const b=$('#bS');b.disabled=true;
-  try{const n=await nsend(ids,t,m),pj=$('#bPush').checked?await pushSend({uids:ids,title:t,body:m,url:'/?a=bildirim'}):null;$('#bT').value='';$('#bB').value='';$('#bBn').textContent='0 / 600';SEL.clear();bmsg(`Bildirim ${n} üyeye gönderildi.`+pushTxt(pj),'info');await load()}
+  try{const n=await nsend(ids,t,m),pj=$('#bPush').checked?await pushSend({uids:ids,title:t,body:m,url:'/?a=bildirim'}):null;$('#bT').value='';$('#bB').value='';$('#bBn').textContent='0 / 600';SEL.clear();TSEL=null;tdraw();bmsg(`Bildirim ${n} üyeye gönderildi.`+pushTxt(pj),'info');await load()}
   catch(err){bmsg('Gönderilemedi: '+(err.message||err))}b.disabled=false};
 function dnotes(u){if(NOTERR)return `<h3>Bildirimler</h3><p class="k">${NOTERR==='setup'?NSET:esc(NOTERR)}</p>`;
   const M=(NOTIFS||[]).filter(x=>x.user_id===u.id);

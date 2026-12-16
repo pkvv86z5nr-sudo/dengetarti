@@ -172,6 +172,7 @@ input[type=search],input[type=email],input[type=password],select{min-height:44px
           <div class="bul" id="bList" role="group" aria-label="Üye listesi"></div>
           <div class="two"><button type="button" class="btn sec" id="bAll">Tümünü seç</button><button type="button" class="btn sec" id="bNone">Seçimi temizle</button></div>
         </div>
+        <div class="tpl"><div class="bph"><span class="lt">Hazır mesajlar</span><button type="button" class="tsv" id="tSave">＋ Yazdığımı kaydet</button></div><div class="tchips" id="tList" role="group" aria-label="Hazır mesajlar"></div></div>
         <label>Başlık<input id="bT" maxlength="80" placeholder="ör. Haftalık tartılma zamanı"></label>
         <label>Mesaj<textarea id="bB" maxlength="600" rows="4" placeholder="Üyenin zil simgesinde göreceği mesaj"></textarea><span class="k" id="bBn">0 / 600</span></label>
         <label class="pchk"><input type="checkbox" id="bPush" checked> <span>📲 Telefonlarına da bildirim olarak gönder <span class="k">(bildirimleri açmış üyelere)</span></span></label>
@@ -226,6 +227,12 @@ input[type=search],input[type=email],input[type=password],select{min-height:44px
 .imod ol{list-style:none;padding:0;margin:0;display:grid;gap:10px}.imod li{display:flex;gap:10px;align-items:center;font-size:15px}
 .imod li>span{flex:none;width:26px;height:26px;border-radius:13px;background:var(--accs);color:var(--acc);font-weight:700;font-size:13px;display:grid;place-items:center}
 @media(min-width:700px){.imod{place-items:center}}
+.tpl{display:grid;gap:8px}
+.tchips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px;-webkit-overflow-scrolling:touch}.tchips::-webkit-scrollbar{display:none}@media(min-width:900px){.tchips{flex-wrap:wrap}}
+.tch{flex:none;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 12px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap}
+.tch:hover{border-color:var(--acc)}.tch.on{background:var(--accs);border-color:var(--acc);color:var(--acc)}
+.tch .tx{margin:-4px -6px -4px 0;width:22px;height:22px;border-radius:11px;display:grid;place-items:center;color:var(--mut);font-size:15px}.tch .tx:hover{background:var(--line)}
+.tsv{border:0;background:none;color:var(--acc);font:inherit;font-size:13px;font-weight:600;cursor:pointer;padding:0}
 .kform .pchk,.pset .pchk{display:flex!important;align-items:flex-start;gap:10px;font-size:14px;font-weight:400;color:var(--ink);cursor:pointer;padding:6px 0}
 .pchk input{width:18px!important;height:18px;min-height:0!important;margin:2px 0 0;accent-color:var(--acc);flex:none}
 .pset{margin-bottom:12px}.pset h3{font-size:16px}.pnote{margin-top:6px}
