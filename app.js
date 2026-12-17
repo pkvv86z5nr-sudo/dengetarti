@@ -367,7 +367,7 @@ function walkCard(){
   if(WALK)return`<div class="card wcard on span" id="wCard"><div class="wrow"><span class="wic" aria-hidden="true">🚶</span><span><b>Yürüyüştesiniz</b><small>${WALK.loc?'📍 Başlangıç noktası yönetimle paylaşıldı':'Konum paylaşılmadı'}</small></span><b class="wt" id="wT" aria-live="off">${wClock()}</b></div>
     <div class="row2"><button class="btn sec" id="wX">İptal</button><button class="btn" id="wEnd">Bitir</button></div></div>`;
   return`<div class="card wcard span" id="wCard"><div class="wrow"><span class="wic" aria-hidden="true">🚶</span><span><b>Yürüyüş</b><small>Başlatın, bitirince süre ve kalori otomatik eklensin</small></span><button class="btn" id="wGo">Başla</button></div>
-    <p class="k wnote">📍 Başlarken telefon konum izni ister; başlangıç noktanız yönetimle paylaşılır.</p></div>`}
+    <p class="k wnote">📍 Başlarken telefon konum izni ister.</p></div>`}
 function walkBind(){clearInterval(WTICK);if(!$('#wCard'))return;
   if(WALK){WTICK=setInterval(()=>{const t=$('#wT');if(!t){clearInterval(WTICK);return}t.textContent=wClock()},1000);
     $('#wEnd').onclick=walkEnd;$('#wX').onclick=walkCancel;return}
