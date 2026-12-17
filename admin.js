@@ -71,14 +71,14 @@ function artLeave(){clearInterval(ATI);ATYP={};if(ART){try{asend('stop');sb.remo
 function asend(ev){if(ART&&AOK)try{ART.send({type:'broadcast',event:ev,payload:{id:SID,ad:'Kulüp yöneticisi',adm:true}})}catch(e){}}
 function adrawT(){const el=$('#acTyp');if(!el)return;const L=Object.values(ATYP);el.innerHTML=L.length?`<span class="dots"><i></i><i></i><i></i></span> ${L.length>2?L.length+' kişi':L.slice(0,2).map(x=>`<b>${x.adm?'Yönetici':blurN(x.ad)}</b>`).join(' ve ')} yazıyor…`:''}
 let PUSHC={},TPLS=[],TSEL=null,PUSHSET={genel:true,bildirim:true,destek:true,kosu:true},PUSHN=null,PUSHERR='',SUPM=null,SERR='',SSEL=null,SRT=null,SPT=null,PARTNERS=null,PERR='',AEDIT=null,NOTIFS=null,NOTERR='',SEL=new Set(),BOPEN=new Set(),MSGC={},ACH=null,APOLL=null,RUNS=null,PARTS=[],RUNERR='',EDIT=null,USERS=[],LOGS=null,LOGERR='',timer=null,VIEW='u',LMAX=200;
-const ACTS={kosu_katil:['Koşuya katıldı','kulup'],kosu_ayril:['Koşudan ayrıldı','kulup'],kosu_olustur:['Koşu oluşturdu','kulup'],kosu_duzenle:['Koşu düzenlendi','kulup'],kayit:['Kayıt oldu','oturum'],acilis:['Uygulamayı açtı','oturum'],yetki:['Yetki değişikliği','profil'],sifre:['Şifresini değiştirdi','oturum'],giris:['Giriş yaptı','oturum'],cikis:['Çıkış yaptı','oturum'],hesap_silindi:['Hesabını sildi','oturum'],
+const ACTS={kosu_katil:['Koşuya katıldı','kulup'],kosu_ayril:['Koşudan ayrıldı','kulup'],kosu_olustur:['Koşu oluşturdu','kulup'],kosu_duzenle:['Koşu düzenlendi','kulup'],kayit:['Kayıt oldu','oturum'],yuruyus:['Yürüyüşe başladı','egzersiz'],yuruyus_bitir:['Yürüyüşü bitirdi','egzersiz'],yuruyus_iptal:['Yürüyüşü iptal etti','egzersiz'],acilis:['Uygulamayı açtı','oturum'],yetki:['Yetki değişikliği','profil'],sifre:['Şifresini değiştirdi','oturum'],giris:['Giriş yaptı','oturum'],cikis:['Çıkış yaptı','oturum'],hesap_silindi:['Hesabını sildi','oturum'],
   yemek_ekle:['Yemek ekledi','beslenme'],yemek_sil:['Yemek sildi','beslenme'],su:['Su','beslenme'],menu:['Plan menüsü','beslenme'],
   egz_ekle:['Egzersiz ekledi','egzersiz'],egz_sil:['Egzersiz sildi','egzersiz'],adim:['Adım ekledi','egzersiz'],
   anket:['Anket','vucut'],kilo:['Kilo kaydı','vucut'],foto:['Profil fotoğrafı','profil'],ad:['Ad değişikliği','profil'],takvim:['Takvime aktardı','profil'],bildirim:['Bildirimi okudu','profil'],push:['Telefon bildirimlerini açtı','profil'],destek:['Destek ekranı','profil'],wallet:['Wallet kartı ekledi','profil'],pwa:['Ana ekrana ekledi','profil']};
 const GCOL={kulup:'#fa2d5a',oturum:'var(--acc)',beslenme:'var(--f)',egzersiz:'#fa2d5a',vucut:'var(--ok)',profil:'var(--mut)'};
 async function load(){
   const since=dayAgo(30);
-  const [pr,lg,al,re,rp,rm,nt,pt,sm,ps,pu]=await Promise.all([
+  const [pr,lg,al,re,rp,rm,nt,pt,sm,ps,pu,wk]=await Promise.all([
     sb.from('profiles').select('id,ad,email,avatar,form,kvkk_onay,kvkk_onay_tarihi,created_at,updated_at,is_admin'),
     sb.from('day_logs').select('user_id,day,items,water,act,updated_at').gte('day',since),
     sb.from('activity_log').select('id,user_id,email,ad,action,detail,created_at').gte('created_at',new Date(Date.now()-30*864e5).toISOString()).order('created_at',{ascending:false}).order('id',{ascending:false}).limit(3000),
@@ -89,7 +89,9 @@ async function load(){
     sb.from('partners').select('*').order('sort').order('name'),
     sb.from('support_messages').select('id,user_id,from_admin,body,created_at,read_at').order('id',{ascending:false}).limit(3000),
     sb.from('app_settings').select('key,value').in('key',['push','sablonlar']),
-    sb.from('push_subs').select('user_id')]);
+    sb.from('push_subs').select('user_id'),
+    sb.from('walks').select('id,user_id,started_at,ended_at,lat,lng,acc,end_lat,end_lng,minutes,kc').gte('started_at',new Date(Date.now()-31*864e5).toISOString()).order('started_at',{ascending:false}).limit(2000)]);
+  wset(wk);
   if(!ps.error&&ps.data){const g=k=>(ps.data.find(r=>r.key===k)||{}).value;if(g('push'))PUSHSET={...PUSHSET,...g('push')};TPLS=Array.isArray(g('sablonlar'))?g('sablonlar'):[]}
   tdraw();
   if(pu.error){PUSHN=null;PUSHERR=/push_subs|relation|schema cache|does not exist/i.test(pu.error.message||'')?'setup':pu.error.message}else{PUSHN=new Set((pu.data||[]).map(x=>x.user_id));PUSHC={};(pu.data||[]).forEach(x=>PUSHC[x.user_id]=(PUSHC[x.user_id]||0)+1);PUSHERR=''}
@@ -119,7 +121,7 @@ async function boot(){
   $('#gate').hidden=true;$('#dash').hidden=false;$('#out').hidden=false;$('#pw').hidden=false;$('#ref').hidden=false;
   try{await load()}catch(e){gate('Veriler alınamadı',e.message||String(e),'','',false)}
   clearInterval(timer);timer=setInterval(()=>{if(!document.hidden)load().catch(()=>{})},60000);
-  const v0=new URLSearchParams(location.search).get('v');if(v0&&/^[ulkbas]$/.test(v0)){const bt=$(`.seg button[data-v="${v0}"]`);if(bt)bt.click()}
+  const v0=new URLSearchParams(location.search).get('v');if(v0&&/^[ulkbasy]$/.test(v0)){const bt=$(`.seg button[data-v="${v0}"]`);if(bt)bt.click()}
   if(location.search)try{history.replaceState(null,'',location.pathname)}catch(e){}}
 $('#ref').onclick=()=>load().catch(e=>alert(e.message));
 
@@ -137,7 +139,7 @@ function render(){
   dist('#cRisk',['Düşük','Hafif yüksek','Orta','Yüksek','Çok yüksek'],u=>u.risk,['var(--ok)','#8bc34a','var(--warn)','var(--bad)','#a83232']);
   dist('#cVki',['Zayıf','Normal','Fazla kilolu','Obez'],u=>vkiCat(u.d.vki)[0],['var(--warn)','var(--ok)','var(--f)','var(--bad)']);
   list();llist();klist();blist();alist();slist()}
-$$('.seg button').forEach(b=>b.onclick=()=>{VIEW=b.dataset.v;try{const g=b.parentElement;g.scrollTo({left:b.offsetLeft-g.clientWidth/2+b.clientWidth/2,behavior:'smooth'})}catch(e){}$$('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#vU').hidden=VIEW!=='u';$('#vL').hidden=VIEW!=='l';$('#vK').hidden=VIEW!=='k';$('#vB').hidden=VIEW!=='b';$('#vA').hidden=VIEW!=='a';$('#vS').hidden=VIEW!=='s';$('#csv').hidden=['k','b','a','s'].includes(VIEW);$('#vT').textContent={u:'Üye takibi',l:'Etkinlik akışı',k:'Koşu kulübü',b:'Bildirimler',a:'Üyelik avantajları',s:'Destek'}[VIEW];LMAX=200;llist();klist();blist();alist();slist();spoll()});
+$$('.seg button').forEach(b=>b.onclick=()=>{VIEW=b.dataset.v;try{const g=b.parentElement;g.scrollTo({left:b.offsetLeft-g.clientWidth/2+b.clientWidth/2,behavior:'smooth'})}catch(e){}$$('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#vU').hidden=VIEW!=='u';$('#vL').hidden=VIEW!=='l';$('#vK').hidden=VIEW!=='k';$('#vB').hidden=VIEW!=='b';$('#vA').hidden=VIEW!=='a';$('#vS').hidden=VIEW!=='s';$('#vY').hidden=VIEW!=='y';$('#csv').hidden=['k','b','a','s','y'].includes(VIEW);$('#vT').textContent={u:'Üye takibi',l:'Etkinlik akışı',k:'Koşu kulübü',b:'Bildirimler',a:'Üyelik avantajları',s:'Destek',y:'Yürüyüşler'}[VIEW];LMAX=200;llist();klist();blist();alist();slist();spoll();ylist()});
 const MON=['Oca','Şub','Mar','Nis','May','Haz','Tem','Ağu','Eyl','Eki','Kas','Ara'];
 const OPEN=new Set();
 function kmsg(t,c){$('#kM').innerHTML=t?`<div class="gmsg ${c||''}">${esc(t)}</div>`:''}
@@ -267,6 +269,46 @@ $$('[data-ps]').forEach(c=>c.onchange=async()=>{
   PUSHSET={...PUSHSET,[c.dataset.ps]:c.checked};
   const {error}=await sb.from('app_settings').upsert({key:'push',value:PUSHSET,updated_at:new Date().toISOString()});if(error){alert('Kaydedilemedi: '+error.message);c.checked=!c.checked;PUSHSET[c.dataset.ps]=c.checked}pset()});
 $('#pBanG').onclick=()=>{$('.seg button[data-v="b"]').click();setTimeout(()=>{const c=$('#pSet');if(c)c.scrollIntoView({behavior:'smooth',block:'center'})},60)};
+/* ---- yürüyüşler: üyelerin paylaştığı başlangıç / bitiş noktaları ---- */
+let WALKS=[],WERR='',YMAP=null,YLAY=null,YMK={},YRT=null,YLD=null;
+function wset(r){if(!r)return;if(r.error){WALKS=null;WERR=/walks|relation|schema cache|does not exist/i.test(r.error.message||'')?'setup':r.error.message}else{WALKS=r.data||[];WERR=''}
+  const a=(WALKS||[]).filter(wOpen).length,t=$('#yTab');if(t)t.innerHTML='Yürüyüşler'+(a?`<em>${a}</em>`:'');ylist();ylive()}
+const wOpen=w=>!w.ended_at&&Date.now()-new Date(w.started_at)<12*3600e3;
+const wDur=w=>wOpen(w)?Math.max(0,Math.round((Date.now()-new Date(w.started_at))/60000)):(w.minutes||0);
+const hm=t=>new Date(t).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'});
+const dhm=t=>{const d=new Date(t),td=new Date();return(d.toDateString()===td.toDateString()?'Bugün':d.toDateString()===new Date(td-864e5).toDateString()?'Dün':d.toLocaleDateString('tr-TR',{day:'numeric',month:'short'}))+' '+hm(t)};
+const mapUrl=(la,ln)=>/iphone|ipad|macintosh/i.test(navigator.userAgent)?`https://maps.apple.com/?ll=${la},${ln}&q=${la},${ln}`:`https://www.google.com/maps/search/?api=1&query=${la},${ln}`;
+function ylive(){if(YRT||!sb.channel||WALKS===null)return;try{YRT=sb.channel('dt-yuruyus-admin').on('postgres_changes',{event:'*',schema:'public',table:'walks'},()=>{clearTimeout(YLD);YLD=setTimeout(yload,400)}).subscribe()}catch(e){YRT=null}}
+async function yload(){const r=await sb.from('walks').select('id,user_id,started_at,ended_at,lat,lng,acc,end_lat,end_lng,minutes,kc').gte('started_at',new Date(Date.now()-31*864e5).toISOString()).order('started_at',{ascending:false}).limit(2000);wset(r)}
+function leafletReady(){if(window.L)return Promise.resolve();if(leafletReady.p)return leafletReady.p;
+  const c=document.createElement('link');c.rel='stylesheet';c.href='/lib/leaflet/leaflet.css';document.head.appendChild(c);
+  return leafletReady.p=new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='/lib/leaflet/leaflet.js';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)})}
+function yrows(){const d=+($('#yR')||{}).value||7,since=Date.now()-d*864e5,start=new Date();start.setHours(0,0,0,0);
+  return (WALKS||[]).filter(w=>wOpen(w)||(d===1?new Date(w.started_at)>=start:new Date(w.started_at)>=since)).sort((a,b)=>(wOpen(b)-wOpen(a))||String(b.started_at).localeCompare(a.started_at))}
+function ylist(){if(VIEW!=='y')return;const box=$('#yList');if(!box)return;
+  if(WALKS===null){$('#yKpi').innerHTML='';box.innerHTML=`<div class="gmsg">${WERR==='setup'?'Yürüyüşler için Supabase\'de <b>supabase/011_yuruyus.sql</b> dosyasını çalıştırın.':esc(WERR)}</div>`;return}
+  const L=yrows(),act=(WALKS||[]).filter(wOpen),td=new Date();td.setHours(0,0,0,0);const tod=WALKS.filter(w=>new Date(w.started_at)>=td),wk=WALKS.filter(w=>new Date(w.started_at)>=Date.now()-7*864e5);
+  $('#yKpi').innerHTML=[['Şu an yürüyen',act.length],['Bugünkü yürüyüş',tod.length],['7 günde dakika',fmt(wk.reduce((a,w)=>a+wDur(w),0))],['Konum paylaşan (7 gün)',(wk.length?Math.round(wk.filter(w=>w.lat!=null).length/wk.length*100):0)+'%']].map(([n,v],i)=>`<div class="card kpi"><span class="k">${n}</span><strong${i===0&&act.length?' style="color:#16a34a"':''}>${v}</strong></div>`).join('');
+  box.innerHTML=L.length?L.map(w=>{const u=USERS.find(x=>x.id===w.user_id)||{id:w.user_id},o=wOpen(w);
+    return `<button class="yi" data-yw="${w.id}"><span class="av">${avatar(u)}</span><span><b>${esc(u.ad||u.email||'Üye')}</b><small>${dhm(w.started_at)}${o?'':` · ${wDur(w)} dk · ${fmt(w.kc||0)} kcal`}${w.lat!=null?' · 📍':' · konum yok'}</small></span>${o?`<span class="badge b-ok" style="background:#dcfce7;color:#15803d">Yürüyor · ${wDur(w)} dk</span>`:!w.ended_at?'<span class="badge b-n">Bitirilmedi</span>':''}</button>`}).join(''):'<p class="empty">Bu dönemde yürüyüş yok.</p>';
+  $$('[data-yw]').forEach(b=>b.onclick=()=>yfocus(+b.dataset.yw));
+  ymap(L)}
+async function ymap(L){try{await leafletReady()}catch(e){$('#yMap').innerHTML='<p class="empty">Harita yüklenemedi.</p>';return}
+  if(VIEW!=='y')return;
+  if(!YMAP){YMAP=window.L.map('yMap',{zoomControl:true,attributionControl:true}).setView([41.015,28.979],11);
+    window.L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'}).addTo(YMAP);YLAY=window.L.layerGroup().addTo(YMAP);YMAP.attributionControl.setPrefix('<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>')}
+  setTimeout(()=>YMAP.invalidateSize(),60);YLAY.clearLayers();YMK={};const pts=[];
+  L.filter(w=>w.lat!=null).forEach(w=>{const u=USERS.find(x=>x.id===w.user_id)||{},o=wOpen(w),nm=esc(u.ad||u.email||'Üye');
+    const pop=`<b>${nm}</b><br>${o?`<span style="color:#15803d;font-weight:600">Şu an yürüyor · ${wDur(w)} dk</span>`:`${dhm(w.started_at)}${w.ended_at?' – '+hm(w.ended_at):''} · ${wDur(w)} dk · ${fmt(w.kc||0)} kcal`}<br><span style="color:#6b7280">Başlangıç${w.acc?` · ±${fmt(w.acc)} m`:''}</span><br><a href="${mapUrl(w.lat,w.lng)}" target="_blank" rel="noopener">Haritalarda aç ↗</a>`;
+    const m=o?window.L.marker([w.lat,w.lng],{icon:window.L.divIcon({className:'',html:'<div class="ypin" style="position:relative"></div>',iconSize:[18,18],iconAnchor:[9,9]}),zIndexOffset:1000,title:nm}):window.L.circleMarker([w.lat,w.lng],{radius:7,color:'#fff',weight:2,fillColor:'#3b6cf6',fillOpacity:1});
+    m.bindPopup(pop).addTo(YLAY);YMK[w.id]=m;pts.push([w.lat,w.lng]);
+    if(w.end_lat!=null){window.L.polyline([[w.lat,w.lng],[w.end_lat,w.end_lng]],{color:'#3b6cf6',weight:2,dashArray:'4 6',opacity:.7}).addTo(YLAY);
+      window.L.circleMarker([w.end_lat,w.end_lng],{radius:5,color:'#fff',weight:2,fillColor:'#9aa3b2',fillOpacity:1}).bindPopup(`<b>${nm}</b><br>Bitiş · ${hm(w.ended_at)}<br><a href="${mapUrl(w.end_lat,w.end_lng)}" target="_blank" rel="noopener">Haritalarda aç ↗</a>`).addTo(YLAY);pts.push([w.end_lat,w.end_lng])}});
+  if(!ymap.fit&&pts.length){YMAP.fitBounds(pts,{padding:[30,30],maxZoom:15});ymap.fit=true}}
+function yfocus(id){const m=YMK[id];if(!m){const w=(WALKS||[]).find(x=>x.id===id);alert(w&&w.lat==null?'Bu yürüyüşte üye konum paylaşmadı.':'Konum bulunamadı.');return}
+  if(innerWidth<900)$('#yMap').scrollIntoView({behavior:'smooth',block:'center'});YMAP.flyTo(m.getLatLng(),16,{duration:.6});setTimeout(()=>m.openPopup(),650)}
+$('#yR').onchange=()=>{ymap.fit=false;ylist()};
+setInterval(()=>{if(VIEW==='y'&&!document.hidden&&(WALKS||[]).some(wOpen))ylist()},60000);
 /* kişiye özel bildirimler */
 const NSET='Bildirimler için veritabanı güncellemesi gerekiyor: Supabase SQL Editor\'de <b>supabase/007_ozel_bildirim.sql</b> dosyasını çalıştırın.';
 const nname=id=>{const u=USERS.find(x=>x.id===id);return u?(u.ad||u.email||'İsimsiz'):'Silinmiş üye'};

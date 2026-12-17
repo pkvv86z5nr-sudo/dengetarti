@@ -99,7 +99,7 @@ input[type=search],input[type=email],input[type=password],select{min-height:44px
 <section id="dash" hidden>
 <div class="pban" id="pBan" hidden><span>📵 <b>Telefon bildirimleri kapalı.</b> Üyelerin telefonuna bildirim gitmiyor.</span><button class="btn sec" type="button" id="pBanG">Ayarlar</button></div>
   <div class="top"><div><h1 id="vT">Üye takibi</h1><p class="k" id="sub"></p></div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><div class="seg" role="tablist"><button data-v="u" aria-pressed="true">Üyeler</button><button data-v="l" aria-pressed="false">Etkinlik akışı</button><button data-v="k" aria-pressed="false">Koşu kulübü</button><button data-v="b" aria-pressed="false">Bildirimler</button><button data-v="a" aria-pressed="false">Avantajlar</button><button data-v="s" aria-pressed="false" id="sTab">Destek</button></div><button class="btn sec" id="csv">CSV indir</button></div></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><div class="seg" role="tablist"><button data-v="u" aria-pressed="true">Üyeler</button><button data-v="l" aria-pressed="false">Etkinlik akışı</button><button data-v="k" aria-pressed="false">Koşu kulübü</button><button data-v="b" aria-pressed="false">Bildirimler</button><button data-v="a" aria-pressed="false">Avantajlar</button><button data-v="s" aria-pressed="false" id="sTab">Destek</button><button data-v="y" aria-pressed="false" id="yTab">Yürüyüşler</button></div><button class="btn sec" id="csv">CSV indir</button></div></div>
   <div id="vU">
   <div class="kpis" id="kpis"></div>
   <div class="charts">
@@ -196,6 +196,14 @@ input[type=search],input[type=email],input[type=password],select{min-height:44px
         <div id="bH"></div></div>
     </div>
   </div>
+  <div id="vY" hidden>
+    <div id="yKpi" class="kpis lk"></div>
+    <div class="ygrid">
+      <div class="card ymc"><div class="ymap" id="yMap" role="region" aria-label="Yürüyüş haritası"></div><p class="k ylg"><span class="yd on"></span> Şu an yürüyor <span class="yd"></span> Başlangıç <span class="yd end"></span> Bitiş</p></div>
+      <div class="card"><div class="bph"><h3>Yürüyüşler</h3><select id="yR" aria-label="Dönem"><option value="1">Bugün</option><option value="7" selected>Son 7 gün</option><option value="30">Son 30 gün</option></select></div><div id="yList"></div>
+      <p class="k" style="margin:12px 0 0">Konum yalnızca üye izin verdiyse, yürüyüşe başladığı ve bitirdiği yerde bir kez alınır; yürürken takip edilmez. 30 gün sonra koordinatlar silinir.</p></div>
+    </div>
+  </div>
   <div id="vS" hidden>
     <div class="sgrid">
       <div class="card sth"><div class="tools" style="margin:0 0 10px"><input type="search" id="sq" placeholder="Üye ara" aria-label="Sohbet ara"></div><div id="sThreads"></div></div>
@@ -246,6 +254,15 @@ input[type=search],input[type=email],input[type=password],select{min-height:44px
 .pban{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 14px;margin:0 0 14px;border-radius:14px;background:var(--bads);color:var(--bad);font-size:14px}.pban .btn{min-height:36px;padding:0 14px;font-size:14px}
 .pb{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:11px;font-size:12px;vertical-align:-4px;background:var(--bads);opacity:.8}.pb.on{background:var(--oks);opacity:1}
 .pst{display:block;width:fit-content;white-space:nowrap;margin-top:6px;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:600;background:var(--soft);color:var(--mut)}.pst.on{background:var(--oks);color:var(--ok)}
+.ygrid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;align-items:start}
+.ymc{padding:8px}.ymap{height:min(62vh,560px);border-radius:12px;overflow:hidden;background:var(--soft);z-index:0}
+.ylg{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 6px 2px}.yd{width:12px;height:12px;border-radius:6px;background:#3b6cf6;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.2);margin-left:6px}.yd.on{background:#16a34a}.yd.end{background:#9aa3b2}
+.yi{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:inherit;padding:10px 2px;cursor:pointer}.yi:last-child{border-bottom:0}.yi:hover{background:var(--soft)}
+.yi>span:nth-child(2){flex:1;min-width:0;display:grid;gap:2px}.yi small{color:var(--mut);font-size:13px}.yi .badge{flex:none}
+.ypin{width:18px;height:18px;border-radius:9px;background:#16a34a;border:3px solid #fff;box-shadow:0 0 0 2px rgba(22,163,74,.35)}.ypin::after{content:"";position:absolute;inset:-9px;border-radius:50%;border:2px solid #16a34a;animation:yp 1.8s ease-out infinite}
+@keyframes yp{from{transform:scale(.5);opacity:1}to{transform:scale(1.4);opacity:0}}@media(prefers-reduced-motion:reduce){.ypin::after{animation:none}}
+.leaflet-popup-content{font:14px/1.45 inherit;margin:12px 14px}.leaflet-popup-content b{font-size:15px}.leaflet-popup-content a{font-weight:600}
+@media(max-width:900px){.ygrid{grid-template-columns:minmax(0,1fr)}.ymap{height:52vh}}
 .pset{margin-bottom:12px}
 .pmain{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;margin:-4px -4px 8px;border-radius:14px;background:var(--oks);cursor:pointer}
 .pmain>span{display:grid;gap:2px}.pmain b{font-size:16px}.pmain small{font-size:13px;color:var(--ok);font-weight:600}
@@ -272,7 +289,7 @@ input[type=search],input[type=email],input[type=password],select{min-height:44px
 .sday{align-self:center;font-size:12px;color:var(--mut);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:2px 10px;margin:6px 0}
 .sform{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}
 .sform textarea{flex:1;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;font-size:15px;background:var(--card);color:var(--ink);resize:none;min-height:44px;max-height:140px}
-#sTab em{font-style:normal;display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--bad);color:#fff;font-size:11px;margin-left:6px}
+#sTab em,#yTab em{font-style:normal;display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--bad);color:#fff;font-size:11px;margin-left:6px}#yTab em{background:#16a34a}
 @media(max-width:900px){.scv:has(>.empty){display:none}.sgrid{grid-template-columns:minmax(0,1fr)}.sth{position:static;max-height:none}.scv{height:70vh}}
 .bchips{display:flex;flex-wrap:wrap;gap:6px}
 .bchips:empty{display:none}
