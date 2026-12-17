@@ -342,6 +342,7 @@ function renderEgz(){const box=$('#p-egz');if(!box)return;const day=getDay(CUR),
   const need=D&&D.yon==='ver'?D.gunluk:0;
   box.innerHTML=`<p class="hi span">Egzersiz</p><p class="sub span">${D&&!D.stop?`Günlük hedef ${fmt(G)} kcal · ${D.yon==='ver'?'kilo verme planınızın parçası':D.yon==='al'?'kas kazanımını destekler':'formunuzu korur'}`:'Günlük hareketinizi takip edin.'}</p>
   <div class="dnav span"><button id="ePrev" aria-label="Önceki gün">‹</button><b>${lbl(CUR)}</b><button id="eNext" aria-label="Sonraki gün" ${CUR===TODAY?'disabled style="opacity:.35"':''}>›</button></div>
+  ${CUR===TODAY&&MODE==='cloud'?walkCard():''}
   <div class="card rings"><div class="rwrap"><svg viewBox="0 0 200 200" role="img" aria-label="Hareket halkaları">${ring(86,'var(--r1)',pA,18)}${ring(62,'var(--r2)',pM,18)}${ring(38,'var(--r3)',pS,18)}</svg>
      <div class="rc"><strong>${fmt(A)}</strong><span class="k">kcal</span></div></div>
    <div class="rleg">
@@ -354,8 +355,49 @@ function renderEgz(){const box=$('#p-egz');if(!box)return;const day=getDay(CUR),
   <details class="card fold" data-f="ewk"${fo('ewk')}><summary><span><b>Son 7 gün</b><small>${fmt(tot)} kcal · ${met}/7 gün hedefte</small></span></summary>
    <div class="week"><div class="t" style="bottom:${G/mx*100}%"></div>${days.map((k,i)=>`<div class="wb ${k===CUR?'today':''}"><i style="height:${wk[i]/mx*100}%;background:${wk[i]>=G?'var(--r1)':'var(--r1s)'}"></i>${new Date(k+'T12:00:00').toLocaleDateString('tr-TR',{weekday:'short'})}</div>`).join('')}</div><p class="k">Kesikli çizgi günlük hedefiniz.</p></details>`;
   animRings('#p-egz');
-  $('#ePrev').onclick=()=>{shift(-1)};$('#eNext').onclick=()=>{shift(1)};$('#eOpen').onclick=openE;
+  $('#ePrev').onclick=()=>{shift(-1)};$('#eNext').onclick=()=>{shift(1)};$('#eOpen').onclick=openE;walkBind();
   $$('[data-ead]').forEach(b=>b.onclick=()=>{const r=day.act.splice(+b.dataset.ead,1)[0];if(r)logA('egz_sil',r.n+dayTag());saveLog();refreshDay()})}
+/* ---- yürüyüş: başlat / bitir, izin verilirse başlangıç ve bitiş noktası yönetimle paylaşılır ---- */
+let WALK=null,WTICK=null;
+const wKey=()=>'dt-walk-'+UID;
+const wMin=()=>WALK?Math.max(0,Math.round((Date.now()-new Date(WALK.start))/60000)):0;
+const wKc=m=>Math.round(3.5*kgNow()*m/60);
+function wClock(){if(!WALK)return'';const s=Math.max(0,Math.floor((Date.now()-new Date(WALK.start))/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0')}
+function walkCard(){
+  if(WALK)return`<div class="card wcard on span" id="wCard"><div class="wrow"><span class="wic" aria-hidden="true">🚶</span><span><b>Yürüyüştesiniz</b><small>${WALK.loc?'📍 Başlangıç noktası yönetimle paylaşıldı':'Konum paylaşılmadı'}</small></span><b class="wt" id="wT" aria-live="off">${wClock()}</b></div>
+    <div class="row2"><button class="btn sec" id="wX">İptal</button><button class="btn" id="wEnd">Bitir</button></div></div>`;
+  return`<div class="card wcard span" id="wCard"><div class="wrow"><span class="wic" aria-hidden="true">🚶</span><span><b>Yürüyüş</b><small>Başlatın, bitirince süre ve kalori otomatik eklensin</small></span><button class="btn" id="wGo">Başla</button></div>
+    <p class="k wnote">📍 Başlarken telefon konum izni ister; başlangıç noktanız yönetimle paylaşılır.</p></div>`}
+function walkBind(){clearInterval(WTICK);if(!$('#wCard'))return;
+  if(WALK){WTICK=setInterval(()=>{const t=$('#wT');if(!t){clearInterval(WTICK);return}t.textContent=wClock()},1000);
+    $('#wEnd').onclick=walkEnd;$('#wX').onclick=walkCancel;return}
+  $('#wGo').onclick=walkStart}
+function walkStart(){walkGo(true)}
+function getPos(t){return new Promise((ok,no)=>{if(!navigator.geolocation)return no({code:0});navigator.geolocation.getCurrentPosition(ok,no,{enableHighAccuracy:true,timeout:t||12000,maximumAge:30000})})}
+const r6=v=>Math.round(v*1e6)/1e6;
+async function walkGo(share){const b=$('#wGo');if(b){b.disabled=true;b.textContent=share?'Konum alınıyor…':'Başlıyor…'}
+  let pos=null;
+  if(share){try{pos=await getPos()}catch(e){toast(e&&e.code===1?'Konum izni verilmedi; yürüyüş konumsuz başladı':'Konum alınamadı; yürüyüş konumsuz başladı');
+    if(e&&e.code===1)setTimeout(()=>openG('Konum izni kapalı',`<p>Yürüyüşte konum paylaşmak için izin gerekiyor:</p><ol class="ist"><li><span>1</span><p>${isIOS()?'Ayarlar → Gizlilik ve Güvenlik → Konum Servisleri → Safari Web Siteleri (ya da DengeTartı)':'Adres çubuğundaki kilit simgesi → Site ayarları → Konum'}</p></li><li><span>2</span><p><b>Uygulamayı Kullanırken</b> / <b>İzin ver</b>'i seçin, sonra yeniden başlatın.</p></li></ol>`),1500)}}
+  const row=pos?{lat:r6(pos.coords.latitude),lng:r6(pos.coords.longitude),acc:Math.min(99999,Math.round(pos.coords.accuracy||0))}:{};
+  let {data,error}=await sb.from('walks').insert(row).select('id,started_at').single();
+  if(error&&/walks_one_open|duplicate/i.test(error.message||'')){const o=await sb.from('walks').select('id,started_at,lat').eq('user_id',UID).is('ended_at',null).maybeSingle();if(o.data){data=o.data;row.lat=o.data.lat;error=null;toast('Açık bir yürüyüşünüz vardı, oradan devam ediliyor')}}
+  if(error){if(b){b.disabled=false;b.textContent='Başla'}return toast(/walks|relation|schema cache/i.test(error.message||'')?'Bu özellik henüz kurulmadı':trErr(error))}
+  WALK={id:data.id,start:data.started_at,loc:row.lat!=null};store.set(wKey(),WALK);
+  logA('yuruyus',WALK.loc?'Yürüyüşe başladı · konum paylaşıldı':'Yürüyüşe başladı');renderEgz();if(D)renderOzet()}
+async function walkEnd(){if(!WALK)return;const b=$('#wEnd');b.disabled=true;b.textContent='Kaydediliyor…';
+  const m=Math.max(1,wMin()),kc=wKc(m),up={ended_at:new Date().toISOString(),minutes:Math.min(1440,m),kc};
+  if(WALK.loc){try{const p=await getPos(8000);up.end_lat=r6(p.coords.latitude);up.end_lng=r6(p.coords.longitude);up.end_acc=Math.min(99999,Math.round(p.coords.accuracy||0))}catch(e){}}
+  const {error}=await sb.from('walks').update(up).eq('id',WALK.id).eq('user_id',UID);
+  if(error){b.disabled=false;b.textContent='Bitir';return toast(trErr(error))}
+  const k=iso(new Date(WALK.start));getDay(k).act.push({n:'Yürüyüş',m,kc,cat:'k',wid:WALK.id});saveLog(k);
+  logA('yuruyus_bitir',`Yürüyüşü bitirdi · ${m} dk · ${kc} kcal`);WALK=null;store.set(wKey(),null);clearInterval(WTICK);
+  toast(`Yürüyüş kaydedildi · ${m} dk · ${fmt(kc)} kcal`);refreshDay()}
+async function walkCancel(){if(!WALK)return;if(!confirm('Yürüyüş iptal edilsin mi? Süre kaydedilmez.'))return;
+  await sb.from('walks').delete().eq('id',WALK.id).eq('user_id',UID);logA('yuruyus_iptal','Yürüyüşü iptal etti');WALK=null;store.set(wKey(),null);clearInterval(WTICK);renderEgz();if(D)renderOzet()}
+async function walkSync(){WALK=store.get(wKey(),null);try{const {data,error}=await sb.from('walks').select('id,started_at,lat').eq('user_id',UID).is('ended_at',null).maybeSingle();
+  if(error)return;WALK=data?{id:data.id,start:data.started_at,loc:data.lat!=null}:null;store.set(wKey(),WALK);if($('#p-egz.on')||WALK)renderEgz()}catch(e){}}
+
 function refreshDay(){renderKal();renderEgz();if(D)renderOzet()}
 function openE(){ESEL=null;drawE();$('#esheet').classList.add('on');document.body.style.overflow='hidden'}
 function closeE(){$('#esheet').classList.remove('on');document.body.style.overflow=''}
@@ -567,7 +609,7 @@ async function enter(mode,user){
   try{form=await loadData()}catch(e){toast(trErr(e))}
   if(MODE==='cloud'&&EMAIL){const pk='dt-pav-'+EMAIL.toLowerCase(),pa=store.get(pk,null);if(pa&&okImg(pa)){try{localStorage.removeItem(pk)}catch(e){}if(!META.avatar){META.avatar=pa;saveMeta({avatar:pa},'Profil fotoğrafınız eklendi')}}}
   RUNS=null;if(MODE==='cloud')loadRuns(true);
-  INBOX=[];NOFF=false;SUPN=0;fabDraw();if(MODE==='cloud'){loadInbox(true);inboxLive();supCount();fabTip();if(store.get('dt-push-'+UID,false))pushSync(false).catch(()=>{})}
+  INBOX=[];NOFF=false;SUPN=0;fabDraw();if(MODE==='cloud'){loadInbox(true);inboxLive();supCount();fabTip();walkSync();if(store.get('dt-push-'+UID,false))pushSync(false).catch(()=>{})}
   if(MODE==='cloud'&&UID&&store.get('dt-open-'+UID,'')!==TODAY){store.set('dt-open-'+UID,TODAY);logA('acilis','Uygulamayı açtı')}
   drawAvatar();
   CUR=TODAY;

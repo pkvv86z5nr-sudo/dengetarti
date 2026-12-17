@@ -158,3 +158,14 @@ Her üyenin `DT-XXXXXXXX` biçiminde bir üye kodu vardır (hesap kimliğinden t
 ## Koşu sohbeti
 
 `supabase/006_kosu_sohbet.sql` dosyasını çalıştırın (005'ten sonra). Admin panelinde her koşunun kartında sohbet modu seçilir: **Kapalı**, **Sadece yönetici yazar**, **Herkes yazar**. Sohbeti yalnızca o koşuya katılanlar ve yöneticiler görür; üyeler birbirinin adını kısaltılmış görür, yönetici mesajları "Kulüp yöneticisi" olarak çıkar. Admin tam adları görür, mesaj gönderebilir ve uygunsuz mesajı silebilir. Yazma kuralları (mod, katılım, art arda mesaj sınırı) veritabanında kontrol edilir.
+
+
+## Yürüyüş ve konum paylaşımı
+
+Üye, Egzersiz sekmesindeki **Yürüyüş → Başla** ile yürüyüş başlatır; **Bitir** deyince süre ve kalori egzersizlerine eklenir.
+Başla'ya basınca telefonun kendi konum izni istenir; izin verilirse başlangıç noktası yönetimle paylaşılır, verilmezse yürüyüş konumsuz başlar.
+İzin verilirse yalnızca başlangıç ve bitiş noktası bir kez alınır; yürürken takip yapılmaz. 30 gün sonra koordinatlar otomatik silinir.
+
+Yönetim panelinde **Yürüyüşler** sekmesi: şu an yürüyenler (yeşil), başlangıç (mavi) ve bitiş (gri) noktaları haritada (OpenStreetMap / Leaflet, `lib/leaflet`, BSD-2).
+
+Kurulum: Supabase SQL Editor'de `supabase/011_yuruyus.sql` dosyasını çalıştırın.
