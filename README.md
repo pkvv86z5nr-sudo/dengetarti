@@ -163,7 +163,7 @@ Her üyenin `DT-XXXXXXXX` biçiminde bir üye kodu vardır (hesap kimliğinden t
 ## Yürüyüş ve konum paylaşımı
 
 Üye, Egzersiz sekmesindeki **Yürüyüş → Başla** ile yürüyüş başlatır; **Bitir** deyince süre ve kalori egzersizlerine eklenir.
-İlk seferde başlangıç noktasının yönetimle paylaşılıp paylaşılmayacağı sorulur (her zaman / hiçbir zaman / her seferinde sor).
+Başla'ya basınca telefonun kendi konum izni istenir; izin verilirse başlangıç noktası yönetimle paylaşılır, verilmezse yürüyüş konumsuz başlar.
 İzin verilirse yalnızca başlangıç ve bitiş noktası bir kez alınır; yürürken takip yapılmaz. 30 gün sonra koordinatlar otomatik silinir.
 
 Yönetim panelinde **Yürüyüşler** sekmesi: şu an yürüyenler (yeşil), başlangıç (mavi) ve bitiş (gri) noktaları haritada (OpenStreetMap / Leaflet, `lib/leaflet`, BSD-2).

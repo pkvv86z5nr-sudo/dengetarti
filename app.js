@@ -359,29 +359,20 @@ function renderEgz(){const box=$('#p-egz');if(!box)return;const day=getDay(CUR),
   $$('[data-ead]').forEach(b=>b.onclick=()=>{const r=day.act.splice(+b.dataset.ead,1)[0];if(r)logA('egz_sil',r.n+dayTag());saveLog();refreshDay()})}
 /* ---- yürüyüş: başlat / bitir, izin verilirse başlangıç ve bitiş noktası yönetimle paylaşılır ---- */
 let WALK=null,WTICK=null;
-const wKey=()=>'dt-walk-'+UID,wPrefKey=()=>'dt-walkloc-'+UID;
-const wPref=()=>store.get(wPrefKey(),'');
+const wKey=()=>'dt-walk-'+UID;
 const wMin=()=>WALK?Math.max(0,Math.round((Date.now()-new Date(WALK.start))/60000)):0;
 const wKc=m=>Math.round(3.5*kgNow()*m/60);
 function wClock(){if(!WALK)return'';const s=Math.max(0,Math.floor((Date.now()-new Date(WALK.start))/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0')}
-function walkCard(){const p=wPref();
+function walkCard(){
   if(WALK)return`<div class="card wcard on span" id="wCard"><div class="wrow"><span class="wic" aria-hidden="true">🚶</span><span><b>Yürüyüştesiniz</b><small>${WALK.loc?'📍 Başlangıç noktası yönetimle paylaşıldı':'Konum paylaşılmadı'}</small></span><b class="wt" id="wT" aria-live="off">${wClock()}</b></div>
     <div class="row2"><button class="btn sec" id="wX">İptal</button><button class="btn" id="wEnd">Bitir</button></div></div>`;
   return`<div class="card wcard span" id="wCard"><div class="wrow"><span class="wic" aria-hidden="true">🚶</span><span><b>Yürüyüş</b><small>Başlatın, bitirince süre ve kalori otomatik eklensin</small></span><button class="btn" id="wGo">Başla</button></div>
-    <button class="link wpref" id="wPref">📍 Konum: ${p==='on'?'yönetimle paylaşılıyor':p==='off'?'paylaşılmıyor':'her seferinde sorulur'} · değiştir</button></div>`}
+    <p class="k wnote">📍 Başlarken telefon konum izni ister; başlangıç noktanız yönetimle paylaşılır.</p></div>`}
 function walkBind(){clearInterval(WTICK);if(!$('#wCard'))return;
   if(WALK){WTICK=setInterval(()=>{const t=$('#wT');if(!t){clearInterval(WTICK);return}t.textContent=wClock()},1000);
     $('#wEnd').onclick=walkEnd;$('#wX').onclick=walkCancel;return}
-  $('#wGo').onclick=walkStart;$('#wPref').onclick=()=>walkAsk(true)}
-function walkAsk(prefOnly){const p=wPref();
-  openG(prefOnly?'Yürüyüşte konum':'Yürüyüşe başla',`<div class="wask"><p style="margin:0 0 10px"><b>📍 Başlangıç noktanız yönetimle paylaşılsın mı?</b></p>
-    <ul class="wli"><li>Yalnızca yürüyüşe başladığınız ve bitirdiğiniz yer kaydedilir; yürürken takip edilmez.</li><li>Konumu yalnızca siz ve DengeTartı yöneticileri görür.</li><li>30 gün sonra konum bilgisi silinir; süre ve kalori kalır.</li></ul>
-    ${prefOnly?`<div class="wopt">${[['on','Her zaman paylaş'],['off','Paylaşma'],['','Her seferinde sor']].map(([v,t])=>`<button class="btn ${p===v?'':'sec'}" data-wp="${v}">${p===v?'✓ ':''}${t}</button>`).join('')}</div>`
-    :`<label class="wrem"><input type="checkbox" id="wRem" checked> Seçimimi hatırla</label><div class="row2"><button class="btn sec" id="wNo">Konumsuz başla</button><button class="btn" id="wYes">Konumla başla</button></div>`}</div>`);
-  if(prefOnly){$$('[data-wp]').forEach(b=>b.onclick=()=>{store.set(wPrefKey(),b.dataset.wp);closeG();renderEgz();toast('Konum tercihi kaydedildi')});return}
-  const go=share=>{if($('#wRem').checked)store.set(wPrefKey(),share?'on':'off');closeG();walkGo(share)};
-  $('#wYes').onclick=()=>go(true);$('#wNo').onclick=()=>go(false)}
-function walkStart(){const p=wPref();if(p==='on')walkGo(true);else if(p==='off')walkGo(false);else walkAsk(false)}
+  $('#wGo').onclick=walkStart}
+function walkStart(){walkGo(true)}
 function getPos(t){return new Promise((ok,no)=>{if(!navigator.geolocation)return no({code:0});navigator.geolocation.getCurrentPosition(ok,no,{enableHighAccuracy:true,timeout:t||12000,maximumAge:30000})})}
 const r6=v=>Math.round(v*1e6)/1e6;
 async function walkGo(share){const b=$('#wGo');if(b){b.disabled=true;b.textContent=share?'Konum alınıyor…':'Başlıyor…'}
