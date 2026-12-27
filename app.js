@@ -342,6 +342,7 @@ function renderEgz(){const box=$('#p-egz');if(!box)return;const day=getDay(CUR),
   const need=D&&D.yon==='ver'?D.gunluk:0;
   box.innerHTML=`<p class="hi span">Egzersiz</p><p class="sub span">${D&&!D.stop?`Günlük hedef ${fmt(G)} kcal · ${D.yon==='ver'?'kilo verme planınızın parçası':D.yon==='al'?'kas kazanımını destekler':'formunuzu korur'}`:'Günlük hareketinizi takip edin.'}</p>
   <div class="dnav span"><button id="ePrev" aria-label="Önceki gün">‹</button><b>${lbl(CUR)}</b><button id="eNext" aria-label="Sonraki gün" ${CUR===TODAY?'disabled style="opacity:.35"':''}>›</button></div>
+  ${CUR===TODAY&&GYM?GYM.section(fo):''}
   ${CUR===TODAY&&MODE==='cloud'?walkCard():''}
   <div class="card rings"><div class="rwrap"><svg viewBox="0 0 200 200" role="img" aria-label="Hareket halkaları">${ring(86,'var(--r1)',pA,18)}${ring(62,'var(--r2)',pM,18)}${ring(38,'var(--r3)',pS,18)}</svg>
      <div class="rc"><strong>${fmt(A)}</strong><span class="k">kcal</span></div></div>
@@ -355,8 +356,13 @@ function renderEgz(){const box=$('#p-egz');if(!box)return;const day=getDay(CUR),
   <details class="card fold" data-f="ewk"${fo('ewk')}><summary><span><b>Son 7 gün</b><small>${fmt(tot)} kcal · ${met}/7 gün hedefte</small></span></summary>
    <div class="week"><div class="t" style="bottom:${G/mx*100}%"></div>${days.map((k,i)=>`<div class="wb ${k===CUR?'today':''}"><i style="height:${wk[i]/mx*100}%;background:${wk[i]>=G?'var(--r1)':'var(--r1s)'}"></i>${new Date(k+'T12:00:00').toLocaleDateString('tr-TR',{weekday:'short'})}</div>`).join('')}</div><p class="k">Kesikli çizgi günlük hedefiniz.</p></details>`;
   animRings('#p-egz');
-  $('#ePrev').onclick=()=>{shift(-1)};$('#eNext').onclick=()=>{shift(1)};$('#eOpen').onclick=openE;walkBind();
+  $('#ePrev').onclick=()=>{shift(-1)};$('#eNext').onclick=()=>{shift(1)};$('#eOpen').onclick=openE;walkBind();if(GYM)GYM.bind(box);
   $$('[data-ead]').forEach(b=>b.onclick=()=>{const r=day.act.splice(+b.dataset.ead,1)[0];if(r)logA('egz_sil',r.n+dayTag());saveLog();refreshDay()})}
+/* ---- ağırlık antrenmanı (gym.js) ---- */
+const GYM=window.DTGym&&window.DTGymData&&window.DTAnim?window.DTGym({esc,fmt,store,toast,openG,closeG,get sb(){return sb},cloud:()=>MODE==='cloud',key:()=>MODE==='cloud'?UID:MODE?'guest':'',kg:kgNow,stop:()=>!!(D&&D.stop),
+  log:logA,refresh(){if(MODE&&$('#p-egz').classList.contains('on'))renderEgz()},
+  addAct(d,o){const k=iso(d);getDay(k).act.push(o);saveLog(k);refreshDay()},
+  delAct(d,gid){const k=iso(d),L=LOG[k]&&LOG[k].act,i=L?L.findIndex(x=>x.gid===gid):-1;if(i>=0){L.splice(i,1);saveLog(k);refreshDay()}}}):null;
 /* ---- yürüyüş: başlat / bitir, izin verilirse başlangıç ve bitiş noktası yönetimle paylaşılır ---- */
 let WALK=null,WTICK=null;
 const wKey=()=>'dt-walk-'+UID;
@@ -608,7 +614,7 @@ async function enter(mode,user){
   let form=null;
   try{form=await loadData()}catch(e){toast(trErr(e))}
   if(MODE==='cloud'&&EMAIL){const pk='dt-pav-'+EMAIL.toLowerCase(),pa=store.get(pk,null);if(pa&&okImg(pa)){try{localStorage.removeItem(pk)}catch(e){}if(!META.avatar){META.avatar=pa;saveMeta({avatar:pa},'Profil fotoğrafınız eklendi')}}}
-  RUNS=null;if(MODE==='cloud')loadRuns(true);
+  RUNS=null;if(MODE==='cloud')loadRuns(true);if(GYM)GYM.load();
   INBOX=[];NOFF=false;SUPN=0;fabDraw();if(MODE==='cloud'){loadInbox(true);inboxLive();supCount();fabTip();walkSync();if(store.get('dt-push-'+UID,false))pushSync(false).catch(()=>{})}
   if(MODE==='cloud'&&UID&&store.get('dt-open-'+UID,'')!==TODAY){store.set('dt-open-'+UID,TODAY);logA('acilis','Uygulamayı açtı')}
   drawAvatar();
@@ -616,7 +622,7 @@ async function enter(mode,user){
   if(form&&form.boy){PROFILE=form;fillForm(form.ham||null);D=compute(form);renderAll();show(5);tab('ozet');if(ACT0){const a=ACT0;ACT0=null;setTimeout(()=>quick(a),250)}else maybeOnboard()}
   else{fillForm(store.get('dt-form-'+(UID||'guest'),null));D=null;show(0)}
   renderBell()}
-function leave(){inboxStop();INBOX=[];SUPN=0;closeSupport();clearTimeout(FTIP);$('#sfabTip').hidden=true;$('#sfab').hidden=true;MODE=null;UID=null;EMAIL='';NAME='';D=null;LOG={};META={};NOTES=[];PROFILE=null;$('#acct').hidden=true;$('#bell').hidden=true;$('#cardBtn').hidden=true;closeN();authView('login');show(6)}
+function leave(){if(GYM)GYM.stop();inboxStop();INBOX=[];SUPN=0;closeSupport();clearTimeout(FTIP);$('#sfabTip').hidden=true;$('#sfab').hidden=true;MODE=null;UID=null;EMAIL='';NAME='';D=null;LOG={};META={};NOTES=[];PROFILE=null;$('#acct').hidden=true;$('#bell').hidden=true;$('#cardBtn').hidden=true;closeN();authView('login');show(6)}
 
 /* ---- giriş ekranı ---- */
 function amsg(t,c){$('#aMsg').innerHTML=t?`<div class="amsg ${c||'bad'}">${esc(t)}</div>`:''}
@@ -725,9 +731,9 @@ function renderProfil(){const d=D,AL=Object.fromEntries(AILE),TL=Object.fromEntr
   $('#pOut').onclick=async()=>{if(MODE==='cloud'&&sb){logA('cikis','Çıkış yaptı');await flushA();await sb.auth.signOut()}store.set('dt-mode',null);leave()};
   $('#pDel').onclick=()=>{$('#pDelBox').innerHTML=`<div class="stop" style="margin:12px 0 0"><p style="margin:0 0 10px;font-size:14px">${MODE==='guest'?'Bu cihazdaki anket ve kalori kayıtları silinecek.':'Hesabınız ve tüm verileriniz kalıcı olarak silinecek. Bu işlem geri alınamaz.'}</p><div class="row2"><button class="btn sec sm" id="dNo">Vazgeç</button><button class="btn sm" id="dYes" style="background:var(--bad)">Sil</button></div></div>`;
     $('#dNo').onclick=()=>{$('#pDelBox').innerHTML=''};$('#dYes').onclick=async()=>{
-      if(MODE==='guest'){['dt-profile-guest','dt-log-guest','dt-form-guest','dt-recent-guest','dt-avatar-guest','dt-name-guest','dt-seen-guest','dt-mode'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});toast('Veriler silindi');leave();return}
+      if(MODE==='guest'){if(GYM)GYM.wipe();['dt-profile-guest','dt-log-guest','dt-form-guest','dt-recent-guest','dt-avatar-guest','dt-name-guest','dt-seen-guest','dt-mode'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});toast('Veriler silindi');leave();return}
       const {error}=await sb.rpc('delete_my_account');if(error){toast(trErr(error));return}
-      ['dt-form-'+UID,'dt-recent-'+UID,'dt-seen-'+UID].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});await sb.auth.signOut();toast('Hesabınız silindi');store.set('dt-mode',null);leave()}}}
+      if(GYM)GYM.wipe();['dt-form-'+UID,'dt-recent-'+UID,'dt-seen-'+UID].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});await sb.auth.signOut();toast('Hesabınız silindi');store.set('dt-mode',null);leave()}}}
 
 /* şifre değiştirme: önce mevcut şifre doğrulanır, sonra yenisi kaydedilir */
 function pwOpen(){const box=$('#pPwBox');if(!box)return;if(box.innerHTML){box.innerHTML='';return}
