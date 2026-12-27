@@ -169,3 +169,15 @@ Başla'ya basınca telefonun kendi konum izni istenir; izin verilirse başlangı
 Yönetim panelinde **Yürüyüşler** sekmesi: şu an yürüyenler (yeşil), başlangıç (mavi) ve bitiş (gri) noktaları haritada (OpenStreetMap / Leaflet, `lib/leaflet`, BSD-2).
 
 Kurulum: Supabase SQL Editor'de `supabase/011_yuruyus.sql` dosyasını çalıştırın.
+
+
+## Ağırlık antrenmanı
+
+Egzersiz sekmesindeki **Ağırlık antrenmanı**: üye hareketi/makineyi seçer, her set için kilo ve tekrar girer. Önceki değerler hazır gelir; dinlenme sayacı, rekorlar, gelişim grafiği, hazır programlar ve kendi programları vardır.
+
+- `gym-data.js`: 60 hareket (yapılışı, çalışan kaslar) ve hazır programlar
+- `gym-anim.js`: hareket animasyonları (kod ile çizilen özgün figürler, dış görsel yok)
+- `gym.js`, `gym.css`: antrenman ekranı
+- Kayıtlar önce telefona yazılır, internet gelince hesaba gönderilir. Yalnızca üyenin kendisi görür; yöneticiler etkinlik akışında sadece özet satırını (ad, süre, set, toplam kg) görür.
+
+Kurulum: Supabase SQL Editor'de `supabase/012_antrenman.sql` dosyasını çalıştırın. Çalıştırılana kadar kayıtlar yalnızca telefonda tutulur.
