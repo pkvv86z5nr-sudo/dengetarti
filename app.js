@@ -98,7 +98,7 @@ function planOf(d){const m2=(d.boy/100)**2,floor=d.cins==='e'?1500:1200;
 
 $('#finish').onclick=()=>{saveForm();
   const P={yas:num('yas'),boy:num('boy'),kilo:num('kilo'),hkilo:num('hkilo'),...(()=>{const i=sureInfo();if(!i.d)return{hiz:0.5,sure:null,hedefTarih:null};const t=new Date();t.setDate(t.getDate()+i.w*7);return{hiz:Math.round(i.d/i.w*100)/100,sure:i.w,hedefTarih:iso(t)}})(),bel:num('bel'),akt:+$('#akt').value,cins:val('cins'),hareket:val('hareket'),sebze:val('sebze'),tansiyon:val('tansiyon'),seker:val('seker'),aDiyabet:val('aDiyabet'),aile:vals('aile'),uyg:vals('uyg'),ter:vals('ter'),alj:vals('alj'),sev:vals('sev'),sevx:$('#sevx').value.trim().slice(0,200)};
-  const old=PROFILE||{};logA('anket',(old.boy?'Anketi güncelledi':'Anketi doldurdu')+` · ${P.kilo} kg, hedef ${P.hkilo||'–'} kg`);P.kilo0=old.kilo0||P.kilo;P.kilolar=(old.kilolar||[]).filter(x=>x.d!==TODAY).concat([{d:TODAY,k:P.kilo}]).slice(-120);P.ham=readForm();PROFILE=P;persistProfile(P);D=compute(P);renderAll();show(5);tab('ozet');maybeOnboard()};
+  const old=PROFILE||{};logA('anket',(old.boy?'Anketi güncelledi':'Anketi doldurdu')+` · ${P.kilo} kg, hedef ${P.hkilo||'–'} kg`);P.kilo0=old.kilo0||P.kilo;P.kilolar=(old.kilolar||[]).filter(x=>x.d!==TODAY).concat([{d:TODAY,k:P.kilo}]).slice(-120);P.olcumler=old.olcumler||[];if(P.bel&&P.bel!==old.bel)P.olcumler=P.olcumler.filter(x=>x.d!==TODAY).concat([{d:TODAY,bel:P.bel,k:'mezura',fr:compute(P).fr}]).slice(-120);P.ham=readForm();PROFILE=P;persistProfile(P);D=compute(P);renderAll();show(5);tab('ozet');maybeOnboard()};
 
 function tab(t){const ix=['ozet','risk','plan','kal','egz','kulup'].indexOf(t);if(t==='egz')renderEgz();if(t==='kulup')loadRuns();$('#tabbar').style.setProperty('--i',Math.max(ix,0));$('#tabbar').classList.toggle('noind',ix<0);if(t==='profil')renderProfil();$$('.tb').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));$$('.pane').forEach(p=>p.classList.toggle('on',p.id==='p-'+t));$('#hdr').textContent='';window.scrollTo(0,0)}
 $$('.tb').forEach(b=>b.onclick=()=>tab(b.dataset.t));
@@ -248,7 +248,7 @@ const MI_LBL={lif:['Lif','g'],seker:['Şeker','g'],dyag:['Doymuş yağ','g'],tuz
 function miTargets(){const kc=D&&!D.stop?D.hedef:2000,e=D&&D.cins==='e',genc=D&&D.yas<50;
   return{lif:{t:25,lim:false},seker:{t:Math.round(kc*.10/4),lim:true},dyag:{t:Math.round(kc*.10/9),lim:true},tuz:{t:5,lim:true},ca:{t:1000,lim:false},fe:{t:e||!genc?11:16,lim:false},k:{t:3500,lim:false},vc:{t:e?110:95,lim:false}}}
 function miSum(day){const s={lif:0,seker:0,dyag:0,tuz:0,ca:0,fe:0,k:0,vc:0};let miss=0;
-  day.items.forEach(x=>{if(!x.mi){miss++;return}MI_KEYS.forEach((k,i)=>{if(k==='na')s.tuz+=x.mi[i]*2.5/1000;else s[k]+=x.mi[i]})});return{s,miss}}
+  day.items.forEach(x=>{if(!x.mi||x.mip)miss++;if(!x.mi)return;MI_KEYS.forEach((k,i)=>{if(k==='na')s.tuz+=x.mi[i]*2.5/1000;else s[k]+=x.mi[i]})});return{s,miss}}
 const MI_IDX={lif:0,seker:1,dyag:2,tuz:3,ca:4,fe:5,k:6,vc:7};
 function bestFor(key){const i=MI_IDX[key];return ALL.filter(x=>x.mi&&x.kc>=40).map(x=>[x,x.mi[i]/x.kc]).sort((a,b)=>b[1]-a[1]).slice(0,3).map(a=>a[0])}
 function renderMicro(day){const T=miTargets(),{s,miss}=miSum(day),dec=v=>v<10?fmt(v,1):fmt(Math.round(v));
@@ -260,7 +260,7 @@ function renderMicro(day){const T=miTargets(),{s,miss}=miSum(day),dec=v=>v<10?fm
   $('#miSum').textContent=!day.items.length?'Öğün ekledikçe dolar':(overN?overN+' sınır aşıldı · ':'')+(lowN?lowN+' besin eksik':'Hedeflenenler iyi gidiyor');
   $('#micro').innerHTML=`<p class="mg" style="margin-top:4px">Sınırlandırılacaklar</p>${['seker','dyag','tuz'].map(row).join('')}
    <p class="mg">Hedeflenenler</p>${pos.map(row).join('')}
-   ${miss?`<p class="k" style="margin-top:8px">${miss} öğünün (plandan eklenenler) mikro besin bilgisi yok; toplamlara katılmadı.</p>`:''}`;
+   ${miss?`<p class="k" style="margin-top:8px">${miss} kaydın (plandan ya da barkodla eklenen) mikro besin bilgisi eksik; toplamlar olduğundan düşük görünebilir.</p>`:''}`;
   renderDef(day)}
 
 
@@ -363,6 +363,13 @@ const GYM=window.DTGym&&window.DTGymData&&window.DTAnim?window.DTGym({esc,fmt,st
   log:logA,refresh(){if(MODE&&$('#p-egz').classList.contains('on'))renderEgz()},
   addAct(d,o){const k=iso(d);getDay(k).act.push(o);saveLog(k);refreshDay()},
   delAct(d,gid){const k=iso(d),L=LOG[k]&&LOG[k].act,i=L?L.findIndex(x=>x.gid===gid):-1;if(i>=0){L.splice(i,1);saveLog(k);refreshDay()}}}):null;
+/* ---- ölçümler ve barkod (olcum.js, barkod.js) ---- */
+const OLC=window.DTOlcum&&window.DTOlcumHesap?window.DTOlcum({esc,fmt,toast,iso:d=>iso(d),D:()=>D,P:()=>PROFILE,LOG:()=>LOG,ad:()=>NAME,risk:f=>riskLvl(f)[0],log:logA,
+  save(o){const P={...PROFILE};P.bel=Math.round(o.bel);if(P.ham)P.ham={...P.ham,bel:String(P.bel)};D=compute(P);o.fr=D.fr;P.olcumler=(P.olcumler||[]).filter(x=>x.d!==o.d).concat([o]).slice(-120);PROFILE=P;persistProfile(P,'Ölçümünüz kaydedildi');fillForm(P.ham||null);renderAll();logA('olcum',`Bel ${fmt(o.bel,1)} cm · ${o.k==='foto'?'fotoğraf tahmini':'mezura'}`)},
+  sil(d){const P={...PROFILE};P.olcumler=(P.olcumler||[]).filter(x=>x.d!==d);PROFILE=P;persistProfile(P,'Ölçüm silindi');renderAll()},
+  oyku(){const AL=Object.fromEntries(AILE),d=D;return[['Ailede',[...(+d.aDiyabet>0?['Diyabet ('+(d.aDiyabet==='5'?'birinci':'ikinci')+' derece)']:[]),...(d.aile||[]).map(a=>AL[a].replace(/ \(.*\)/,''))].join(', ')||'Belirtilmedi'],['Tansiyon ilacı',d.tansiyon==='1'?'Kullanıyor':'Kullanmıyor'],['Daha önce yüksek şeker',d.seker==='1'?'Evet':'Hayır'],['Alerji / intolerans',(d.alj||[]).map(x=>Object.fromEntries(ALJ)[x].replace(/ \(.*\)/,'')).join(', ')||'Belirtilmedi'],['Düzenli hareket',d.hareket==='1'?'Her gün en az 30 dk':'Günde 30 dk altı']]}}):null;
+const BAR=window.DTBarkod?window.DTBarkod({esc,fmt,toast,store,ogun:OGUN,key:()=>MODE==='cloud'?UID:'guest',og:()=>OG,alj:()=>(D&&D.alj)||[],aljOf:n=>D?aljOf(n,D.alj):[],aljAd:{glu:'Glüten',sut:'Süt / laktoz',yum:'Yumurta',kuru:'Kuruyemiş',yerf:'Yer fıstığı',bal:'Balık',kab:'Kabuklu deniz ürünü',sus:'Susam'},
+  ekle(x){getDay(CUR).items.push(x);saveLog();logA('yemek_ekle',`${OGUN.find(m=>m[0]===x.o)[1]}: ${x.n} · ${x.kc} kcal · barkod${dayTag()}`);closeSheet();refreshDay();toast(x.n+' eklendi')}}):null;
 /* ---- yürüyüş: başlat / bitir, izin verilirse başlangıç ve bitiş noktası yönetimle paylaşılır ---- */
 let WALK=null,WTICK=null;
 const wKey=()=>'dt-walk-'+UID;
@@ -467,9 +474,10 @@ function renderRisk(){const [rl,rcl,rtxt]=riskLvl(D.fr),pos=Math.min(1,D.fr/26);
   <div class="card"><h3>Tip 2 diyabet risk skoru (FINDRISC)</h3><div class="big"><strong>${D.fr}</strong><span class="k">/ 26 puan</span><span class="badge ${rcl}">${rl}</span></div>
   <div class="bar"><i style="left:${Math.round(pos*100)}%"></i></div><div class="scale"><span>Düşük</span><span>Orta</span><span>Yüksek</span></div>
   <p style="margin-top:12px">Bu skordaki kişilerin <b>${rtxt}</b> önümüzdeki 10 yılda tip 2 diyabet geliştirir. Beslenme ve hareketle bu risk azaltılabilir.</p>${D.bel==null?'<p class="k" style="margin-top:6px">Bel ölçüsü girilmediği için skor eksik hesaplandı.</p>':''}</div>
+  ${OLC?OLC.card():''}
   <button class="card nlink" id="toBell"><span>${t.length?`<b>${t.length} dikkat noktası</b> bildirimlerinizde`:'Öykünüzde öne çıkan bir risk yok'}</span><span class="k">Bildirimleri aç</span></button>`;
   $('#p-risk').insertAdjacentHTML('beforeend','<p class="foot">DengeTartı tanı koymaz. Sonuçlar bilgilendirme amaçlıdır; sağlık sorunlarınız için hekiminize, beslenme planınız için bir diyetisyene danışın.</p>');
-  NOTES=t.map(x=>({ic:x[0],tx:x[1]}));renderBell();$('#toBell').onclick=openN}
+  NOTES=t.map(x=>({ic:x[0],tx:x[1]}));renderBell();if(OLC)OLC.bind($('#p-risk'));$('#toBell').onclick=openN}
 let W=[];
 function renderPlan(){
   if(D.stop){const why=D.yas<18?'18 yaşından küçükler':D.vki<18.5?'Vücut kitle indeksi 18,5’in altında olanlar':'Hamilelik, kronik hastalık ya da yeme bozukluğu öyküsü olanlar';
@@ -565,7 +573,7 @@ function recent(){const rc=store.get('dt-recent-'+(UID||'guest'),[]);$('#recent'
 function openSheet(o){OG=o;$('#ogunSel').value=o;SEL=null;$('#q').value='';CAT='';$$('#cats .cat').forEach(x=>x.setAttribute('aria-pressed',x.dataset.c===''));drawPick();list();recent();$('#sheet').classList.add('on');document.body.style.overflow='hidden';setTimeout(()=>$('#q').focus(),60)}
 function closeSheet(){$('#sheet').classList.remove('on');document.body.style.overflow=''}
 $('#ogunSel').onchange=e=>{OG=e.target.value;drawPick()};
-$('#q').oninput=list;$('#close').onclick=closeSheet;$('#scrim').onclick=closeSheet;
+if(BAR)$('#bkAc').onclick=BAR.ac;else $('#bkAc').hidden=true;$('#q').oninput=list;$('#close').onclick=closeSheet;$('#scrim').onclick=closeSheet;
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeSheet();closeE();closeG();closeChat()}});
 $('#ph').onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const s=$('#phs');s.textContent='';const img=document.createElement('img');img.src=URL.createObjectURL(f);img.alt='Seçilen yemek fotoğrafı';const t=document.createElement('span');t.textContent='Fotoğraf alındı. Demoda yemeği aşağıdaki listeden seçin.';s.append(img,t)};
 
@@ -595,11 +603,11 @@ async function loadData(){
   const pr2=prd;
   LOG={};(lg.data||[]).forEach(r=>LOG[r.day]={items:r.items||[],water:r.water||0,act:r.act||[]});
   return pr2.data?pr2.data.form:null}
-async function persistProfile(P){
-  if(MODE==='guest'){store.set('dt-profile-guest',P);return}
+async function persistProfile(P,msg){
+  if(MODE==='guest'){store.set('dt-profile-guest',P);if(msg)toast(msg);return}
   const now=new Date().toISOString();let {data,error}=await sb.from('profiles').update({form:P,updated_at:now}).eq('id',UID).select('id');
   if(!error&&(!data||!data.length))({error}=await sb.from('profiles').insert({id:UID,ad:NAME||null,form:P,updated_at:now}));
-  toast(error?'Kaydedilemedi: internet bağlantınızı kontrol edin':'Profiliniz kaydedildi')}
+  toast(error?'Kaydedilemedi: internet bağlantınızı kontrol edin':msg||'Profiliniz kaydedildi')}
 const pend={};
 function persistDay(k){
   if(MODE==='guest'){store.set('dt-log-guest',LOG);return}
@@ -622,7 +630,7 @@ async function enter(mode,user){
   if(form&&form.boy){PROFILE=form;fillForm(form.ham||null);D=compute(form);renderAll();show(5);tab('ozet');if(ACT0){const a=ACT0;ACT0=null;setTimeout(()=>quick(a),250)}else maybeOnboard()}
   else{fillForm(store.get('dt-form-'+(UID||'guest'),null));D=null;show(0)}
   renderBell()}
-function leave(){if(GYM)GYM.stop();inboxStop();INBOX=[];SUPN=0;closeSupport();clearTimeout(FTIP);$('#sfabTip').hidden=true;$('#sfab').hidden=true;MODE=null;UID=null;EMAIL='';NAME='';D=null;LOG={};META={};NOTES=[];PROFILE=null;$('#acct').hidden=true;$('#bell').hidden=true;$('#cardBtn').hidden=true;closeN();authView('login');show(6)}
+function leave(){if(GYM)GYM.stop();if(OLC)OLC.kapat();if(BAR)BAR.kapat();inboxStop();INBOX=[];SUPN=0;closeSupport();clearTimeout(FTIP);$('#sfabTip').hidden=true;$('#sfab').hidden=true;MODE=null;UID=null;EMAIL='';NAME='';D=null;LOG={};META={};NOTES=[];PROFILE=null;$('#acct').hidden=true;$('#bell').hidden=true;$('#cardBtn').hidden=true;closeN();authView('login');show(6)}
 
 /* ---- giriş ekranı ---- */
 function amsg(t,c){$('#aMsg').innerHTML=t?`<div class="amsg ${c||'bad'}">${esc(t)}</div>`:''}
@@ -731,9 +739,9 @@ function renderProfil(){const d=D,AL=Object.fromEntries(AILE),TL=Object.fromEntr
   $('#pOut').onclick=async()=>{if(MODE==='cloud'&&sb){logA('cikis','Çıkış yaptı');await flushA();await sb.auth.signOut()}store.set('dt-mode',null);leave()};
   $('#pDel').onclick=()=>{$('#pDelBox').innerHTML=`<div class="stop" style="margin:12px 0 0"><p style="margin:0 0 10px;font-size:14px">${MODE==='guest'?'Bu cihazdaki anket ve kalori kayıtları silinecek.':'Hesabınız ve tüm verileriniz kalıcı olarak silinecek. Bu işlem geri alınamaz.'}</p><div class="row2"><button class="btn sec sm" id="dNo">Vazgeç</button><button class="btn sm" id="dYes" style="background:var(--bad)">Sil</button></div></div>`;
     $('#dNo').onclick=()=>{$('#pDelBox').innerHTML=''};$('#dYes').onclick=async()=>{
-      if(MODE==='guest'){if(GYM)GYM.wipe();['dt-profile-guest','dt-log-guest','dt-form-guest','dt-recent-guest','dt-avatar-guest','dt-name-guest','dt-seen-guest','dt-mode'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});toast('Veriler silindi');leave();return}
+      if(MODE==='guest'){if(GYM)GYM.wipe();['dt-profile-guest','dt-log-guest','dt-form-guest','dt-recent-guest','dt-bar-guest','dt-avatar-guest','dt-name-guest','dt-seen-guest','dt-mode'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});toast('Veriler silindi');leave();return}
       const {error}=await sb.rpc('delete_my_account');if(error){toast(trErr(error));return}
-      if(GYM)GYM.wipe();['dt-form-'+UID,'dt-recent-'+UID,'dt-seen-'+UID].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});await sb.auth.signOut();toast('Hesabınız silindi');store.set('dt-mode',null);leave()}}}
+      if(GYM)GYM.wipe();['dt-form-'+UID,'dt-recent-'+UID,'dt-seen-'+UID,'dt-bar-'+UID].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});await sb.auth.signOut();toast('Hesabınız silindi');store.set('dt-mode',null);leave()}}}
 
 /* şifre değiştirme: önce mevcut şifre doğrulanır, sonra yenisi kaydedilir */
 function pwOpen(){const box=$('#pPwBox');if(!box)return;if(box.innerHTML){box.innerHTML='';return}

@@ -135,7 +135,7 @@ select option:disabled{color:var(--mut)}
     <div class="f"><label class="l" for="kilo">Kilo (kg)</label><input id="kilo" type="number" inputmode="decimal" step="0.1" placeholder="ör. 78"></div>
     <div class="f"><label class="l" for="hkilo">Hedef kilo (kg)</label><input id="hkilo" type="number" inputmode="decimal" step="0.1" placeholder="ör. 70"></div>
     <div class="f"><label class="l" for="sure">Hedefe ne kadar sürede ulaşmak istiyorsunuz?</label><select id="sure"><option value="4" data-l="1 ay">1 ay</option><option value="8" data-l="2 ay">2 ay</option><option value="13" data-l="3 ay" selected>3 ay</option><option value="17" data-l="4 ay">4 ay</option><option value="26" data-l="6 ay">6 ay</option><option value="39" data-l="9 ay">9 ay</option><option value="52" data-l="1 yıl">1 yıl</option><option value="78" data-l="1,5 yıl">1,5 yıl</option><option value="104" data-l="2 yıl">2 yıl</option></select><small id="sureT" aria-live="polite">Hedef kilonuzu yazınca hangi sürelerin sağlıklı olduğunu gösteririz.</small></div>
-    <div class="f full"><label class="l" for="bel">Bel çevresi (cm)</label><input id="bel" type="number" inputmode="numeric" placeholder="ör. 92"><small>Mezurayla göbek hizasından, nefes verdikten sonra ölçün. Prototipte bu değer fotoğraftan tahmin edilecek.</small></div>
+    <div class="f full"><label class="l" for="bel">Bel çevresi (cm)</label><input id="bel" type="number" inputmode="numeric" placeholder="ör. 92"><small>Mezurayla göbek hizasından, nefes verdikten sonra ölçün. Mezuranız yoksa boş bırakın; sonra Sağlık ekranında fotoğrafla tahmin edebilirsiniz.</small></div>
     <div class="f full"><label class="l" for="akt">Günlük hareket düzeyi</label>
       <select id="akt"><option value="1.2">Çoğunlukla oturarak (masa başı)</option><option value="1.375">Hafif hareketli (haftada 1–3 gün spor)</option><option value="1.55">Orta hareketli (haftada 3–5 gün spor)</option><option value="1.725">Çok hareketli (neredeyse her gün spor / bedensel iş)</option></select></div>
   </div>
@@ -435,6 +435,7 @@ select option:disabled{color:var(--mut)}
       <div class="cats" id="cats"></div>
     </div>
     <div class="pb">
+      <button class="bkb" type="button" id="bkAc"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3M8 9v6M11 9v6M13.5 9v6M16 9v6"/></svg><span>Barkod okut<small>Paketli ürünün kalorisi otomatik gelir</small></span></button>
       <label class="photo"><input type="file" accept="image/*" id="ph"><span id="phs">Fotoğrafla ekle — prototipte yemek telefondaki modelle tanınacak; demoda listeden seçin.</span></label>
       <div id="pick"></div>
       <div id="flist"></div>
@@ -797,12 +798,16 @@ button.fc:active{transform:scale(.92)}
 <div class="sfab" id="sfab" hidden><span class="sfab-tip" id="sfabTip" hidden>Sorunuz mu var? <b>Yetkiliyle görüşün</b></span><button class="sfab-b" data-destek aria-label="Yetkiliyle görüş"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.6L3 21l1.9-5.3A8.5 8.5 0 1 1 21 11.5z"/><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01" stroke-width="2.8"/></svg><span class="sfab-n" id="sfabN" hidden></span></button></div>
 <div class="toast" id="toast" role="status"></div>
 <link rel="stylesheet" href="gym.css">
+<link rel="stylesheet" href="olcum.css">
 <script src="config.js"></script>
 <script src="lib/supabase.js"></script>
 <script src="lib/qrcode.js"></script>
 <script src="gym-data.js"></script>
 <script src="gym-anim.js"></script>
 <script src="gym.js"></script>
+<script src="olcum-hesap.js"></script>
+<script src="olcum.js"></script>
+<script src="barkod.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

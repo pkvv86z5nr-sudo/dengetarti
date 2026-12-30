@@ -6,7 +6,7 @@ Akıllı tartı projesinin mobil uyumlu web uygulaması. Üyelik sistemi, başla
 - Üyelik ve veritabanı: [Supabase](https://supabase.com) (e-posta + şifre ile giriş, PostgreSQL, satır düzeyi güvenlik).
 - Yayın: [Vercel](https://vercel.com) (statik site).
 
-> Bu uygulama tanı koymaz; hekim veya diyetisyen değerlendirmesinin yerine geçmez. Tartı bağlantısı ve yemek fotoğrafından tanıma bu sürümde örnek/demo düzeyindedir.
+> Bu uygulama tanı koymaz; hekim veya diyetisyen değerlendirmesinin yerine geçmez. Tartı bağlantısı ve yemek fotoğrafından tanıma bu sürümde örnek/demo düzeyindedir. Fotoğraftan bel ve kalça ölçümü tahmindir, gerçek kişilerle doğrulanmamıştır.
 
 ## Dosyalar
 
@@ -65,6 +65,15 @@ Admin paneli: `https://<site-adresi>/admin`. Üye sayıları, son 14 günün akt
 - Satır düzeyi güvenlik (RLS) sayesinde her kullanıcı yalnızca kendi satırlarını okuyabilir ve değiştirebilir.
 - Kullanıcı sağ üstteki hesap menüsünden **Hesabımı ve verilerimi sil** diyerek hesabını ve tüm verilerini kalıcı olarak silebilir.
 - **Hesap açmadan dene** seçeneği hesap açmadan çalışır; veriler yalnızca o cihazın tarayıcısında kalır. `config.js` doldurulmadan da bu modla deneme yapılabilir.
+
+## Ölçümler, rapor ve barkod
+
+- `olcum-hesap.js`, `olcum.js`: önden ve yandan fotoğraftan bel/kalça tahmini. Model (MediaPipe Pose, Apache 2.0) `lib/pose` altından yüklenir ve telefonda çalışır; fotoğraf gönderilmez, kaydedilmez. 36 sanal MakeHuman gövdesinde ortalama mutlak hata bel için 2,0 cm, kalça için 2,0 cm; katsayılar aynı gövdelerle ayarlandı, gerçek kişilerle ölçülmedi.
+- Vücut yağı: RFM formülü (Woolcott ve Bergman, 2018). 18 yaş altı, hamilelik, yeme bozukluğu öyküsü ve VKİ 18,5 altında ölçüm ekranı kapalıdır.
+- Rapor: tek sayfa A4 PDF telefonda oluşturulur.
+- `barkod.js`: barkod ZXing (`lib/zxing`, zxing-wasm, MIT) ile okunur, ürün bilgisi Open Food Facts'ten (ODbL) gelir.
+- `lib/pose` ya da `lib/zxing` güncellenirse `sw.js` içindeki `LIB` adını da değiştirin.
+- `supabase/013_olcum.sql` isteğe bağlıdır (etkinlik listesindeki fazladan satırı önler).
 
 ## Bilinmesi gerekenler
 
