@@ -1,7 +1,7 @@
 /* DengeTartı service worker: çevrimiçiyken her zaman güncel dosya, çevrimdışıyken son kopya */
-const V='dt-v24';
+const V='dt-v25';
 const LIB='dt-lib-1';/* büyük model dosyaları: sürüm değişse de yeniden inmez */
-const SHELL=['/','/app.js','/config.js','/lib/supabase.js','/lib/qrcode.js','/gym-data.js','/gym-anim.js','/gym.js','/gym.css','/olcum-hesap.js','/olcum.js','/barkod.js','/olcum.css','/manifest.webmanifest','/icons/icon-192.png'];
+const SHELL=['/','/app.js','/config.js','/lib/supabase.js','/lib/qrcode.js','/gym-data.js','/gym-anim.js','/gym.js','/gym.css','/cam.css','/lib/font/figtree.woff2','/lib/font/figtree-ext.woff2','/olcum-hesap.js','/olcum.js','/barkod.js','/olcum.css','/manifest.webmanifest','/icons/icon-192.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)).catch(()=>{}).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V&&k!==LIB).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{const r=e.request,u=new URL(r.url);
