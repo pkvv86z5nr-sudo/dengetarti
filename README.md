@@ -190,3 +190,8 @@ Egzersiz sekmesindeki **Ağırlık antrenmanı**: üye hareketi/makineyi seçer,
 - Kayıtlar önce telefona yazılır, internet gelince hesaba gönderilir. Yalnızca üyenin kendisi görür; yöneticiler etkinlik akışında sadece özet satırını (ad, süre, set, toplam kg) görür.
 
 Kurulum: Supabase SQL Editor'de `supabase/012_antrenman.sql` dosyasını çalıştırın. Çalıştırılana kadar kayıtlar yalnızca telefonda tutulur.
+
+## Görünüm
+
+- `cam.css` cam tasarımının tamamını tutar (hareketli zemin, saydam kartlar, su küresi). Renkler dosyanın başındaki değişkenlerdedir.
+- Önceki görünüm `yedek-eski-tasarim` dalında aynen durur.
